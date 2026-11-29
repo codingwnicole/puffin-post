@@ -154,10 +154,13 @@ describe('tracking refresh runner', () => {
     const mock = mockTumblr(fetchSpy, { mentionsPerBlog: 5, notesByRoot: { root1: [{ id: 'np1', blog: 'partner1', parentBlog: 'main' }] } })
     const result = await runRefreshBatch(env, new Date('2026-11-15T12:00:00Z'), 100)
     expect(result.refreshed).toBeGreaterThanOrEqual(1)
-    expect(mock.pushBodies.length).toBe(2)
-    const delivered = JSON.parse(mock.pushBodies[0])
-    expect(delivered.body).toContain('replies waiting')
-    expect(delivered.body).toContain('new tags')
+    // Reply and activity alerts are separate so each can respect its own
+    // notification preference; each enabled category reaches both devices.
+    expect(mock.pushBodies.length).toBe(4)
+    const delivered = mock.pushBodies.map(body => JSON.parse(body))
+    expect(delivered.slice(0, 2).every(item => item.body.includes('replies are waiting'))).toBe(true)
+    expect(delivered.slice(0, 2).every(item => !item.body.includes('activity item'))).toBe(true)
+    expect(delivered.slice(2).every(item => item.body.includes('activity item'))).toBe(true)
     const dueFetches = 2 + 2
     const dueD1 = 1 + 2
     const total = result.fetchesUsed! + dueFetches + dueD1
@@ -449,140 +452,4 @@ describe('tracking refresh runner', () => {
     addStarter(db, 'wfa', 'cfa', 'sfa', 'rootfa', 'blogFa.tumblr.com')
     addPartner(db, 'wfa', 'pfa', 'partnerFa.tumblr.com')
     addBranch(db, 'wfa', 'sfa', 'pfa', 'partnerFa.tumblr.com')
-    addStarter(db, 'wfb', 'cfb', 'sfb', 'rootfb', 'blogFb.tumblr.com')
-    addPartner(db, 'wfb', 'pfb', 'partnerFb.tumblr.com')
-    addBranch(db, 'wfb', 'sfb', 'pfb', 'partnerFb.tumblr.com')
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    // blogFa's token is rejected (401 on notes): a blog-level failure. blogFb is fine.
-    const mock = mockTumblr(fetchSpy, { notesError: { rootfa: 'Tumblr refresh failed (401)' } })
-    // Run 1: blogFa fails (failure_count 1, backoff 30 min), blogFb succeeds.
-    const r1 = await runRefreshBatch(env, new Date('2026-11-15T12:00:00Z'), 100)
-    expect(r1.failed).toBe(1)
-    expect(r1.refreshed).toBe(1)
-    // Run 2 at 12:10: blogFa still in backoff (next_retry_at 12:30) -> skipped,
-    // blogFb refreshes again.
-    const r2 = await runRefreshBatch(env, new Date('2026-11-15T12:10:00Z'), 100)
-    expect(r2.refreshed).toBe(1) // blogFb
-    const faCursor = (await db.prepare("SELECT failure_count, next_retry_at FROM refresh_cursors WHERE workspace_id='wfa'").first()) as any
-    // blogFa was attempted once (run 1); run 2 skipped it, so failure_count is still 1.
-    expect(faCursor?.failure_count).toBe(1)
-    // next_retry_at is in the future relative to 12:10.
-    expect(Date.parse(faCursor?.next_retry_at as string) > Date.parse('2026-11-15T12:10:00Z')).toBe(true)
-    // Run 3 at 12:40 (past the 30-min backoff): blogFa fails again (failure_count 2).
-    const r3 = await runRefreshBatch(env, new Date('2026-11-15T12:40:00Z'), 100)
-    expect(r3.failed).toBe(1)
-    // Second failure doubles the wait to 60 min (next try 13:40): a run at 13:00 skips blogFa.
-    const r3b = await runRefreshBatch(env, new Date('2026-11-15T13:00:00Z'), 100)
-    expect(r3b.failed).toBe(0)
-    expect(((await db.prepare("SELECT failure_count FROM refresh_cursors WHERE workspace_id='wfa'").first()) as any)?.failure_count).toBe(2)
-    // Now stop failing: run at 13:45 (past the retry time) — blogFa succeeds and clears.
-    fetchSpy.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input)
-      if (url.startsWith('https://fcm.googleapis.com/')) return new Response('ok', { status: 201 })
-      if (url.startsWith('https://api.tumblr.com/v2/')) {
-        const path = url.replace('https://api.tumblr.com/v2', '')
-        if (path.includes('/notifications')) return new Response(JSON.stringify({ response: { notifications: [] } }), { status: 200, headers: { 'content-type': 'application/json' } })
-        if (path.includes('/notes')) return new Response(JSON.stringify({ response: { notes: [] } }), { status: 200, headers: { 'content-type': 'application/json' } })
-        return new Response(JSON.stringify({ response: { posts: [] } }), { status: 200, headers: { 'content-type': 'application/json' } })
-      }
-      return new Response('{}', { status: 200 })
-    })
-    const r4 = await runRefreshBatch(env, new Date('2026-11-15T13:45:00Z'), 100)
-    expect(r4.failed).toBe(0)
-    const cleared = (await db.prepare("SELECT failure_count, next_retry_at FROM refresh_cursors WHERE workspace_id='wfa'").first()) as any
-    expect(cleared?.failure_count).toBe(0)
-    expect(cleared?.next_retry_at).toBeNull()
-    fetchSpy.mockRestore()
-    await dispose()
-  })
-
-  it('T9a 429: a rate-limited blog stops the run, records rate_limited, and the next run returns early until Retry-After', async () => {
-    const { env, dispose } = await makeEnv()
-    const db = env.DB
-    const ws = 'w9'
-    await seedBase(db, ws, 'conn9', 'main9.tumblr.com', 'c9')
-    for (let i = 1; i <= 4; i++) {
-      addStarter(db, ws, 'c9', 's9' + i, 'root9' + i, 'main9.tumblr.com')
-      addPartner(db, ws, 'p9' + i, 'partner9' + i + '.tumblr.com')
-      addBranch(db, ws, 's9' + i, 'p9' + i, 'partner9' + i + '.tumblr.com')
-    }
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    // main9 is rate-limited: 429 with Retry-After: 600 (10 min).
-    const mock = mockTumblr(fetchSpy, { blogRateLimited: 'main9' })
-    const runId = 'test-429-run'
-    const result = await runRefreshBatch(env, new Date('2026-11-15T12:00:00Z'), 100, { runId })
-    // The 429 is not a failure: failed=0, rateLimited=true.
-    expect(result.rateLimited).toBe(true)
-    expect(result.failed).toBe(0)
-    // rate_limited is recorded on the refresh_runs row.
-    const runRow = (await db.prepare('SELECT rate_limited FROM refresh_runs WHERE id=?').bind(runId).first()) as any
-    expect(runRow?.rate_limited).toBe(1)
-    // rate_limited_until is set on the scheduler row (~10 min out).
-    const sched = (await db.prepare('SELECT rate_limited_until FROM refresh_scheduler_state WHERE id=1').first()) as any
-    expect(sched?.rate_limited_until).toBeTruthy()
-    expect(Date.parse(sched!.rate_limited_until as string) > Date.parse('2026-11-15T12:00:00Z')).toBe(true)
-    // A run before the Retry-After window returns early.
-    const early = await runRefreshBatch(env, new Date('2026-11-15T12:05:00Z'), 100, { runId: 'test-429-early' })
-    expect(early.selected).toBe(0)
-    expect(early.refreshed).toBe(0)
-    expect(early.rateLimited).toBe(true)
-    // A run after the window proceeds normally (no more 429 — swap the mock).
-    fetchSpy.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input)
-      if (url.startsWith('https://fcm.googleapis.com/')) return new Response('ok', { status: 201 })
-      if (url.startsWith('https://api.tumblr.com/v2/')) {
-        const path = url.replace('https://api.tumblr.com/v2', '')
-        if (path.includes('/notifications')) return new Response(JSON.stringify({ response: { notifications: [] } }), { status: 200, headers: { 'content-type': 'application/json' } })
-        if (path.includes('/notes')) return new Response(JSON.stringify({ response: { notes: [] } }), { status: 200, headers: { 'content-type': 'application/json' } })
-        return new Response(JSON.stringify({ response: { posts: [] } }), { status: 200, headers: { 'content-type': 'application/json' } })
-      }
-      return new Response('{}', { status: 200 })
-    })
-    const late = await runRefreshBatch(env, new Date('2026-11-15T12:15:00Z'), 100, { runId: 'test-429-late' })
-    expect(late.rateLimited).toBe(false)
-    expect(late.refreshed).toBeGreaterThanOrEqual(1)
-    fetchSpy.mockRestore()
-    await dispose()
-  })
-})
-
-describe('multi-blog sync cost and reply signals', () => {
-  it('main blog + 2 sideblogs and a 3-muse shared blog: each thread and each feed is read once per run', async () => {
-    const { env, dispose } = await makeEnv()
-    const db = env.DB
-    await seedBase(db, 'wm', 'connM', 'main.tumblr.com', 'cm')
-    await db.prepare("UPDATE tumblr_connections SET account_metadata_json=? WHERE id='connM'").bind(JSON.stringify({ blogs: ['main.tumblr.com', 'side1.tumblr.com', 'side2.tumblr.com', 'shared.tumblr.com'] })).run()
-    for (const side of ['side1', 'side2']) await db.prepare("INSERT INTO character_blogs (id,workspace_id,character_id,tumblr_connection_id,blog_identifier,display_label) VALUES (?,?,?,?,?,?)").bind('cb-cm-' + side, 'wm', 'cm', 'connM', side + '.tumblr.com', side).run()
-    for (let i = 1; i <= 5; i++) { await addStarter(db, 'wm', 'cm', 'sm' + i, 'rm' + i, i % 2 ? 'main.tumblr.com' : 'side1.tumblr.com'); await addPartner(db, 'wm', 'pm' + i, 'pal' + i + '.tumblr.com'); await addBranch(db, 'wm', 'sm' + i, 'pm' + i, 'pal' + i + '.tumblr.com') }
-    for (const muse of ['m1', 'm2', 'm3']) {
-      await db.prepare('INSERT INTO characters (id, workspace_id, name) VALUES (?,?,?)').bind(muse, 'wm', muse).run()
-      await db.prepare("INSERT INTO character_blogs (id,workspace_id,character_id,tumblr_connection_id,blog_identifier,display_label,character_tag) VALUES (?,?,?,?,?,?,?)").bind('cb-' + muse, 'wm', muse, 'connM', 'shared.tumblr.com', 'shared', muse).run()
-      await addStarter(db, 'wm', muse, 'st' + muse, 'rt' + muse, 'shared.tumblr.com'); await addPartner(db, 'wm', 'pt' + muse, 'friend' + muse + '.tumblr.com'); await addBranch(db, 'wm', 'st' + muse, 'pt' + muse, 'friend' + muse + '.tumblr.com')
-    }
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    const mock = mockTumblr(fetchSpy, {})
-    const result = await runRefreshBatch(env, new Date('2026-11-15T12:00:00Z'), 100, { fetchBudget: 200 })
-    expect(result.failed).toBe(0)
-    expect(mock.notesCalls()).toBe(8) // 5 threads of the 3-blog character + 1 per muse
-    expect(mock.mentionCalls()).toBe(4) // main, side1, side2, shared (read once for 3 muses)
-    fetchSpy.mockRestore()
-    await dispose()
-  })
-
-  it('threads with a fresh reply on Tumblr are checked first, even when the budget covers only a few', async () => {
-    const { env, dispose } = await makeEnv()
-    const db = env.DB
-    await seedBase(db, 'ws', 'connS', 'main.tumblr.com', 'cs')
-    for (let i = 1; i <= 40; i++) { await addStarter(db, 'ws', 'cs', 'ss' + i, 'rs' + i, 'main.tumblr.com'); await addPartner(db, 'ws', 'ps' + i, 'pal' + i + '.tumblr.com'); await addBranch(db, 'ws', 'ss' + i, 'ps' + i, 'pal' + i + '.tumblr.com') }
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    mockTumblr(fetchSpy, {
-      reblogSignals: ['rs17', 'rs33'],
-      notesByRoot: { rs17: [{ blog: 'pal17', id: 'x17', parentBlog: 'main' }], rs33: [{ blog: 'pal33', id: 'x33', parentBlog: 'main' }] },
-    })
-    await runRefreshBatch(env, new Date('2026-11-15T12:00:00Z'), 100, { fetchBudget: 8 })
-    const rows = await db.prepare("SELECT id, status FROM reply_branches WHERE id IN ('b-ss17','b-ss33')").all<{ id: string; status: string }>()
-    expect(rows.results.map(row => row.status)).toEqual(['your_turn', 'your_turn'])
-    fetchSpy.mockRestore()
-    await dispose()
-  })
-})
+    addSt

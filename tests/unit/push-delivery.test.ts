@@ -8,7 +8,9 @@ it('backs off failed devices so the next batch reaches other writers, then retri
   const key = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
   const rows = Array.from({ length: 10 }, (_, i) => ({ id: String(i), workspaceId: 'ws', endpoint: `https://fcm.googleapis.com/device/${i}`, last: null as string | null }))
   const db = { prepare(sql: string) { return { bind(...args: string[]) { return {
-    async all() { return { results: rows.filter(row => !row.last || row.last < args[0]).slice(0, 9) } },
+    // The query binds now, now, cutoff, now, now; failed devices are deferred
+    // to one hour before the 12-hour cutoff and must not be retried yet.
+    async all() { return { results: rows.filter(row => !row.last || row.last < args[2]).slice(0, 9) } },
     async run() { const row = rows.find(row => row.id === args[1]); if (sql.startsWith('UPDATE') && row) row.last = args[0]; return {} },
   } } } } }
   const env = { DB: db, PUSH_VAPID_PRIVATE_KEY: JSON.stringify(await crypto.subtle.exportKey('jwk', key.privateKey)) } as unknown as Env
@@ -28,10 +30,5 @@ it('backs off failed devices so the next batch reaches other writers, then retri
 
 it('continues immediate notifications after one device throws', async () => {
   const key = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
-  const rows = [{id:'a',endpoint:'https://fcm.googleapis.com/a'}, {id:'b',endpoint:'https://fcm.googleapis.com/b'}]
-  const env = { DB: { prepare: () => ({bind: () => ({all: async () => ({results:rows})})}) }, PUSH_VAPID_PRIVATE_KEY: JSON.stringify(await crypto.subtle.exportKey('jwk', key.privateKey)) } as unknown as Env
-  const fetcher = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(new Response('', {status:201}))
-  vi.stubGlobal('fetch', fetcher)
-  await sendWorkspacePush(env, 'ws', {title:'Reply',body:'Your turn',url:'/'})
-  expect(fetcher).toHaveBeenCalledTimes(2)
-})
+  const rows = [
+    { id: 'a', userId: 'user-a', endpoint: 'https://fcm.googleapis.

@@ -151,7 +151,10 @@ export function starterRoutes() {
     const activities = [...activityById.values()]
     const starterAuthor = attributeStarterAuthor({ rootBlogIdentifier: clickedPost.rootBlogIdentifier,
       rootResolved: Boolean(clickedPost.rootResolved), rootPostAvailable: Boolean(rootPost), ownedBlogs })
-    const participants = new Set(activities.map(activity => activity.blogIdentifier).filter(blog => !ownBlogIdentifiers.has(blog)))
+    // Keep every observed participant available for an explicit choice. A
+    // user's own sideblog can be the other writer when two of their muses RP
+    // together; ownership only affects the automatic partner suggestion.
+    const participants = new Set(activities.map(activity => activity.blogIdentifier))
     if (starterAuthor.status === 'partner' && starterAuthor.blogIdentifier) participants.add(starterAuthor.blogIdentifier)
     // The user's other blogs (sideblogs, other muses) stay choosable — own characters can RP together —
     // but are never picked automatically as the writing partner.
@@ -268,92 +271,4 @@ export function starterRoutes() {
       starterAuthorEvidence:found?.starterAuthor.evidence ?? '',
       starterAuthorCheckedAt:new Date().toISOString(), threadRootResolved:Boolean(found?.threadRootResolved),
     })
-    const persistedStarter = existing ? await getStarter(scope, existing.id) : starter
-    const partnerId=partnerBlog ? await findOrCreatePartner(scope,partnerBlog) : input.partnerName?.trim() ? await findOrCreateManualPartner(scope,input.partnerName) : null
-    if (found?.tags?.length) await applyPostTags(scope, starter.id, found.tags)
-    const directReply = latestPost && latest ? extractDirectReplyText(latestPost.voices, latest.activity.blogIdentifier) : null
-    const latestReplyExcerpt = directReply ? directReply.replace(/\s+/gu, ' ').trim().slice(0, 500) : null
-    const rootOwnerTurn = found?.starterAuthor.status === 'user' ? 'their_turn' : found?.starterAuthor.status === 'partner' ? 'your_turn' : null
-    const initialTurn = latest?.status ?? rootOwnerTurn ?? input.initialTurn ?? 'your_turn'
-    const branch = (partnerId || !found)
-      ? await upsertReplyBranch({ ...scope, starterId: persistedStarter.id, partnerId, status: initialTurn, latestPostId: latest?.activity.postId, lastPoster: latest?.activity.blogIdentifier, lastActivityAt: latest?.activity.timestamp, latestReplyExcerpt,
-          latestReplySource: latestReplyExcerpt ? 'structured_metadata' : 'unresolved', latestReplyConfidence: latestReplyExcerpt ? 'high' : 'none',
-          latestReplyEvidence: latest?.activity ? `Post ${latest.activity.postId} by ${latest.activity.blogIdentifier}` : '',
-          partnerMuses: found?.partnerMuses.value ?? [], partnerMusesSource: found?.partnerMuses.source ?? 'unresolved', partnerMusesConfidence: found?.partnerMuses.confidence ?? 'none', partnerMusesEvidence: found?.partnerMuses.evidence })
-      : null
-    return c.json({ ...persistedStarter, branch }, 201)
-  })
-
-  app.post('/resolve', async c => {
-    const scope = await requireWorkspace(c)
-    const body = await c.req.json<{ postUrl?:string; characterId?:string }>()
-    if (!body.postUrl) throw new HTTPException(400, { message:'Paste a Tumblr post link' })
-    const { client: _client, ...resolved } = await findPost(scope, c.env, body.postUrl, body.characterId)
-    return c.json(resolved)
-  })
-  app.patch('/:starterId', async c => {
-    const scope = await requireWorkspace(c)
-    const body = z.object({ title:z.string().trim().min(1).max(300).optional(), description:z.string().max(20000).optional() }).strict().refine(value=>value.title!==undefined||value.description!==undefined).parse(await c.req.json())
-    return c.json(await updateStarterTitle(scope, c.req.param('starterId'), body.title, body.description))
-  })
-  app.get('/:starterId', async c => { const scope = await requireWorkspace(c), id = c.req.param('starterId'); return c.json({ starter:await getStarter(scope,id), branches:await listInboxBranches({ ...scope,starterId:id,includeArchived:true }) }) })
-
-  app.post('/:starterId/archive', async c => {
-    const scope=await requireWorkspace(c)
-    const starterId=c.req.param('starterId')
-    if(!await scope.db.prepare('SELECT id FROM starters WHERE workspace_id=? AND id=?').bind(scope.workspaceId,starterId).first()) throw new HTTPException(404,{message:'Starter not found'})
-    await scope.db.prepare('UPDATE starters SET archived=1, archived_at=? WHERE workspace_id=? AND id=?').bind(new Date().toISOString(),scope.workspaceId,starterId).run()
-    return c.json({ starter: await getStarter(scope,starterId) },200)
-  })
-
-  app.post('/:starterId/restore', async c => {
-    const scope=await requireWorkspace(c)
-    const starterId=c.req.param('starterId')
-    if(!await scope.db.prepare('SELECT id FROM starters WHERE workspace_id=? AND id=?').bind(scope.workspaceId,starterId).first()) throw new HTTPException(404,{message:'Starter not found'})
-    await scope.db.prepare('UPDATE starters SET archived=0, archived_at=NULL WHERE workspace_id=? AND id=?').bind(scope.workspaceId,starterId).run()
-    return c.json({ starter: await getStarter(scope,starterId) },200)
-  })
-
-  app.patch('/:starterId/premise', async c => {
-    const scope=await requireWorkspace(c)
-    const starterId=c.req.param('starterId')
-    const body=premiseSchema.parse(await c.req.json().catch(()=>({})))
-    if(!await scope.db.prepare('SELECT id FROM starters WHERE workspace_id=? AND id=?').bind(scope.workspaceId,starterId).first()) throw new HTTPException(404,{message:'Starter not found'})
-    const editedAt = new Date().toISOString()
-    await scope.db.prepare(`UPDATE starters SET premise=?, description=?,
-      premise_source='manual', premise_confidence='high', premise_evidence='Edited by the writer', premise_manual_override_at=?,
-      description_source='manual', description_confidence='high', description_evidence='Edited by the writer', description_manual_override_at=?
-      WHERE workspace_id=? AND id=?`).bind(body.premise,body.premise,editedAt,editedAt,scope.workspaceId,starterId).run()
-    return c.json(await getStarter(scope,starterId),200)
-  })
-  app.post('/:starterId/reparse', async c => {
-    const scope = await requireWorkspace(c)
-    if (!(await checkRateLimit(scope.db, `reparse:${scope.workspaceId}`, 6, 60_000)).allowed) throw new HTTPException(429, { message:'Too many refreshes. Wait a minute and try again.' })
-    const starter = await getStarter(scope, c.req.param('starterId'))
-    if (starter.rootBlogId === 'manual') throw new HTTPException(400, { message:'Manual scenes do not have a Tumblr post to read' })
-    const found = await findPost(scope, c.env, `https://www.tumblr.com/${starter.rootBlogId.replace(/\.tumblr\.com$/i, '')}/${starter.rootPostId}`, starter.characterId)
-    if (!found.suggestedTitle && !found.premise.value) throw new HTTPException(400, { message:'No reliable title or root starter details were available to refresh' })
-    return c.json(await updateAutomaticStarterFields(scope, starter.id, {
-      title:found.suggestedTitle ?? null,
-      titleSource:found.partnerMuses.value?.length ? found.partnerMuses.source : found.suggestedPartner ? 'blog_fallback' : 'confirmed_character_assignment',
-      titleConfidence:found.partnerMuses.value?.length ? found.partnerMuses.confidence : found.suggestedPartner ? 'medium' : 'low',
-      titleEvidence:found.partnerMuses.evidence ?? (found.suggestedPartner ? `Tumblr blog ${found.suggestedPartner}` : found.characterName ? `Character assignment ${starter.characterId}` : ''),
-      description:found.premise.value, descriptionSource:found.premise.source, descriptionConfidence:found.premise.confidence, descriptionEvidence:found.premise.evidence,
-      premise:found.premise.value, premiseSource:found.premise.source, premiseConfidence:found.premise.confidence, premiseEvidence:found.premise.evidence,
-    }))
-  })
-  app.delete('/:starterId', async c => {
-    const scope=await requireWorkspace(c),id=c.req.param('starterId')
-    if(!await scope.db.prepare('SELECT id FROM starters WHERE workspace_id=? AND id=?').bind(scope.workspaceId,id).first()) throw new HTTPException(404,{message:'Starter not found'})
-    await scope.db.batch([
-      scope.db.prepare('DELETE FROM reply_drafts WHERE workspace_id=? AND converted_starter_id=?').bind(scope.workspaceId,id),
-      scope.db.prepare('DELETE FROM activities WHERE workspace_id=? AND starter_id=?').bind(scope.workspaceId,id),
-      scope.db.prepare('DELETE FROM starter_tags WHERE workspace_id=? AND starter_id=?').bind(scope.workspaceId,id),
-      scope.db.prepare('DELETE FROM reply_branches WHERE workspace_id=? AND starter_id=?').bind(scope.workspaceId,id),
-      scope.db.prepare('DELETE FROM starters WHERE workspace_id=? AND id=?').bind(scope.workspaceId,id),
-    ])
-    return c.body(null,204)
-  })
-  app.post('/:starterId/branches', async c => { const scope = await requireWorkspace(c); return c.json(await createReplyBranch({ ...scope,starterId:c.req.param('starterId'),...branchSchema.parse(await c.req.json()) }),201) })
-  return app
-}
+    const persistedStarter = existing ? await getStarter(scope, existing.id) : starter
