@@ -31,4 +31,12 @@ it('backs off failed devices so the next batch reaches other writers, then retri
 it('continues immediate notifications after one device throws', async () => {
   const key = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
   const rows = [
-    { id: 'a', userId: 'user-a', endpoint: 'https://fcm.googleapis.
+    { id: 'a', userId: 'user-a', endpoint: 'https://fcm.googleapis.com/a', globalMuted: 0, timezone: 'UTC', quietStart: null, quietEnd: null, enabled: 1 },
+    { id: 'b', userId: 'user-b', endpoint: 'https://fcm.googleapis.com/b', globalMuted: 0, timezone: 'UTC', quietStart: null, quietEnd: null, enabled: 1 },
+  ]
+  const env = { DB: { prepare: () => ({bind: () => ({all: async () => ({results:rows})})}) }, PUSH_VAPID_PRIVATE_KEY: JSON.stringify(await crypto.subtle.exportKey('jwk', key.privateKey)) } as unknown as Env
+  const fetcher = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(new Response('', {status:201}))
+  vi.stubGlobal('fetch', fetcher)
+  await sendWorkspacePush(env, 'ws', {title:'Reply',body:'Your turn',url:'/'})
+  expect(fetcher).toHaveBeenCalledTimes(2)
+})

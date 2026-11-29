@@ -143,4 +143,54 @@ export async function sendActivityRequirementReminders(env: Env, now = new Date(
   const claimLeaseMs = 60 * 60_000
   let afterId = ''
   while (true) {
-    const page = await env.DB.prepare(`SELECT r.id,r.workspace_id AS workspaceId,r.group_id AS groupId,g.name AS groupName,r.scope,r.character
+    const page = await env.DB.prepare(`SELECT r.id,r.workspace_id AS workspaceId,r.group_id AS groupId,g.name AS groupName,r.scope,r.character_id AS characterId,c.name AS characterName,
+      r.blog_identifier AS blogIdentifier,r.interval_days AS intervalDays,r.reminder_before_hours AS reminderBeforeHours,r.reminder_due AS reminderDue,r.reminder_overdue AS reminderOverdue,
+      r.grace_hours AS graceHours,r.enabled,r.allow_manual AS allowManual,r.timezone,r.created_at AS createdAt
+      FROM rp_activity_requirements r JOIN rp_groups g ON g.workspace_id=r.workspace_id AND g.id=r.group_id LEFT JOIN characters c ON c.workspace_id=r.workspace_id AND c.id=r.character_id
+      WHERE r.enabled=1 AND r.id>? ORDER BY r.id LIMIT ?`).bind(afterId, pageSize).all<Requirement>()
+    if (!page.results.length) break
+    for (const requirement of page.results) {
+      afterId = requirement.id
+      const owned = await metadataForWorkspace(env.DB, requirement.workspaceId)
+      const latest = await lastOwnActivity(env.DB, requirement, [...owned.identifiers])
+      const deadlineAt = calendarDaysAfter(latest?.at ?? requirement.createdAt, requirement.intervalDays, requirement.timezone)
+      const at = Date.parse(deadlineAt), current = now.getTime(), graceDeadline = at + requirement.graceHours * 3_600_000
+      let kind: 'upcoming'|'due'|'overdue'|null = null
+      if (current < at && current >= at - requirement.reminderBeforeHours * 3_600_000 && requirement.reminderBeforeHours > 0) kind = 'upcoming'
+      // The scheduler runs every 30 minutes, so a zero-grace deadline will
+      // almost never equal `current`. Keep the due reminder eligible for a full
+      // scheduler interval before classifying it as overdue.
+      else if (current >= at && current < at + Math.max(requirement.graceHours * 3_600_000, 30 * 60_000) && requirement.reminderDue) kind = 'due'
+      else if (current > graceDeadline && requirement.reminderOverdue) kind = 'overdue'
+      if (!kind) continue
+      const claimToken = crypto.randomUUID()
+      const staleClaimBefore = new Date(now.getTime() - claimLeaseMs).toISOString()
+      const claim = await env.DB.prepare(`INSERT INTO rp_activity_requirement_deliveries (workspace_id,requirement_id,deadline_at,reminder_kind,delivered_at,delivery_status,claim_token)
+        VALUES (?,?,?,?,?,'pending',?)
+        ON CONFLICT(workspace_id,requirement_id,deadline_at,reminder_kind) DO UPDATE SET
+          delivered_at=excluded.delivered_at,delivery_status='pending',claim_token=excluded.claim_token
+        WHERE rp_activity_requirement_deliveries.delivery_status='pending' AND rp_activity_requirement_deliveries.delivered_at<?
+        RETURNING claim_token`)
+        .bind(requirement.workspaceId, requirement.id, deadlineAt, kind, now.toISOString(), claimToken, staleClaimBefore).first<{ claim_token: string }>()
+      if (!claim) continue
+      const scopeLabel = requirement.scope === 'character' ? requirement.characterName ?? 'a character' : requirement.scope === 'blog' ? 'a Tumblr blog' : requirement.groupName
+      const body = kind === 'upcoming' ? `Your ${requirement.intervalDays}-day activity window is coming up for ${scopeLabel}.` : kind === 'due' ? `Your activity window is due for ${scopeLabel}.` : `Your activity window is overdue for ${scopeLabel}.`
+      try {
+        const sent = await sendWorkspacePush(env, requirement.workspaceId, { title: 'RP activity check-in', body, url: '/#settings' }, 'activity_requirements')
+        if (sent) {
+          await env.DB.prepare(`UPDATE rp_activity_requirement_deliveries SET delivery_status='delivered',claim_token=NULL
+            WHERE workspace_id=? AND requirement_id=? AND deadline_at=? AND reminder_kind=? AND claim_token=?`)
+            .bind(requirement.workspaceId, requirement.id, deadlineAt, kind, claimToken).run()
+        } else {
+          await env.DB.prepare('DELETE FROM rp_activity_requirement_deliveries WHERE workspace_id=? AND requirement_id=? AND deadline_at=? AND reminder_kind=? AND claim_token=?')
+            .bind(requirement.workspaceId, requirement.id, deadlineAt, kind, claimToken).run()
+        }
+      } catch (error) {
+        await env.DB.prepare('DELETE FROM rp_activity_requirement_deliveries WHERE workspace_id=? AND requirement_id=? AND deadline_at=? AND reminder_kind=? AND claim_token=?')
+          .bind(requirement.workspaceId, requirement.id, deadlineAt, kind, claimToken).run()
+        throw error
+      }
+    }
+    if (page.results.length < pageSize) break
+  }
+}

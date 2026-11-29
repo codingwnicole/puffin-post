@@ -67,4 +67,24 @@ export function sprintRoutes() {
     const now = new Date().toISOString()
     const saved = await scope.db.prepare(`
       INSERT OR IGNORE INTO writing_sprints
-        (id,workspace_id,title,kind
+        (id,workspace_id,title,kind,started_at,ended_at,duration_seconds,words_credited,replies_completed,goal_words,participant_count,created_at,user_id)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+    `).bind(input.id, scope.workspaceId, input.title, input.kind, input.startedAt, input.endedAt,
+      input.durationSeconds, input.wordsCredited, input.repliesCompleted, input.goalWords,
+      input.participantCount, now, scope.userId).run()
+    const row = await scope.db.prepare(`
+      SELECT id,title,kind,started_at AS startedAt,ended_at AS endedAt,
+        duration_seconds AS durationSeconds,words_credited AS wordsCredited,
+        replies_completed AS repliesCompleted,goal_words AS goalWords,
+        participant_count AS participantCount
+      FROM writing_sprints WHERE workspace_id=? AND user_id=? AND id=?
+    `).bind(scope.workspaceId, scope.userId, input.id).first<Record<string, unknown>>()
+    if (!row) throw new HTTPException(409, { message: 'This sprint could not be saved to this account.' })
+    if (!saved.meta.changes && (row.title !== input.title || row.wordsCredited !== input.wordsCredited || row.repliesCompleted !== input.repliesCompleted)) {
+      throw new HTTPException(409, { message: 'A different sprint already uses this result ID.' })
+    }
+    return c.json(row, saved.meta.changes ? 201 : 200)
+  })
+
+  return app
+}
