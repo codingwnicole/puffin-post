@@ -74,7 +74,8 @@ test('solo sprint keeps replies separate, saves locally, and uploads totals only
   await pageStats.locator('summary').click()
   await expect(pageStats.getByText('Last sprint: 6 words · 2 replies')).toBeVisible()
   await page.reload()
-  await expect(page.getByText(/6 words.*2 replies/)).toBeVisible()
+  // The saved draft and the sprint history both mention the totals once history loads, so name the draft line.
+  await expect(page.getByText('Finished · 6 words · 2 replies')).toBeVisible()
   await context.close()
 })
 
