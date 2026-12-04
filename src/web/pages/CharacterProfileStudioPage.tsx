@@ -20,9 +20,7 @@ export default function CharacterProfileStudioPage({ id }: { id: string }) {
   const [resultForm, setResultForm] = useState({ id: '', quizSourceId: '', resultTitle: '', resultText: '', notes: '', completedAt: dateInput(), visibility: 'private' as 'private' | 'public' })
 
   async function reload() {
-    const result = await api<StudioData>(`/character-profiles/${id}`)
-    setData(result)
-    setProfile(characterProfileSchema.parse(result.draft ?? {}))
+    setData(await api<StudioData>(`/character-profiles/${id}`))
   }
   useEffect(() => { let active = true; void api<StudioData>(`/character-profiles/${id}`).then(result => { if (active) { setData(result); setProfile(characterProfileSchema.parse(result.draft ?? {})) } }).catch(problem => { if (active) setError((problem as Error).message) }); return () => { active = false } }, [id])
 
