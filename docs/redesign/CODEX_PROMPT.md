@@ -1,3 +1,5 @@
+> **Historical.** This was the hand-off prompt for redesign phases 3–4 (2026-11-24). The redesign has since shipped to `main`; see the status section at the top of `HANDOFF.md` and the rules in `AGENTS.md`.
+
 You are taking over the RP Thread Buddy redesign ("The Writer's Desk"). Phases 1 (tokens + app shell) and 2 (Dashboard) are built and tested. Your job is phases 3 and 4, then phase 5 only if the owner approves it.
 
 ## Where to work
