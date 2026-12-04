@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, type TrackingOptions } from '../lib/api'
 import { acquireSprintLock, deleteLocalSprint, getLocalSprint, listLocalSprints, saveLocalSprint } from '../lib/sprint-drafts'
 import { countWords, creditedWordCount, makeReplySegment, sprintTotals, updateCreditMask, type LocalSprint, type ReplySegment, type SprintPhase, type SprintKind } from '../../shared/writing-sprints'
-import SprintStats from '../components/SprintStats'
+import SprintStats, { SPRINT_HISTORY_SAVED } from '../components/SprintStats'
 
 interface SprintHistory {
   id: string; title: string; kind: SprintKind; startedAt: string; endedAt: string
@@ -182,6 +182,7 @@ export default function WritingSprintsPage({ roomId = '', inviteToken = '' }: { 
     setHistorySaving(true)
     try {
       const saved = await api<SprintHistory>('/sprints', 'POST', body)
+      window.dispatchEvent(new Event(SPRINT_HISTORY_SAVED))
       const updated = { ...result, historySavedAt: iso(Date.now()), updatedAt: iso(Date.now()) }
       try { await saveLocalSprint(updated) } catch (error) { setStorageError((error as Error).message || 'Stats saved, but the local draft could not be updated.') }
       setDraft(current => current?.id === updated.id ? updated : current)

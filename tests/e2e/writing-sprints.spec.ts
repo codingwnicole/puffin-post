@@ -16,6 +16,12 @@ async function signedInPage(browser: Browser) {
 test('solo sprint keeps replies separate, saves locally, and uploads totals only', async ({ browser }) => {
   const { context, page } = await signedInPage(browser)
   await page.goto('/#tools/sprints')
+  const pageStats = page.getByRole('main').getByRole('region', { name: 'Writing statistics' })
+  const deskStats = page.getByRole('complementary', { name: 'Your desk' }).getByRole('region', { name: 'Writing statistics' })
+  for (const stats of [pageStats, deskStats]) {
+    await stats.locator('summary').click()
+    await expect(stats.getByText('Finish a sprint to start your writing history.')).toBeVisible()
+  }
   await page.getByRole('button', { name: 'Set up a solo sprint' }).click()
   await page.getByLabel('Custom minutes').fill('1')
   await page.getByRole('button', { name: 'Start solo sprint' }).click()
@@ -28,28 +34,92 @@ test('solo sprint keeps replies separate, saves locally, and uploads totals only
   await page.getByLabel('Reply text').first().pressSequentially('second reply words')
   await page.getByRole('button', { name: 'Finish & Copy' }).click()
 
-  const savedHistory = page.waitForResponse(response => response.url().endsWith('/api/sprints') && response.request().method() === 'POST')
+  let rejectFirstSave = true
+  await page.route('**/api/sprints', async route => {
+    if (route.request().method() === 'POST' && rejectFirstSave) {
+      rejectFirstSave = false
+      await route.fulfill({ status: 503, json: { error: 'Test save temporarily unavailable' } })
+      return
+    }
+    await route.continue()
+  })
   await page.getByRole('button', { name: 'End early' }).click()
+  await expect(page.getByRole('alert')).toContainText('Test save temporarily unavailable')
+  await expect(deskStats.getByText('Finish a sprint to start your writing history.')).toBeVisible()
+
+  const savedHistory = page.waitForResponse(response => response.url().endsWith('/api/sprints') && response.request().method() === 'POST')
+  await page.getByRole('button', { name: 'Retry saving stats' }).click()
   expect((await savedHistory).status()).toBe(201)
+  await expect(deskStats.getByText('Last sprint: 6 words · 2 replies')).toBeVisible()
+  await expect(deskStats.locator('.sprint-stats-grid > div').filter({ hasText: 'All time' }).locator('strong')).toHaveText('6')
 
   const history = await (await page.request.get('/api/sprints')).json() as Array<{
     wordsCredited: number; repliesCompleted: number; title: string
   }>
+  expect(history).toHaveLength(1)
   expect(history[0].wordsCredited).toBe(6)
   expect(history[0].repliesCompleted).toBe(2)
   expect(JSON.stringify(history)).not.toContain('first reply words')
   expect(JSON.stringify(history)).not.toContain('second reply words')
 
+  const completedReplies = page.getByRole('region', { name: 'Completed replies' })
+  await completedReplies.getByRole('button', { name: 'Expand', exact: true }).first().click()
+  await completedReplies.getByRole('button', { name: 'Clear text, keep stats' }).click()
+  await completedReplies.getByRole('button', { name: 'Clear text', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Reply text cleared' })).toBeVisible()
+  await expect(deskStats.getByText('Last sprint: 6 words · 2 replies')).toBeVisible()
+
   await page.getByRole('link', { name: 'Writing sprints' }).click()
   await expect(page.getByRole('heading', { name: 'Saved sprint drafts' })).toBeVisible()
+  await pageStats.locator('summary').click()
+  await expect(pageStats.getByText('Last sprint: 6 words · 2 replies')).toBeVisible()
   await page.reload()
   await expect(page.getByText(/6 words.*2 replies/)).toBeVisible()
   await context.close()
 })
 
+test('phone More opens writing statistics without leaving the current page', async ({ browser }) => {
+  const { context, page } = await signedInPage(browser)
+  try {
+    const endedAt = new Date().toISOString()
+    const startedAt = new Date(Date.parse(endedAt) - 60_000).toISOString()
+    const saved = await page.request.post('/api/sprints', { data: {
+      id: crypto.randomUUID(), title: 'Phone sprint', kind: 'solo', startedAt, endedAt,
+      durationSeconds: 60, wordsCredited: 120, repliesCompleted: 2, goalWords: null, participantCount: 1,
+    } })
+    expect(saved.status()).toBe(201)
+    let statsRequests = 0
+    page.on('request', request => {
+      if (new URL(request.url()).pathname === '/api/sprints/stats') statsRequests++
+    })
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto('/#dashboard')
+    await page.getByRole('navigation', { name: 'Primary (phone)' }).getByRole('button', { name: 'More' }).click()
+    const sheet = page.getByRole('dialog', { name: 'More' })
+    const stats = sheet.getByRole('region', { name: 'Writing statistics' })
+    const summary = stats.locator('summary')
+    await expect(summary).toBeVisible()
+    expect(statsRequests).toBe(0)
+    await summary.click()
+    await expect(stats.getByText('Last sprint: 120 words · 2 replies')).toBeVisible()
+    expect(statsRequests).toBe(1)
+    expect((await summary.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    await expect(page).toHaveURL(/#dashboard$/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    await stats.getByRole('link', { name: 'View sprint history' }).click()
+    await expect(sheet).toBeHidden()
+    await expect(page.getByRole('heading', { name: 'Sprint history' })).toBeVisible()
+  } finally {
+    await context.close()
+  }
+})
+
 test('private room keeps guest reply text private while sharing progress', async ({ browser }) => {
   const { context, page: host } = await signedInPage(browser)
   await host.goto('/#tools/sprints')
+  const hostStats = host.getByRole('complementary', { name: 'Your desk' }).getByRole('region', { name: 'Writing statistics' })
+  await hostStats.locator('summary').click()
+  await expect(hostStats.getByText('Finish a sprint to start your writing history.')).toBeVisible()
   await host.getByRole('button', { name: 'Create room' }).click()
   await host.getByLabel('Room name').fill('Late night replies')
   await host.getByLabel('Your room display name').fill('Host')
@@ -74,6 +144,8 @@ test('private room keeps guest reply text private while sharing progress', async
   await expect(host.getByText(/\b1 reply\b/)).toBeVisible()
   await expect(host.getByLabel('Reply text').first()).toHaveValue('')
   await expect(host.getByText('private guest reply')).toHaveCount(0)
+  await host.getByRole('button', { name: 'End round' }).click()
+  await expect(hostStats.getByText('Last sprint: 0 words · 0 replies')).toBeVisible()
 
   await guestContext.close()
   await context.close()

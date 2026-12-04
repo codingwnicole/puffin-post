@@ -113,6 +113,8 @@ h1,h2,.page-heading{font-family:var(--f-display);font-weight:400;letter-spacing:
 .rd-sheet-notice{margin:0 0 10px;padding:8px 12px;border-radius:var(--r-ctl);background:var(--starter-t);color:var(--text);font-size:14px}
 .rd-sheet-note-label{display:grid;gap:6px;margin-bottom:12px;font:500 14px var(--f-ui)}
 .rd-sheet-note{min-height:44px;border:1px solid var(--border);border-radius:var(--r-ctl);padding:9px 12px;background:var(--surface);color:var(--text);font:inherit}
+.rd-more-sheet .sprint-stats-widget{margin-bottom:12px}
+.rd-more-sheet .sprint-stats-widget summary{min-height:44px;align-items:center}
 .rd-sheet-links{display:grid;gap:2px}
 .rd-sheet-links .rd-link,.rd-sheet-links button.rd-link{justify-content:flex-start;border-radius:10px;width:100%;border:0;background:none;text-align:left;cursor:pointer;min-height:46px}
 

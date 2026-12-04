@@ -6,6 +6,7 @@ import CommandMenu from './CommandMenu'
 import ToastHost from './ToastHost'
 import DeskRail, { DeskBar } from './DeskRail'
 import OnboardingTour from './OnboardingTour'
+import SprintStats from './SprintStats'
 
 export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'parking-lot' | 'connections' | 'tools' | 'activity' | 'support' | 'roadmap' | 'starter'
 
@@ -193,6 +194,7 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
             <div className="rd-sheet-head"><span>More</span><button type="button" className="rd-sheet-close" onClick={closeSheet}>Close</button></div>
             {notice && <p className="rd-sheet-notice" role="status">{notice}</p>}
             <label className="rd-sheet-note-label"><span>Note</span><input className="rd-sheet-note" type="text" placeholder="Quick note (Enter saves it)" aria-label="Quick note" enterKeyHint="done" maxLength={20000} readOnly={savingNote} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); saveQuickNote(event.currentTarget) } }} /></label>
+            <SprintStats onHistoryClick={closeSheet} />
             <div className="rd-sheet-links">
               {moreLinks.map(([item, label, icon]) => <a key={item} className="rd-link" href={`#${item}`} aria-current={page === item ? 'page' : undefined} onClick={closeSheet}><Icon name={icon} /><span>{label}</span>{item === 'activity' && unreadBadge}</a>)}
               <button type="button" className="rd-link" onClick={() => { closeSheet(); setCommandOpen(true) }}><Icon name="search" /><span>Search / commands</span></button>
