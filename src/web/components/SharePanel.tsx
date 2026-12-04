@@ -4,7 +4,7 @@ import { api, apiUpload } from '../lib/api'
 import { cardPreviewBlob, type CardStats } from './TradingCard'
 import { statsCardBlob } from '../lib/stats-card'
 
-type ShareSettings = { slug: string; style: 'card' | 'stats'; showMoodboard: boolean; showPlaylist: boolean; showStats: boolean; indexable: boolean; hasPreview: boolean; url: string } | null
+type ShareSettings = { slug: string; style: 'card' | 'stats'; showMoodboard: boolean; moodboardManagedByProfile: boolean; showPlaylist: boolean; showStats: boolean; indexable: boolean; hasPreview: boolean; url: string } | null
 type Character = { id: string; name: string; state: string; iconObjectKey: string | null }
 type Counts = { total: number; mine: number; theirs: number }
 
@@ -42,7 +42,7 @@ export default function SharePanel({ character, counts, stats, cardRef, close, o
     api<ShareSettings>(`/characters/${character.id}/share`).then(data => {
       if (!active) return
       setShare(data)
-      if (data) { setStyle(data.style); setIndexable(data.indexable); setShowMoodboard(data.showMoodboard); setShowPlaylist(data.showPlaylist); setShowStats(data.showStats) }
+      if (data) { setStyle(data.style); setIndexable(Boolean(data.indexable)); setShowMoodboard(Boolean(data.showMoodboard)); setShowPlaylist(Boolean(data.showPlaylist)); setShowStats(Boolean(data.showStats)) }
     }).catch(problem => { if (active) setError((problem as Error).message) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [character.id])
@@ -69,6 +69,7 @@ export default function SharePanel({ character, counts, stats, cardRef, close, o
       const body = { style, showMoodboard, showPlaylist, showStats, indexable }
       const result = await api<NonNullable<ShareSettings>>(`/characters/${character.id}/share`, 'PUT', body)
       setShare(result)
+      setShowMoodboard(result.showMoodboard)
       await renderAndUploadPreview(style, showStats)
       setShare(current => current ? { ...current, hasPreview: true } : current)
       onChanged?.()
@@ -135,7 +136,9 @@ export default function SharePanel({ character, counts, stats, cardRef, close, o
 
           <fieldset className="share-options">
             <legend>Options</legend>
-            <label><input type="checkbox" checked={showMoodboard} onChange={e => setShowMoodboard(e.target.checked)} disabled={saving} /> Show moodboard</label>
+            {share.moodboardManagedByProfile
+              ? <a className="rd-studio-moodboard-link" href={`#character-profile/${character.id}`}>Manage moodboard in Profile Studio</a>
+              : <label><input type="checkbox" checked={showMoodboard} onChange={e => setShowMoodboard(e.target.checked)} disabled={saving} /> Show moodboard</label>}
             <label><input type="checkbox" checked={showPlaylist} onChange={e => setShowPlaylist(e.target.checked)} disabled={saving} /> Show playlist</label>
             <label><input type="checkbox" checked={showStats} onChange={e => setShowStats(e.target.checked)} disabled={saving} /> Show thread stats</label>
             <label><input type="checkbox" checked={indexable} onChange={e => setIndexable(e.target.checked)} /> Let search engines show this page</label>

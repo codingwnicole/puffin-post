@@ -75,6 +75,7 @@ it('publishes moodboard visibility without applying private draft edits or stale
   await expectPublicMoodboard(true)
 
   expect((await request(profile + '/publish', 'POST')).status).toBe(200)
+  expect(await (await request(profile)).json()).toMatchObject({ share: { showMoodboard: 0 } })
   expect(await (await request(sharePath)).json()).toMatchObject({ showMoodboard: 0, moodboardManagedByProfile: true })
   await env.DB.prepare("UPDATE character_shares SET show_moodboard=1 WHERE workspace_id='a' AND character_id='character-a'").run()
   await expectPublicMoodboard(false)
@@ -93,5 +94,7 @@ it('sets the moodboard flag when publishing creates the share', async () => {
   const profile = '/api/character-profiles/character-a'
   expect((await request(profile + '/draft', 'PUT', { moodboard: { enabled: true } })).status).toBe(200)
   expect((await request(profile + '/publish', 'POST')).status).toBe(201)
-  expect(await (await request('/api/characters/character-a/share')).json()).toMatchObject({ showMoodboard: 1, moodboardManagedByProfile: true })
+  expect(await (await request(profile)).json()).toMatchObject({ share: { showMoodboard: 1 } })
+  expect((await request(profile + '/unpublish', 'POST')).status).toBe(204)
+  expect(await (await request('/api/characters/character-a/share')).json()).toMatchObject({ showMoodboard: 1, moodboardManagedByProfile: false })
 })

@@ -122,7 +122,7 @@ export function characterProfileRoutes() {
         public_profile_published_at=excluded.public_profile_published_at,updated_at=excluded.updated_at
       WHERE character_shares.workspace_id=excluded.workspace_id
       RETURNING id,slug`)
-      .bind(shareId, scope.workspaceId, id, existing?.slug ?? generateSlug(), Number(profile.moodboard.enabled), JSON.stringify(profile), now, now, now)
+      .bind(shareId, scope.workspaceId, id, generateSlug(), Number(profile.moodboard.enabled), JSON.stringify(profile), now, now, now)
       .first<{ id: string; slug: string }>()
     if (!share) throw new HTTPException(409, { message: 'Could not publish the profile' })
     return c.json({ url: `${c.env.APP_ORIGIN}/c/${share.slug}`, publishedAt: now }, share.id === shareId ? 201 : 200)
