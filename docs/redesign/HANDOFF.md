@@ -1,7 +1,39 @@
 # Redesign handoff: "The Writer's Desk"
 
-Read this whole file before touching code. It is written so a new agent with no chat history can finish the job.
-Last updated: 2026-11-24, phases 1–2 committed as `e58ac9a`; phase 3 implemented and reviewed; phase 4 mostly done (all uncommitted).
+Last updated: 2026-12-04.
+
+## 0. Current status (read this first)
+
+**The redesign has shipped to `main`.** Phases 1–5 were merged on 2026-11-24 in PR #7 (shell, Dashboard, phases 3–5),
+PR #8 (whole-app polish, the new signed-out page, PRODUCT.md and DESIGN.md) and PR #9 (scene move animation).
+Follow-ups on 2026-11-25: PRs #10 and #11 (focused spin wheel, card export and public profile fixes, draft safety;
+see `docs/ui-polish/`) and PR #12 (character profile studio, notification and activity preferences, sprint stats;
+this one added API routes and a migration). Whether `main` is deployed is not recorded here: deploys are
+manual from the owner's machine.
+
+- **Where the design lives now:** `DESIGN.md` (repo root) is the design system and source of truth.
+  `PRODUCT.md` holds audience, principles and the WCAG 2.2 AA target. `docs/redesign/prototype.html` stays as the
+  original reference. Tokens and all new styles are in `src/web/redesign.css`.
+- **Rules for new frontend work:** see the frontend section of `AGENTS.md`. Visual changes are allowed when they follow
+  DESIGN.md; new colors, fonts or tokens need the owner's approval.
+- **History:** sections 1–11 and the dated logs below are the build record from 2026-11-21 to 2026-11-24. They describe
+  branches, worktrees and "uncommitted" states that no longer exist; everything listed as done there is on `main`.
+  `CODEX_PROMPT.md` was the hand-off prompt for phases 3–4 and is historical too.
+
+### Still open
+- **Legacy CSS:** `src/web/styles.css` (533 lines) and `src/web/landing-fixes.css` (106 lines) are still loaded,
+  mostly for phase 4 page layouts. Give each page its own redesign layout rules, delete the legacy rules it no longer
+  needs, and delete both files and their imports in `main.tsx` once they're empty.
+- **Phase 5:** writing goals (needs API and schema work, so the owner must approve it first) and desk music on phones.
+- **From the 2026-11-24 critique and audit:** landing copy and proof (product claims, needs the owner); the phone
+  Dashboard toolbar and compact character cards; route-level code splitting; whether the desk rail shows on every
+  page (owner decision); command menu search across threads and characters.
+- **`docs/frontend-architecture.md`** still describes the pre-redesign frontend and lists two visual checks as failing
+  on purpose; both pass now.
+
+---
+
+Below is the original build record. It was written so a new agent with no chat history could finish the job.
 
 ## 1. What this is
 
@@ -39,7 +71,7 @@ folder-tab navigation, editorial serif headings and selective depth and motion.
 9. Don't add rules to `landing-fixes.css`. New styles go in `src/web/redesign.css` (or new files it imports).
 10. Commit on the branch, don't push or open a PR unless the owner asks.
 
-## 3. Branch and environment
+## 3. Branch and environment (historical: the branch is merged and the worktree is gone; work from `main`)
 
 - Live site runs **`origin/main`** (build 9187b2b at the time of writing, shown on the Support page).
 - Work branch: **`redesign/phase-1-shell`**, created from `origin/main`, in the worktree
