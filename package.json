@@ -8,8 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "playwright test",
-    "test:ui": "playwright test --config playwright.ui.config.ts"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "5.3.0",

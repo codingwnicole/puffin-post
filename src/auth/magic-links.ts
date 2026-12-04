@@ -2,13 +2,10 @@ import type { Env } from '../worker'
 import { sendEmail } from '../mail'
 import { findInvite, normalizeEmail } from './invites'
 import { hashToken, randomToken } from './sessions'
+import { escapeHtml } from '../shared/html'
 
 export interface MailSender {
   send(message: { to: string; url: string; html: string }): Promise<void>
-}
-
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!)
 }
 
 export function magicLinkEmail(url: string) {

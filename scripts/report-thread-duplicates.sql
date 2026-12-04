@@ -4,7 +4,7 @@
 -- Two starters are the same Tumblr thread when one's post id appears in the other's thread
 -- (its root, its own post, or a branch's latest reply). Tumblr post ids are globally unique,
 -- so this is the same rule the app uses when adding a thread (findTrackedThread). It also
--- catches duplicates that scripts/repair-thread-duplicates.ts misses: starters created by
+-- catches duplicates that migration 0024's unique index cannot block: starters created by
 -- converting a Parking Lot draft never got a thread_root_id.
 --
 -- keep_id is the oldest starter; duplicate_id is the newer copy to merge into it.

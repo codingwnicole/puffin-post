@@ -1,6 +1,6 @@
 # RP Thread Buddy private-beta runbook
 
-This runbook gets a private Worker beta online without putting credentials, Tumblr tokens, or personal test URLs in Git. Companion documents: `recovery.md` (database and deploy recovery) and `repair-plan-2026-11-16.md` (the Tumblr import bug fixes).
+This runbook gets a private Worker beta online without putting credentials, Tumblr tokens, or personal test URLs in Git. Companion documents: `recovery.md` (database and deploy recovery).
 
 ## Recovery
 

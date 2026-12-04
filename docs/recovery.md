@@ -45,7 +45,7 @@ Do not store the deletion list in D1: it would be restored along with the data a
 
 ## Partial imports and duplicate records
 
-The Tumblr import can partially fail: a few threads import, a few duplicate, or an import that started with an old token leaves behind orphaned records. For the repair procedures, see `docs/repair-plan-2026-11-16.md`, which describes the exact SQL for finding and removing the duplicate rows the importer can leave behind, and the repair tests that verify the fix. The general rule: find the orphans by the unique key (thread_id, oauth user id), delete only the rows you can prove are the duplicates, and never bulk-delete by a guess.
+The Tumblr import can partially fail: a few threads import, a few duplicate, or an import that started with an old token leaves behind orphaned records. For the repair procedures, start with the read-only `scripts/report-thread-duplicates.sql`, which lists duplicate tracked threads. The 2026-11-16 repair plan and its merge script were removed on 2026-12-04 after migration 0024's unique index made that class of duplicate impossible; they are in git history if a merge is ever needed again. The general rule: find the orphans by the unique key (thread_id, oauth user id), delete only the rows you can prove are the duplicates, and never bulk-delete by a guess.
 
 ## Interrupted deploys
 

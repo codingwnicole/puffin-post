@@ -68,6 +68,9 @@ const ALLOWLIST: { file: string; sql: string; reason: string }[] = [
   { file: 'src/refresh/runner.ts', sql: 'SELECT cb.id, cb.workspace_id AS workspaceId', reason: 'cron refresh selects due blogs across all tenants; each row is workspace-scoped downstream' },
   { file: 'src/routes/public-share.ts', sql: 'UPDATE character_shares SET disabled_by_moderator=1,updated_at=? WHERE slug=?', reason: 'moderator takedown by slug, gated by moderator email check' },
   { file: 'src/routes/public-share.ts', sql: 'UPDATE character_shares SET disabled_by_moderator=0,updated_at=? WHERE slug=?', reason: 'moderator re-enable by slug, gated by moderator email check' },
+  // These two were always here; the old escapeHtml's quote characters hid them from sqlLiterals until 2026-12-04.
+  { file: 'src/routes/public-share.ts', sql: 'SELECT preview_object_key AS previewObjectKey, disabled_by_moderator AS disabled FROM character_shares WHERE slug=?', reason: 'public card image by unguessable share slug; disabled shares 404' },
+  { file: 'src/routes/public-share.ts', sql: 'SELECT id FROM character_shares WHERE slug=?', reason: 'public abuse report on a share by its slug; existence check only' },
 ]
 
 describe('tenant scoping (static audit)', () => {

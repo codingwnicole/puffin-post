@@ -7,7 +7,7 @@ Last updated: 2026-12-04.
 **The redesign has shipped to `main`.** Phases 1–5 were merged on 2026-11-24 in PR #7 (shell, Dashboard, phases 3–5),
 PR #8 (whole-app polish, the new signed-out page, PRODUCT.md and DESIGN.md) and PR #9 (scene move animation).
 Follow-ups on 2026-11-25: PRs #10 and #11 (focused spin wheel, card export and public profile fixes, draft safety;
-see `docs/ui-polish/`) and PR #12 (character profile studio, notification and activity preferences, sprint stats;
+notes removed 2026-12-04, see git history) and PR #12 (character profile studio, notification and activity preferences, sprint stats;
 this one added API routes and a migration). Whether `main` is deployed is not recorded here: deploys are
 manual from the owner's machine.
 
@@ -18,7 +18,6 @@ manual from the owner's machine.
   DESIGN.md; new colors, fonts or tokens need the owner's approval.
 - **History:** sections 1–11 and the dated logs below are the build record from 2026-11-21 to 2026-11-24. They describe
   branches, worktrees and "uncommitted" states that no longer exist; everything listed as done there is on `main`.
-  `CODEX_PROMPT.md` was the hand-off prompt for phases 3–4 and is historical too.
 
 ### Still open
 - **Legacy CSS:** `src/web/styles.css` (533 lines) and `src/web/landing-fixes.css` (106 lines) are still loaded,

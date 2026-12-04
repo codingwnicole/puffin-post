@@ -3,6 +3,7 @@ import { HTTPException } from 'hono/http-exception'
 import type { Env } from '../worker'
 import { sendEmail } from '../mail'
 import { BRIDGE_TOKENS, bridgePage } from '../shared/bridge-page'
+import { escapeHtml } from '../shared/html'
 import { requireWorkspace } from '../auth/sessions'
 import { isModerator } from '../auth/moderator'
 import { checkRateLimit, opaqueRateLimitKey } from '../auth/rate-limits'
@@ -17,10 +18,6 @@ type CharRow = { name: string; iconObjectKey: string | null; portraitObjectKey: 
 
 const PAGE_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://embed.music.apple.com https://assets.pinterest.com https://petracoding.github.io; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 const EMBED_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; frame-ancestors *; base-uri 'none'"
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;')
-}
 
 function savedCard(cardJson: string | null): CardProfile {
   try { return normalizeCard(cardJson ? JSON.parse(cardJson) as Partial<CardProfile> : null) } catch { return emptyCard() }
