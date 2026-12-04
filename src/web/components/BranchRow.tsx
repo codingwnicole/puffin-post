@@ -11,7 +11,8 @@ import { tumblrThreadHref } from '../lib/tumblr-links'
 
 export const statusLabel = (status: string) => status.replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase())
 // Turn status is told apart by icon, label and shape (filled vs outlined), never colour alone.
-const TURN_ICONS = { your_turn: 'your-turn', their_turn: 'their-turn' } as const
+// Your turn = a reply owed (speech bubble); their turn = waiting (alarm clock). The old slanted pencil read as an "i" at chip size.
+const TURN_ICONS = { your_turn: 'chat', their_turn: 'their-turn' } as const
 export function TurnBadge({ status, pop = false }: { status: string; pop?: boolean }) {
   const icon = TURN_ICONS[status as keyof typeof TURN_ICONS]
   return <span className={`status-badge turn-badge turn-${status}${pop ? ' turn-pop' : ''}`}>{icon && <Icon name={icon} />}{statusLabel(status)}</span>

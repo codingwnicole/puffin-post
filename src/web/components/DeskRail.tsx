@@ -59,7 +59,7 @@ export default function DeskRail() {
           <div><span className="rd-desk-clock" role="timer" aria-label={`${timer.label}, ${clock(timer.left)} left`}>{clock(timer.left)}</span><small>{timer.label} · {timer.detail}</small></div>
         </div>
         <div className="rd-desk-actions">
-          <button type="button" className={timer.action === 'Pause focus' ? 'secondary-button' : undefined} onClick={timer.toggle}>{timer.action}</button>
+          <button type="button" className="secondary-button" onClick={timer.toggle}>{timer.action}</button>
           <a className="text-button" href="#tools/focus">Open focus</a>
         </div>
       </section>

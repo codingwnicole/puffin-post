@@ -217,6 +217,12 @@ Layered paper. Soft, offset shadows lift the sheet and cards off the paper; the 
 
 Gently rounded and consistent: chips 6px, controls 10px, tabs 12px, sheets and cards 14px. Trading cards keep their own proportions (640×860) and corner ratio. No side stripes on rounded boxes: emphasis comes from a full hairline, a tint or a leading icon.
 
+Use the tokens (`--r-chip`, `--r-ctl`, `--r-tab`, `--r-sheet`), never a raw radius. There is no pill radius: count badges and key hints take the chip radius, buttons and toggles the control radius, dialogs and panels the sheet radius. Phone bottom sheets round only their top corners, at the sheet radius.
+
+## Motion
+
+Durations come from tokens in `src/web/redesign.css`, so the reduced-motion block (also at the top of that file) can zero them all: `--motion-fast` 150ms (presses, page-out), `--motion-med` 220ms (drawers, menus), `--motion-slow` 280ms (entrances, page-in), `--motion-long` 520ms (the settle overshoot, the card flip, the reply ring filling, a scene moving). Easing: `--ease-out` for entrances, `--ease-in-out` for position changes, `--ease-settle` for the overshoot. The spin wheel keeps its own `--motion-wheel` (3.6s). Approved 2026-12-04: `--motion-long`.
+
 ## Components
 
 ### Buttons
@@ -229,8 +235,8 @@ Calm at rest, physical on touch.
 - **Danger:** brick text on a brick tint, filling brick on hover. On the thread page Delete is a quiet danger link next to Archive.
 
 ### Chips
-- **Your turn:** filled plum with sheet text.
-- **Their turn:** blue text with a 1px blue outline, no fill.
+- **Your turn:** filled plum with sheet text and a speech-bubble icon (a reply is owed).
+- **Their turn:** blue text with a 1px blue outline, no fill, and an alarm-clock icon.
 - **Queued:** soft ink on the queued tint.
 - All chips pair the colour with an icon or label; colour is never the only signal.
 
@@ -249,7 +255,7 @@ Calm at rest, physical on touch.
 Folder-tab drawers in the sidebar, each tinted, that open and close and remember their state. The active page's tab joins the sheet. On phones, a five-tab bottom bar (Dashboard, Parking, Characters, Tools, More) with a More sheet. Ctrl K opens a command menu: a floating sheet with a search field and a list whose active row takes the meadow tint.
 
 ### Trading Card (signature)
-Each character's collectible card: ten themes held as data, a front and a back, a 600ms flip, tilt that follows the pointer (off on touch and reduced motion), and foil and glare layers. Exports as PNG or GIF.
+Each character's collectible card: ten themes held as data, a front and a back, a 520ms flip (`--motion-long`), tilt that follows the pointer (off on touch and reduced motion), and foil and glare layers. Exports as PNG or GIF.
 
 ### Scene Move (signature)
 When a scene's turn changes ("I replied", "Their reply came in", or Undo), the card glides from its section to its new one with the settle overshoot (520ms) while the other cards close the gap. Built on the browser's View Transitions API; with reduced motion, or in browsers without it, the card simply appears in its new place.

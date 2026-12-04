@@ -20,9 +20,13 @@ manual from the owner's machine.
   branches, worktrees and "uncommitted" states that no longer exist; everything listed as done there is on `main`.
 
 ### Still open
-- **Legacy CSS:** `src/web/styles.css` (533 lines) and `src/web/landing-fixes.css` (106 lines) are still loaded,
-  mostly for phase 4 page layouts. Give each page its own redesign layout rules, delete the legacy rules it no longer
-  needs, and delete both files and their imports in `main.tsx` once they're empty.
+- **Legacy CSS:** `src/web/styles.css` and `src/web/landing-fixes.css` are still loaded, mostly for phase 4 page
+  layouts. On 2026-12-04 every rule whose class no longer appears anywhere in the app was deleted (about 18 KB), and
+  the motion tokens and the reduced-motion block moved to the top of `redesign.css`; what is left still matches real
+  markup (much of it overridden by redesign rules). Give each page its own redesign layout rules, delete the legacy
+  rules it no longer needs, and delete both files and their imports in `main.tsx` once they're empty. Note: Chromium
+  CSS coverage over the e2e suite is not a safe guide for this, because the suite never reaches some states (Tumblr
+  connection assignment, support statuses, sprint rooms opened in a second context).
 - **Phase 5:** writing goals (needs API and schema work, so the owner must approve it first) and desk music on phones.
 - **From the 2026-11-24 critique and audit:** landing copy and proof (product claims, needs the owner); the phone
   Dashboard toolbar and compact character cards; route-level code splitting; whether the desk rail shows on every

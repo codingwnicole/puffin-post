@@ -13,7 +13,7 @@ Status as of 2026-11-21, branch `refactor/pre-redesign-architecture`. The rules 
 | Components | `src/web/components/*` | Reusable UI. Must not import from pages. |
 | Data | `lib/api.ts` | `api()` JSON wrapper, `apiUpload()` multipart wrapper, `staleGet`/`peekCache` stale-while-revalidate cache, sessionStorage draft safety net, nav prefetch. |
 | App state | `lib/toast.ts` | Undo toast store (`useSyncExternalStore`). The only global store. |
-| Motion | `styles.css` motion tokens + `lib/motion.ts` | CSS keyframes and transitions. `useEntered()` stops entrance animations from replaying. View Transitions for page swaps. |
+| Motion | `redesign.css` motion tokens and reduced-motion block + `lib/motion.ts` | CSS keyframes and transitions. `useEntered()` stops entrance animations from replaying. View Transitions for page swaps. |
 | Theme | `lib/theme.ts`, `components/ThemeMenu.tsx` | `data-theme` on `<html>`, light/dark/system, saved in localStorage. |
 | Canvas export | `components/TradingCard.tsx`, `lib/stats-card.ts` | PNG/GIF export of cards and stats images. |
 
