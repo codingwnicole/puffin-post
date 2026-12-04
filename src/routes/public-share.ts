@@ -323,7 +323,7 @@ export function publicShareRoutes() {
     if (!item || item.kind !== 'image' || !item.objectKey) throw new HTTPException(404, { message: 'Not found' })
     const object = await c.env.ICONS.get(item.objectKey)
     if (!object) throw new HTTPException(404, { message: 'Not found' })
-    return new Response(object.body, { headers: { 'content-type': object.httpMetadata?.contentType ?? item.contentType ?? 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
+    return new Response(object.body, { headers: { 'content-type': object.httpMetadata?.contentType ?? item.contentType ?? 'application/octet-stream', 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff' } })
   })
 
   app.post('/:slug/report', async c => {

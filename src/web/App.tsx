@@ -1,23 +1,24 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import AppShell, { type AppPage } from './components/AppShell'
 import InboxPage from './pages/InboxPage'
-import StarterPage from './pages/StarterPage'
-import ReplyParkingLotPage from './pages/ReplyParkingLotPage'
-import ConnectionsPage from './pages/ConnectionsPage'
-import CharactersPage from './pages/CharactersPage'
-import SettingsPage from './pages/SettingsPage'
-import WritingToolsPage from './pages/WritingToolsPage'
-import TumblrActivityPage from './pages/TumblrActivityPage'
-import CharacterPlannerPage from './pages/CharacterPlannerPage'
-import CharacterShortcutPage from './pages/CharacterShortcutPage'
-import CharacterProfilePage from './pages/CharacterProfilePage'
-import SupportPage from './pages/SupportPage'
-import { LegalPage } from './pages/LegalPage'
-import RoadmapPage from './pages/RoadmapPage'
-import WritingSprintsPage from './pages/WritingSprintsPage'
-import FocusPage from './pages/FocusPage'
-import CharacterProfileStudioPage from './pages/CharacterProfileStudioPage'
+// Pages load on first visit so the first paint doesn't download every page; the Dashboard stays in the main bundle.
+const StarterPage = lazy(() => import('./pages/StarterPage'))
+const ReplyParkingLotPage = lazy(() => import('./pages/ReplyParkingLotPage'))
+const ConnectionsPage = lazy(() => import('./pages/ConnectionsPage'))
+const CharactersPage = lazy(() => import('./pages/CharactersPage'))
+const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const WritingToolsPage = lazy(() => import('./pages/WritingToolsPage'))
+const TumblrActivityPage = lazy(() => import('./pages/TumblrActivityPage'))
+const CharacterPlannerPage = lazy(() => import('./pages/CharacterPlannerPage'))
+const CharacterShortcutPage = lazy(() => import('./pages/CharacterShortcutPage'))
+const CharacterProfilePage = lazy(() => import('./pages/CharacterProfilePage'))
+const SupportPage = lazy(() => import('./pages/SupportPage'))
+const LegalPage = lazy(() => import('./pages/LegalPage').then(m => ({ default: m.LegalPage })))
+const RoadmapPage = lazy(() => import('./pages/RoadmapPage'))
+const WritingSprintsPage = lazy(() => import('./pages/WritingSprintsPage'))
+const FocusPage = lazy(() => import('./pages/FocusPage'))
+const CharacterProfileStudioPage = lazy(() => import('./pages/CharacterProfileStudioPage'))
 
 const LEGAL_ROUTES = ['terms', 'privacy', 'cookies'] as const
 type LegalRoute = (typeof LEGAL_ROUTES)[number]
@@ -85,7 +86,7 @@ export default function App() {
 
   // Legal routes are full-page documents, not app navigation: render them standalone, outside AppShell.
   const legalRoute = legalRouteFor(route)
-  if (legalRoute) return <LegalPage doc={legalRoute} />
+  if (legalRoute) return <Suspense fallback={null}><LegalPage doc={legalRoute} /></Suspense>
   const { page, render } = routeFor(route)
-  return <AppShell page={page}>{render()}</AppShell>
+  return <AppShell page={page}><Suspense fallback={null}>{render()}</Suspense></AppShell>
 }
