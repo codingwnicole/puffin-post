@@ -10,7 +10,7 @@ import { renderToString } from 'react-dom/server'
 import { createElement } from 'react'
 import { Side, emptyCard, normalizeCard, type CardProfile, type CardStats, THEMES } from '../web/components/TradingCard'
 import { parsePlaylist } from '../shared/embeds'
-import { emptyCharacterProfile, parsePublicCharacterProfile, type CharacterProfile, type ProfileSection } from '../shared/character-profile'
+import { emptyCharacterProfile, hasExplicitMoodboardSetting, parsePublicCharacterProfile, type CharacterProfile, type ProfileSection } from '../shared/character-profile'
 
 type ShareRow = { id: string; workspaceId: string; characterId: string; slug: string; style: 'card' | 'stats'; showMoodboard: number; showPlaylist: number; showStats: number; indexable: number; previewObjectKey: string | null; disabledByModerator: number; publicProfileJson: string; publicProfilePublishedAt: string | null }
 type CharRow = { name: string; iconObjectKey: string | null; portraitObjectKey: string | null; cardJson: string | null }
@@ -45,6 +45,12 @@ async function getStats(db: D1Database, workspaceId: string, characterId: string
   return { total: rows?.total ?? 0, mine: rows?.mine ?? 0, theirs: rows?.theirs ?? 0, rps: rps.results.map(r => r.name) }
 }
 
+function hasPublishedMoodboard(share: ShareRow): boolean {
+  if (!share.publicProfilePublishedAt) return false
+  try { return hasExplicitMoodboardSetting(JSON.parse(share.publicProfileJson)) }
+  catch { return false }
+}
+
 export interface PublicProfileExtras {
   profile?: CharacterProfile
   quizzes?: Array<{ quizTitle: string | null; resultTitle: string; resultText: string; completedAt: string; sourceUrl: string | null }>
@@ -67,15 +73,17 @@ export function renderPage(share: ShareRow, char: CharRow, card: CardProfile, st
   const facts = (card.facts || []).filter(Boolean)
   const tracks = (card.tracklist || []).filter(Boolean).slice(0, 10)
 
-  let moodboardHtml = ''
-  if (share.showMoodboard && moodItems.length > 0) {
-    const items = moodItems.map(item => {
-      if (item.kind === 'pin' && item.pinId) return `<iframe src="https://assets.pinterest.com/ext/embed.html?id=${escapeHtml(item.pinId)}" class="mood-pin" title="Pinterest moodboard pin" loading="lazy"></iframe>`
-      if (item.kind === 'image') return `<img src="/c/${escapeHtml(slug)}/m/${escapeHtml(item.id)}" alt="" class="mood-img" loading="lazy">`
-      return ''
-    }).filter(Boolean).join('')
-    moodboardHtml = `<section class="section moodboard-section"><h2 class="section-title">Moodboard</h2><div class="mood-grid">${items}</div></section>`
-  }
+  const profile = extras.profile ?? parsePublicCharacterProfile(share.publicProfilePublishedAt ? share.publicProfileJson : null)
+  const managedMoodboard = hasPublishedMoodboard(share)
+  const showMoodboard = managedMoodboard ? profile.moodboard.enabled : Boolean(share.showMoodboard)
+  const moodItemsHtml = showMoodboard ? moodItems.map(item => {
+    if (item.kind === 'pin' && item.pinId) return `<iframe src="https://assets.pinterest.com/ext/embed.html?id=${escapeHtml(item.pinId)}" class="mood-pin" title="Pinterest moodboard pin" loading="lazy"></iframe>`
+    if (item.kind === 'image') return `<img src="/c/${escapeHtml(slug)}/m/${escapeHtml(item.id)}" alt="" class="mood-img" loading="lazy">`
+    return ''
+  }).join('') : ''
+  const moodGrid = moodItemsHtml ? `<div class="mood-grid">${moodItemsHtml}</div>` : ''
+  const moodboardSection = (content: string) => content
+    ? `<section class="section moodboard-section"><h2 class="section-title">Moodboard</h2>${content}</section>` : ''
 
   let playlistHtml = ''
   let hasPlaylistEmbed = false
@@ -99,7 +107,9 @@ export function renderPage(share: ShareRow, char: CharRow, card: CardProfile, st
 
   const boardPath = card.boardUrl ? card.boardUrl.replace(/^https?:\/\/(www\.)?pinterest\.[a-z.]+\//, '').replace(/\/$/, '') : ''
   const boardEmbedSrc = boardPath ? `https://petracoding.github.io/pinterest/board.html?link=${encodeURIComponent(boardPath + '/')}&hideHeader=0&hideFooter=1&transparent=1` : ''
-  const boardHtml = share.showMoodboard && card.boardUrl && boardEmbedSrc ? `<section class="section moodboard-section"><h2 class="section-title">Moodboard</h2><iframe src="${escapeHtml(boardEmbedSrc)}" class="board-embed" title="Pinterest moodboard" loading="lazy"></iframe></section>` : ''
+  const boardEmbed = showMoodboard && boardEmbedSrc
+    ? `<iframe src="${escapeHtml(boardEmbedSrc)}" class="board-embed" title="Pinterest moodboard" loading="lazy"></iframe>` : ''
+  const legacyMoodboard = managedMoodboard ? '' : moodboardSection(moodGrid) + moodboardSection(boardEmbed)
 
   const detailsHtml = (card.likes || card.dislikes || card.notes) ? `<section class="section about-section"><h2 class="section-title">About</h2><div class="detail-grid">${card.likes ? `<div class="detail-item"><span class="detail-label">Likes</span><span>${escapeHtml(card.likes)}</span></div>` : ''}${card.dislikes ? `<div class="detail-item"><span class="detail-label">Dislikes</span><span>${escapeHtml(card.dislikes)}</span></div>` : ''}${card.notes ? `<div class="detail-item detail-wide"><span class="detail-label">Notes</span><span>${escapeHtml(card.notes)}</span></div>` : ''}</div></section>` : ''
 
@@ -107,7 +117,6 @@ export function renderPage(share: ShareRow, char: CharRow, card: CardProfile, st
 
   const tracklistHtml = tracks.length > 0 ? `<section class="section tracklist-section"><h2 class="section-title">Tracklist</h2><ol class="track-list">${tracks.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ol></section>` : ''
 
-  const profile = extras.profile ?? emptyCharacterProfile()
   const textSection = (enabled: boolean, title: string, value: string) => enabled && value.trim() ? `<section class="section profile-module"><h2 class="section-title">${title}</h2><p class="profile-prose">${escapeHtml(value).replace(/\n/gu, '<br>')}</p></section>` : ''
   const listSection = (title: string, values: string[]) => values.length ? `<section class="section profile-module"><h2 class="section-title">${title}</h2><ul class="profile-list">${values.map(value => `<li>${escapeHtml(value)}</li>`).join('')}</ul></section>` : ''
   const basics = profile.basics.enabled ? [
@@ -138,6 +147,7 @@ export function renderPage(share: ShareRow, char: CharRow, card: CardProfile, st
     quotes: quotesHtml, songs: profile.songs.enabled ? listSection('Theme songs', profile.songs.entries) : '',
     trivia: profile.trivia.enabled ? listSection('Trivia &amp; headcanons', profile.trivia.entries) : '',
     social: socialHtml, quizzes: quizHtml, quicklinks: quicklinksHtml,
+    moodboard: managedMoodboard ? moodboardSection(moodGrid + boardEmbed) : '',
   }
   const profileHtml = profile.sectionOrder.map(section => profileSections[section]).filter(Boolean).join('')
 
@@ -217,7 +227,7 @@ ${card.favoriteColor && card.favoriteColor !== '#b07a9e' ? `<span class="hero-co
 ${heroSongHtml}
 </div>
 </header>
-<div class="content-grid">${factsHtml}${detailsHtml}${moodboardHtml}${boardHtml}${playlistHtml}${tracklistHtml}${statsHtml}${profileHtml}</div>
+<div class="content-grid">${factsHtml}${detailsHtml}${legacyMoodboard}${playlistHtml}${tracklistHtml}${statsHtml}${profileHtml}</div>
 <footer class="footer">
 <a href="${escapeHtml(appOrigin)}" class="footer-brand"><span class="footer-mark">RP</span>RP Thread Buddy</a>
 <div class="footer-right"><a href="${escapeHtml(appOrigin)}">Make your own</a><span> &middot; </span><details style="display:inline"><summary class="report-toggle">Report</summary><form method="POST" action="/c/${escapeHtml(slug)}/report" class="report-form"><textarea name="reason" maxlength="1000" required placeholder="Why are you reporting this page?"></textarea><button type="submit" class="btn-accent" style="margin-top:.35rem;padding:.4rem 1rem;font-size:.82rem">Send report</button></form></details></div>
@@ -256,10 +266,10 @@ export function publicShareRoutes() {
     const { share, char } = data
     const card = savedCard(char.cardJson)
     const stats = await getStats(c.env.DB, share.workspaceId, share.characterId)
-    const moodItems = share.showMoodboard ? (await c.env.DB.prepare('SELECT id,kind,pin_id AS pinId FROM character_moodboard_items WHERE workspace_id=? AND character_id=? ORDER BY position').bind(share.workspaceId, share.characterId).all<{ id: string; kind: string; pinId: string | null }>()).results : []
     // Only the explicit publish snapshot is public. The private character draft
     // is never selected on this unauthenticated route.
     const profile = share.publicProfilePublishedAt ? parsePublicCharacterProfile(share.publicProfileJson) : emptyCharacterProfile()
+    const moodItems = (hasPublishedMoodboard(share) ? profile.moodboard.enabled : share.showMoodboard) ? (await c.env.DB.prepare('SELECT id,kind,pin_id AS pinId FROM character_moodboard_items WHERE workspace_id=? AND character_id=? ORDER BY position').bind(share.workspaceId, share.characterId).all<{ id: string; kind: string; pinId: string | null }>()).results : []
     const [quizzes, quicklinks] = await Promise.all([
       share.publicProfilePublishedAt && profile.quizzes.enabled
         ? c.env.DB.prepare(`SELECT r.result_title AS resultTitle,r.result_text AS resultText,r.completed_at AS completedAt,q.title AS quizTitle,q.source_url AS sourceUrl
@@ -305,12 +315,15 @@ export function publicShareRoutes() {
 
   app.get('/:slug/m/:itemId', async c => {
     const data = await loadShare(c.env.DB, c.req.param('slug'))
-    if (!data || !data.share.showMoodboard) throw new HTTPException(404, { message: 'Not found' })
+    if (!data) throw new HTTPException(404, { message: 'Not found' })
+    const { share } = data
+    const showMoodboard = hasPublishedMoodboard(share) ? parsePublicCharacterProfile(share.publicProfileJson).moodboard.enabled : Boolean(share.showMoodboard)
+    if (!showMoodboard) throw new HTTPException(404, { message: 'Not found' })
     const item = await c.env.DB.prepare('SELECT object_key AS objectKey, content_type AS contentType, kind FROM character_moodboard_items WHERE workspace_id=? AND character_id=? AND id=?').bind(data.share.workspaceId, data.share.characterId, c.req.param('itemId')).first<{ objectKey: string | null; contentType: string | null; kind: string }>()
     if (!item || item.kind !== 'image' || !item.objectKey) throw new HTTPException(404, { message: 'Not found' })
     const object = await c.env.ICONS.get(item.objectKey)
     if (!object) throw new HTTPException(404, { message: 'Not found' })
-    return new Response(object.body, { headers: { 'content-type': object.httpMetadata?.contentType ?? item.contentType ?? 'application/octet-stream', 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff' } })
+    return new Response(object.body, { headers: { 'content-type': object.httpMetadata?.contentType ?? item.contentType ?? 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
   })
 
   app.post('/:slug/report', async c => {

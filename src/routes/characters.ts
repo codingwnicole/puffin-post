@@ -94,8 +94,39 @@ export function characterRoutes() {
 
   // --- Share settings ---
   const shareSchema = z.object({ style: z.enum(['card','stats']), showMoodboard: z.boolean(), showPlaylist: z.boolean(), showStats: z.boolean(), indexable: z.boolean() }).strict()
-  app.get('/:id/share', async c => { const s=await requireWorkspace(c),id=c.req.param('id'); if(!await s.db.prepare('SELECT id FROM characters WHERE workspace_id=? AND id=?').bind(s.workspaceId,id).first()) throw new HTTPException(404,{message:'Character not found'}); const row=await s.db.prepare('SELECT slug,style,show_moodboard AS showMoodboard,show_playlist AS showPlaylist,show_stats AS showStats,indexable,preview_object_key IS NOT NULL AS hasPreview FROM character_shares WHERE workspace_id=? AND character_id=?').bind(s.workspaceId,id).first(); if(!row) return c.json(null); return c.json({...row,url:c.env.APP_ORIGIN+'/c/'+row.slug}) })
-  app.put('/:id/share', async c => { const s=await requireWorkspace(c),id=c.req.param('id'); if(!await s.db.prepare('SELECT id FROM characters WHERE workspace_id=? AND id=?').bind(s.workspaceId,id).first()) throw new HTTPException(404,{message:'Character not found'}); const body=shareSchema.parse(await c.req.json()); const existing=await s.db.prepare('SELECT id,slug FROM character_shares WHERE workspace_id=? AND character_id=?').bind(s.workspaceId,id).first<{id:string;slug:string}>(); const now=new Date().toISOString(); if(existing){ await s.db.prepare('UPDATE character_shares SET style=?,show_moodboard=?,show_playlist=?,show_stats=?,indexable=?,updated_at=? WHERE workspace_id=? AND id=?').bind(body.style,body.showMoodboard?1:0,body.showPlaylist?1:0,body.showStats?1:0,body.indexable?1:0,now,s.workspaceId,existing.id).run(); return c.json({slug:existing.slug,style:body.style,showMoodboard:body.showMoodboard,showPlaylist:body.showPlaylist,showStats:body.showStats,indexable:body.indexable,url:c.env.APP_ORIGIN+'/c/'+existing.slug}) } const slug=generateSlug(); const shareId=crypto.randomUUID(); await s.db.prepare('INSERT INTO character_shares (id,workspace_id,character_id,slug,style,show_moodboard,show_playlist,show_stats,indexable,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(shareId,s.workspaceId,id,slug,body.style,body.showMoodboard?1:0,body.showPlaylist?1:0,body.showStats?1:0,body.indexable?1:0,now,now).run(); return c.json({slug,style:body.style,showMoodboard:body.showMoodboard,showPlaylist:body.showPlaylist,showStats:body.showStats,indexable:body.indexable,url:c.env.APP_ORIGIN+'/c/'+slug},201) })
+  // Resolve against the snapshot within the same write so a concurrent publish
+  // cannot be overwritten by a Share panel opened before it.
+  const publishedMoodboard = `CASE WHEN public_profile_published_at IS NOT NULL
+    AND json_type(public_profile_json, '$.moodboard') IS NOT NULL
+    THEN json_type(public_profile_json, '$.moodboard.enabled') IS 'true' END`
+  app.get('/:id/share', async c => {
+    const s = await requireWorkspace(c), id = c.req.param('id')
+    if (!await s.db.prepare('SELECT id FROM characters WHERE workspace_id=? AND id=?').bind(s.workspaceId, id).first()) throw new HTTPException(404, { message: 'Character not found' })
+    const row = await s.db.prepare(`SELECT slug,style,COALESCE(${publishedMoodboard},show_moodboard) AS showMoodboard,
+      show_playlist AS showPlaylist,show_stats AS showStats,indexable,preview_object_key IS NOT NULL AS hasPreview,
+      (${publishedMoodboard}) IS NOT NULL AS moodboardManagedByProfile
+      FROM character_shares WHERE workspace_id=? AND character_id=?`).bind(s.workspaceId, id).first()
+    if (!row) return c.json(null)
+    return c.json({ ...row, moodboardManagedByProfile: Boolean(row.moodboardManagedByProfile), url: c.env.APP_ORIGIN + '/c/' + row.slug })
+  })
+
+  app.put('/:id/share', async c => {
+    const s = await requireWorkspace(c), id = c.req.param('id')
+    if (!await s.db.prepare('SELECT id FROM characters WHERE workspace_id=? AND id=?').bind(s.workspaceId, id).first()) throw new HTTPException(404, { message: 'Character not found' })
+    const body = shareSchema.parse(await c.req.json())
+    const shareId = crypto.randomUUID(), now = new Date().toISOString()
+    const row = await s.db.prepare(`INSERT INTO character_shares
+      (id,workspace_id,character_id,slug,style,show_moodboard,show_playlist,show_stats,indexable,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(character_id) DO UPDATE SET style=excluded.style,show_moodboard=COALESCE(${publishedMoodboard},excluded.show_moodboard),
+        show_playlist=excluded.show_playlist,show_stats=excluded.show_stats,indexable=excluded.indexable,updated_at=excluded.updated_at
+      WHERE character_shares.workspace_id=excluded.workspace_id
+      RETURNING id,slug,show_moodboard AS showMoodboard,(${publishedMoodboard}) IS NOT NULL AS moodboardManagedByProfile`)
+      .bind(shareId, s.workspaceId, id, generateSlug(), body.style, Number(body.showMoodboard), Number(body.showPlaylist), Number(body.showStats), Number(body.indexable), now, now)
+      .first<{ id: string; slug: string; showMoodboard: number; moodboardManagedByProfile: number }>()
+    if (!row) throw new HTTPException(409, { message: 'Could not save the share settings' })
+    return c.json({ ...body, slug: row.slug, showMoodboard: Boolean(row.showMoodboard), moodboardManagedByProfile: Boolean(row.moodboardManagedByProfile), url: c.env.APP_ORIGIN + '/c/' + row.slug }, row.id === shareId ? 201 : 200)
+  })
   app.post('/:id/share/rotate', async c => { const s=await requireWorkspace(c),id=c.req.param('id'); const existing=await s.db.prepare('SELECT id FROM character_shares WHERE workspace_id=? AND character_id=?').bind(s.workspaceId,id).first<{id:string}>(); if(!existing) throw new HTTPException(404,{message:'Character not found'}); const slug=generateSlug(); await s.db.prepare('UPDATE character_shares SET slug=?,updated_at=? WHERE workspace_id=? AND id=?').bind(slug,new Date().toISOString(),s.workspaceId,existing.id).run(); return c.json({slug,url:c.env.APP_ORIGIN+'/c/'+slug}) })
   app.delete('/:id/share', async c => { const s=await requireWorkspace(c),id=c.req.param('id'); const existing=await s.db.prepare('SELECT id,preview_object_key AS previewKey FROM character_shares WHERE workspace_id=? AND character_id=?').bind(s.workspaceId,id).first<{id:string;previewKey:string|null}>(); if(!existing) throw new HTTPException(404,{message:'Share not found'}); await s.db.prepare('DELETE FROM character_shares WHERE workspace_id=? AND id=?').bind(s.workspaceId,existing.id).run(); if(existing.previewKey) c.executionCtx.waitUntil(c.env.ICONS.delete(existing.previewKey).catch(()=>undefined)); return c.body(null,204) })
   app.post('/:id/share/preview', async c => { const s=await requireWorkspace(c),id=c.req.param('id'); const existing=await s.db.prepare('SELECT id,preview_object_key AS previewKey FROM character_shares WHERE workspace_id=? AND character_id=?').bind(s.workspaceId,id).first<{id:string;previewKey:string|null}>(); if(!existing) throw new HTTPException(404,{message:'Share not found'}); const form=await c.req.formData(),file=form.get('image'); if(!(file instanceof File)) throw new HTTPException(400,{message:'Choose an image file'}); if(!file.size || file.size > 4*1024*1024) throw new HTTPException(413,{message:'Preview images can be up to 4 MB'}); let contentType:string; try { contentType=await validatedRasterType(file); if(contentType!=='image/png') throw new Error() } catch { throw new HTTPException(415,{message:'Use a PNG image'}) }; const objectKey=`characters/${s.workspaceId}/${id}/share/${crypto.randomUUID()}.png`; await c.env.ICONS.put(objectKey,new Uint8Array(await file.arrayBuffer()),{httpMetadata:{contentType}}); try { await s.db.prepare('UPDATE character_shares SET preview_object_key=?,updated_at=? WHERE workspace_id=? AND id=?').bind(objectKey,new Date().toISOString(),s.workspaceId,existing.id).run() } catch(error) { await c.env.ICONS.delete(objectKey); throw error }; if(existing.previewKey) c.executionCtx.waitUntil(c.env.ICONS.delete(existing.previewKey).catch(()=>undefined)); return c.json({ok:true},201) })

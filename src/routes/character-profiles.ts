@@ -3,7 +3,7 @@ import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import { requireWorkspace } from '../auth/sessions'
 import { generateSlug } from '../shared/slugs'
-import { characterProfileSchema } from '../shared/character-profile'
+import { hasExplicitMoodboardSetting, normalizeCharacterProfile, type CharacterProfile } from '../shared/character-profile'
 import type { Env } from '../worker'
 
 function publicHttpsUrl(raw: string): string {
@@ -44,6 +44,11 @@ export function characterProfileRoutes() {
     return character
   }
 
+  function loadProfileShare(scope: Awaited<ReturnType<typeof requireWorkspace>>, id: string) {
+    return scope.db.prepare('SELECT slug,show_moodboard AS showMoodboard,public_profile_published_at AS publishedAt FROM character_shares WHERE workspace_id=? AND character_id=?')
+      .bind(scope.workspaceId, id).first<{ slug: string; showMoodboard: number; publishedAt: string | null }>()
+  }
+
   app.get('/sources', async c => {
     const scope = await requireWorkspace(c)
     const rows = await scope.db.prepare(`SELECT id,title,source_url AS sourceUrl,category,description,tags_json AS tagsJson,created_at AS createdAt,updated_at AS updatedAt
@@ -79,7 +84,7 @@ export function characterProfileRoutes() {
   app.get('/:characterId', async c => {
     const scope = await requireWorkspace(c), id = c.req.param('characterId'), character = await requireCharacter(scope, id)
     const [share, sources, results, quicklinks] = await Promise.all([
-      scope.db.prepare('SELECT slug,public_profile_published_at AS publishedAt FROM character_shares WHERE workspace_id=? AND character_id=?').bind(scope.workspaceId, id).first<{ slug: string; publishedAt: string | null }>(),
+      loadProfileShare(scope, id),
       scope.db.prepare(`SELECT id,title,source_url AS sourceUrl,category,description,tags_json AS tagsJson FROM character_quiz_sources WHERE workspace_id=? ORDER BY title COLLATE NOCASE`).bind(scope.workspaceId).all<{ tagsJson: string }>(),
       scope.db.prepare(`SELECT r.id,r.quiz_source_id AS quizSourceId,r.result_title AS resultTitle,r.result_text AS resultText,r.notes,r.completed_at AS completedAt,r.visibility,q.title AS quizTitle,q.source_url AS sourceUrl
         FROM character_quiz_results r LEFT JOIN character_quiz_sources q ON q.workspace_id=r.workspace_id AND q.id=r.quiz_source_id
@@ -87,35 +92,40 @@ export function characterProfileRoutes() {
       scope.db.prepare('SELECT id,label,url FROM character_quicklinks WHERE workspace_id=? AND character_id=? ORDER BY created_at').bind(scope.workspaceId, id).all(),
     ])
     return c.json({ character: { id, name: character.name, notes: character.notes ?? '', iconObjectKey: character.iconObjectKey, card: character.cardJson ? JSON.parse(character.cardJson) : null },
-      draft: JSON.parse(character.profileDraftJson), share: share ? { slug: share.slug, url: `${c.env.APP_ORIGIN}/c/${share.slug}`, publishedAt: share.publishedAt } : null,
+      draft: JSON.parse(character.profileDraftJson), share: share ? { slug: share.slug, url: `${c.env.APP_ORIGIN}/c/${share.slug}`, publishedAt: share.publishedAt, showMoodboard: share.showMoodboard } : null,
       quizSources: sources.results.map(row => ({ ...row, tags: JSON.parse(row.tagsJson) as string[], tagsJson: undefined })), quizResults: results.results, quicklinks: quicklinks.results })
   })
 
   app.put('/:characterId/draft', async c => {
     const scope = await requireWorkspace(c), id = c.req.param('characterId')
     await requireCharacter(scope, id)
-    const parsed = characterProfileSchema.safeParse(await c.req.json().catch(() => null))
-    if (!parsed.success) throw new HTTPException(400, { message: 'Check the public profile sections' })
-    await scope.db.prepare('UPDATE characters SET profile_draft_json=? WHERE workspace_id=? AND id=?').bind(JSON.stringify(parsed.data), scope.workspaceId, id).run()
-    return c.json(parsed.data)
+    const draft: unknown = await c.req.json().catch(() => null)
+    const legacyShare = hasExplicitMoodboardSetting(draft) ? null : await loadProfileShare(scope, id)
+    let profile: CharacterProfile
+    try { profile = normalizeCharacterProfile(draft, Boolean(legacyShare?.showMoodboard)) }
+    catch { throw new HTTPException(400, { message: 'Check the public profile sections' }) }
+    await scope.db.prepare('UPDATE characters SET profile_draft_json=? WHERE workspace_id=? AND id=?').bind(JSON.stringify(profile), scope.workspaceId, id).run()
+    return c.json(profile)
   })
 
   app.post('/:characterId/publish', async c => {
     const scope = await requireWorkspace(c), id = c.req.param('characterId'), character = await requireCharacter(scope, id)
-    let parsed: ReturnType<typeof characterProfileSchema.parse>
-    try { parsed = characterProfileSchema.parse(JSON.parse(character.profileDraftJson)) }
+    const existing = await loadProfileShare(scope, id)
+    let profile: CharacterProfile
+    try { profile = normalizeCharacterProfile(JSON.parse(character.profileDraftJson), Boolean(existing?.showMoodboard)) }
     catch { throw new HTTPException(409, { message: 'Save a valid public profile draft before publishing' }) }
-    const now = new Date().toISOString()
-    const existing = await scope.db.prepare('SELECT id,slug FROM character_shares WHERE workspace_id=? AND character_id=?').bind(scope.workspaceId, id).first<{ id: string; slug: string }>()
-    if (existing) {
-      await scope.db.prepare('UPDATE character_shares SET public_profile_json=?,public_profile_published_at=?,updated_at=? WHERE workspace_id=? AND id=?')
-        .bind(JSON.stringify(parsed), now, now, scope.workspaceId, existing.id).run()
-      return c.json({ url: `${c.env.APP_ORIGIN}/c/${existing.slug}`, publishedAt: now })
-    }
-    const slug = generateSlug(), shareId = crypto.randomUUID()
-    await scope.db.prepare(`INSERT INTO character_shares (id,workspace_id,character_id,slug,style,show_moodboard,show_playlist,show_stats,indexable,public_profile_json,public_profile_published_at,created_at,updated_at)
-      VALUES (?,?,?,?,'card',0,0,0,0,?,?,?,?)`).bind(shareId, scope.workspaceId, id, slug, JSON.stringify(parsed), now, now, now).run()
-    return c.json({ url: `${c.env.APP_ORIGIN}/c/${slug}`, publishedAt: now }, 201)
+    const now = new Date().toISOString(), shareId = crypto.randomUUID()
+    const share = await scope.db.prepare(`INSERT INTO character_shares
+      (id,workspace_id,character_id,slug,style,show_moodboard,show_playlist,show_stats,indexable,public_profile_json,public_profile_published_at,created_at,updated_at)
+      VALUES (?,?,?,?,'card',?,0,0,0,?,?,?,?)
+      ON CONFLICT(character_id) DO UPDATE SET show_moodboard=excluded.show_moodboard,public_profile_json=excluded.public_profile_json,
+        public_profile_published_at=excluded.public_profile_published_at,updated_at=excluded.updated_at
+      WHERE character_shares.workspace_id=excluded.workspace_id
+      RETURNING id,slug`)
+      .bind(shareId, scope.workspaceId, id, existing?.slug ?? generateSlug(), Number(profile.moodboard.enabled), JSON.stringify(profile), now, now, now)
+      .first<{ id: string; slug: string }>()
+    if (!share) throw new HTTPException(409, { message: 'Could not publish the profile' })
+    return c.json({ url: `${c.env.APP_ORIGIN}/c/${share.slug}`, publishedAt: now }, share.id === shareId ? 201 : 200)
   })
 
   app.post('/:characterId/unpublish', async c => {
