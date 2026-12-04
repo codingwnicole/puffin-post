@@ -976,6 +976,15 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .profile-module-toggle,.activity-requirement-options label,.notification-preferences fieldset>label{display:flex;align-items:center;gap:.55rem;min-height:44px}
 .profile-studio-sections .sprint-form{margin-block:.75rem}
 .profile-studio-actions{flex-wrap:wrap;margin-block:1rem}
+.rd-shell .character-profile-studio :is(.profile-studio-actions,.rd-profile-section-order) button{min-height:44px}
+.character-profile-studio>.field-help{overflow-wrap:anywhere}
+.rd-profile-section-order{padding-inline-start:1.5rem}
+.rd-profile-section-order li{margin-block:.5rem}
+.rd-profile-section-order li>div{display:flex;flex-wrap:wrap;gap:4px}
+.rd-studio-moodboard-link{display:inline-flex;align-items:center;min-height:44px;max-width:100%}
+.rd-studio-moodboard{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,96px),1fr));gap:8px;margin:.5rem 0 0;padding:0}
+.rd-studio-moodboard img,.rd-studio-moodboard iframe{display:block;width:100%;aspect-ratio:1;object-fit:cover;border:1px solid var(--line);border-radius:var(--radius)}
+.rd-studio-moodboard iframe{height:100%;min-height:120px}
 .profile-studio-preview{position:sticky;top:1rem;min-width:0}
 .profile-studio-preview article{padding:.65rem 0;border-top:1px solid var(--line)}
 .profile-studio-preview article h3{margin:0 0 .3rem;font-size:.92rem}

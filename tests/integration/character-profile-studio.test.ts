@@ -48,3 +48,53 @@ it('keeps profile drafts private and publishes only enabled modules and explicit
   expect(html).not.toContain('private result secret')
 })
 
+it('publishes moodboard visibility without applying private draft edits or stale share settings', async () => {
+  fixture = await trackingFixture()
+  const { request, env } = fixture
+  const profile = '/api/character-profiles/character-a'
+  const sharePath = '/api/characters/character-a/share'
+  const legacyOptions = { style: 'card', showMoodboard: true, showPlaylist: false, showStats: false, indexable: false }
+  const legacy = await request(sharePath, 'PUT', legacyOptions)
+  expect(legacy.status).toBe(201)
+  const path = new URL((await legacy.json() as { url: string }).url).pathname
+
+  await env.ICONS.put('moodboard-image', 'image contents', { httpMetadata: { contentType: 'image/png' } })
+  await env.DB.prepare("INSERT INTO character_moodboard_items (id,workspace_id,character_id,position,kind,object_key,content_type) VALUES ('mood-image','a','character-a',0,'image','moodboard-image','image/png')").run()
+  const image = path + '/m/mood-image'
+  const expectPublicMoodboard = async (visible: boolean) => {
+    expect((await request(image, 'GET', undefined, '')).status).toBe(visible ? 200 : 404)
+    expect((await (await request(path, 'GET', undefined, '')).text()).includes('>Moodboard</h2>')).toBe(visible)
+  }
+  await expectPublicMoodboard(true)
+  expect(await (await request(profile)).json()).toMatchObject({ share: { showMoodboard: 1 } })
+  expect(await (await request(sharePath)).json()).toMatchObject({ moodboardManagedByProfile: false })
+
+  expect((await request(profile + '/draft', 'PUT', { moodboard: { enabled: true } })).status).toBe(200)
+  expect((await request(profile + '/publish', 'POST')).status).toBe(200)
+  expect((await request(profile + '/draft', 'PUT', { moodboard: { enabled: false } })).status).toBe(200)
+  await expectPublicMoodboard(true)
+
+  expect((await request(profile + '/publish', 'POST')).status).toBe(200)
+  expect(await (await request(profile)).json()).toMatchObject({ share: { showMoodboard: 0 } })
+  expect(await (await request(sharePath)).json()).toMatchObject({ showMoodboard: 0, moodboardManagedByProfile: true })
+  await env.DB.prepare("UPDATE character_shares SET show_moodboard=1 WHERE workspace_id='a' AND character_id='character-a'").run()
+  await expectPublicMoodboard(false)
+  expect(await (await request(sharePath, 'PUT', legacyOptions)).json()).toMatchObject({ showMoodboard: false, moodboardManagedByProfile: true })
+
+  expect((await request(profile + '/unpublish', 'POST')).status).toBe(204)
+  expect(await (await request(sharePath)).json()).toMatchObject({ showMoodboard: 0, moodboardManagedByProfile: false })
+  await expectPublicMoodboard(false)
+  expect((await request(sharePath, 'PUT', legacyOptions)).status).toBe(200)
+  await expectPublicMoodboard(true)
+})
+
+it('sets the moodboard flag when publishing creates the share', async () => {
+  fixture = await trackingFixture()
+  const { request } = fixture
+  const profile = '/api/character-profiles/character-a'
+  expect((await request(profile + '/draft', 'PUT', { moodboard: { enabled: true } })).status).toBe(200)
+  expect((await request(profile + '/publish', 'POST')).status).toBe(201)
+  expect(await (await request(profile)).json()).toMatchObject({ share: { showMoodboard: 1 } })
+  expect((await request(profile + '/unpublish', 'POST')).status).toBe(204)
+  expect(await (await request('/api/characters/character-a/share')).json()).toMatchObject({ showMoodboard: 1, moodboardManagedByProfile: false })
+})

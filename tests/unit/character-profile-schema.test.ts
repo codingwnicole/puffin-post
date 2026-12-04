@@ -1,16 +1,19 @@
 import { expect, it } from 'vitest'
-import { characterProfileSchema, emptyCharacterProfile, parsePublicCharacterProfile } from '../../src/shared/character-profile'
+import { characterProfileSchema, emptyCharacterProfile, normalizeCharacterProfile, parsePublicCharacterProfile } from '../../src/shared/character-profile'
 
 it('defaults all supplementary public modules to opt-in', () => {
   const profile = emptyCharacterProfile()
   expect(profile.introduction.enabled).toBe(false)
   expect(profile.quizzes.enabled).toBe(false)
   expect(profile.social.enabled).toBe(false)
+  expect(profile.moodboard).toEqual({ enabled: false })
 })
 
 it('keeps public section order complete and rejects duplicate modules', () => {
   const order = ['biography', 'introduction', 'basics', 'personality', 'relationships', 'quotes', 'songs', 'trivia', 'social', 'quizzes', 'quicklinks']
-  expect(characterProfileSchema.parse({ sectionOrder: order }).sectionOrder).toEqual(order)
+  expect(characterProfileSchema.parse({ sectionOrder: order }).sectionOrder).toEqual([...order, 'moodboard'])
+  expect(characterProfileSchema.parse({ sectionOrder: ['moodboard', ...order] }).sectionOrder).toEqual(['moodboard', ...order])
+  expect(characterProfileSchema.safeParse({ sectionOrder: [...order, 'unknown'] }).success).toBe(false)
   expect(characterProfileSchema.safeParse({ sectionOrder: [...order.slice(1), 'introduction'] }).success).toBe(false)
 })
 
@@ -22,4 +25,11 @@ it('rejects unsafe fictional profile fields and oversized content', () => {
 it('drops malformed or unrecognized published JSON to an empty profile', () => {
   expect(parsePublicCharacterProfile('{broken').biography.enabled).toBe(false)
   expect(parsePublicCharacterProfile(JSON.stringify({ privateNotes: 'do not publish' })).biography.enabled).toBe(false)
+})
+
+it('inherits legacy moodboard visibility only when the setting is absent', () => {
+  expect(normalizeCharacterProfile({}, true).moodboard.enabled).toBe(true)
+  expect(parsePublicCharacterProfile(null, true).moodboard.enabled).toBe(true)
+  expect(parsePublicCharacterProfile('{}', true).moodboard.enabled).toBe(true)
+  expect(parsePublicCharacterProfile('{"moodboard":{"enabled":false}}', true).moodboard.enabled).toBe(false)
 })

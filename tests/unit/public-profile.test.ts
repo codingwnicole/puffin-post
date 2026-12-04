@@ -53,3 +53,30 @@ describe('public profile presentation', () => {
     expect(html).toContain('src="/c/publicslug/portrait" alt="" style="float:right;width:56px')
     expect(html).toContain('A fictional character profile. It is not connected to a real social account.')
   })})
+
+it('keeps the standalone moodboard for older published profiles', () => {
+  const snapshot = { ...share, publicProfilePublishedAt: '2026-12-04', publicProfileJson: '{"biography":{"enabled":true,"text":"Old biography"}}' }
+  const html = renderPage(snapshot, char, emptyCard(), stats, [{ id: 'image', kind: 'image', pinId: null }], 'https://example.test')
+  expect(html).toContain('/c/publicslug/m/image')
+  expect(html.indexOf('>Moodboard</h2>')).toBeLessThan(html.indexOf('>Biography</h2>'))
+})
+
+it('renders an explicit moodboard once at its configured position, including the saved board embed', () => {
+  const snapshot = { ...share, publicProfilePublishedAt: '2026-12-04', publicProfileJson: JSON.stringify({
+    sectionOrder: ['biography', 'moodboard', 'introduction'],
+    biography: { enabled: true, text: 'Biography text' },
+    introduction: { enabled: true, text: 'Intro text' },
+    moodboard: { enabled: true },
+  }) }
+  const html = renderPage(snapshot, char, card, stats, [{ id: 'image', kind: 'image', pinId: null }], 'https://example.test')
+  expect(html.match(/>Moodboard<\/h2>/g)).toHaveLength(1)
+  expect(html).toContain('title="Pinterest moodboard"')
+  expect(html.indexOf('>Biography</h2>')).toBeLessThan(html.indexOf('>Moodboard</h2>'))
+  expect(html.indexOf('>Moodboard</h2>')).toBeLessThan(html.indexOf('>Introduction</h2>'))
+})
+
+it('hides an explicitly disabled moodboard despite a stale legacy flag', () => {
+  const snapshot = { ...share, publicProfilePublishedAt: '2026-12-04', publicProfileJson: '{"moodboard":{"enabled":false}}' }
+  const html = renderPage(snapshot, char, card, stats, [{ id: 'image', kind: 'image', pinId: null }], 'https://example.test')
+  expect(html).not.toContain('>Moodboard</h2>')
+})

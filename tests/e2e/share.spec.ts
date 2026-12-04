@@ -27,6 +27,17 @@ test('share lifecycle: enable, public page, snippets, rotate, disable', async ({
   await dialog.getByLabel('Share this character publicly').click()
   // The toggle fires save() which creates the share; wait for the UI to show the settings
   await expect(dialog.getByText('Save settings')).toBeVisible()
+  const legacyMoodboard = dialog.getByRole('checkbox', { name: 'Show moodboard' })
+  await expect(legacyMoodboard).toBeEnabled()
+  await expect(legacyMoodboard).toBeChecked()
+  await legacyMoodboard.uncheck()
+  const savedSettings = page.waitForResponse(response => response.url().endsWith('/share') && response.request().method() === 'PUT')
+  await dialog.getByRole('button', { name: 'Save settings' }).click()
+  expect((await savedSettings).status()).toBe(200)
+  await expect(legacyMoodboard).not.toBeChecked()
+  const legacyShare = await page.request.get(`/api/characters/${id}/share`)
+  expect(await legacyShare.json()).toMatchObject({ showMoodboard: 0, moodboardManagedByProfile: false })
+
 
   // Should now show snippets
   await expect(dialog.getByText('Embed snippets')).toBeVisible()

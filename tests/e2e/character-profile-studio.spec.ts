@@ -97,3 +97,99 @@ test('quiz changes preserve unsaved profile edits until the profile draft is sav
   expect((await after.json()).draft.biography.text).toBe(latestText)
 })
 
+for (const width of [320, 390]) {
+  test(`publishes an ordered moodboard with existing items at ${width}px`, async ({ page, browser }) => {
+    await createSignedInUser(page, { skipPasswordSetup: true })
+    const created = await page.request.post('/api/characters', { data: { name: 'Wren Marlowe' }, headers: ORIGIN })
+    expect(created.status()).toBe(201)
+    const { id } = await created.json()
+    const base = `/api/characters/${id}`
+    const pinId = '987654321098'
+    const pin = await page.request.post(base + '/moodboard/pin', { data: { url: `https://www.pinterest.com/pin/${pinId}/` }, headers: ORIGIN })
+    expect(pin.status()).toBe(201)
+    const image = await page.request.post(base + '/moodboard', { headers: ORIGIN, multipart: {
+      image: { name: 'mood.gif', mimeType: 'image/gif', buffer: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64') },
+    } })
+    expect(image.status()).toBe(201)
+    for (let index = 1; index <= 10; index++) {
+      const extra = await page.request.post(base + '/moodboard/pin', { data: { url: `https://www.pinterest.com/pin/${987654321098 + index}/` }, headers: ORIGIN })
+      expect(extra.status()).toBe(201)
+    }
+    const share = await page.request.put(base + '/share', { headers: ORIGIN, data: {
+      style: 'card', showMoodboard: false, showPlaylist: false, showStats: false, indexable: false,
+    } })
+    expect(share.status()).toBe(201)
+    const { url } = await share.json()
+    const publicContext = await browser.newContext({ viewport: { width, height: 844 } })
+    await publicContext.route('https://assets.pinterest.com/**', route => route.fulfill({ body: '' }))
+    await page.route('https://assets.pinterest.com/**', route => route.fulfill({ body: '' }))
+    const publicPage = await publicContext.newPage()
+    const publicHeading = publicPage.getByRole('heading', { name: 'Moodboard', exact: true })
+
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto(`/#character-profile/${id}`)
+    await page.locator('summary', { hasText: /^Moodboard$/ }).click()
+    const toggle = page.getByRole('checkbox', { name: 'Show moodboard' })
+    await expect(toggle).toBeVisible()
+    await expect(toggle).not.toBeChecked()
+    await toggle.press('Space')
+    await expect(toggle).toBeChecked()
+    const preview = page.getByRole('complementary', { name: 'Public profile preview' })
+    await expect(preview.getByTitle('Pinterest pin 1', { exact: true })).toHaveAttribute('src', `https://assets.pinterest.com/ext/embed.html?id=${pinId}`)
+    await expect(preview.locator('img')).toHaveJSProperty('naturalWidth', 1)
+    const manager = page.getByRole('link', { name: 'Manage moodboard' })
+    await expect(manager).toHaveAttribute('href', `#character/${id}`)
+    expect((await manager.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+
+    await page.getByLabel('Show introduction').check()
+    await page.getByLabel('Short introduction').fill('Wren researches old stories. '.repeat(24))
+    await page.getByText('Arrange public sections', { exact: true }).click()
+    const moveUp = page.getByRole('button', { name: 'Move Moodboard up' })
+    const order = page.getByRole('list', { name: 'Public section order' })
+    expect((await moveUp.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    for (let index = 0; index < (await order.getByRole('listitem').count()) - 1; index++) await moveUp.press('Enter')
+    await expect(moveUp).toBeDisabled()
+    await expect(preview.getByRole('heading', { level: 3 })).toHaveText(['Moodboard', 'Introduction'])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+
+    await page.getByRole('button', { name: 'Save private draft' }).click()
+    await expect(page.getByRole('status')).toContainText('Draft saved.')
+    await publicPage.goto(url)
+    await expect(publicHeading).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Publish profile' }).click()
+    await expect(page.getByRole('status')).toContainText('Profile published:')
+    await publicPage.reload()
+    await expect(publicPage.locator('.content-grid h2')).toHaveText(['Moodboard', 'Introduction'])
+    await expect(publicPage.getByTitle('Pinterest moodboard pin')).toHaveCount(11)
+    await expect(publicPage.locator('.mood-grid img')).toHaveJSProperty('naturalWidth', 1)
+    expect(await publicPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+
+    await manager.click()
+    await expect(page.getByRole('list', { name: 'Moodboard tiles' })).toBeVisible()
+    await page.getByRole('button', { name: 'Share', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('link', { name: 'Manage moodboard in Profile Studio' })).toHaveAttribute('href', `#character-profile/${id}`)
+    await expect(dialog.getByRole('checkbox', { name: 'Show moodboard' })).toHaveCount(0)
+    await publicContext.close()
+  })
+}
+
+test('Studio inherits legacy moodboard visibility, and empty published moodboards stay hidden', async ({ page }) => {
+  await createSignedInUser(page, { skipPasswordSetup: true })
+  const created = await page.request.post('/api/characters', { data: { name: 'Empty moodboard' }, headers: ORIGIN })
+  const { id } = await created.json()
+  const share = await page.request.put(`/api/characters/${id}/share`, { headers: ORIGIN, data: {
+    style: 'card', showMoodboard: true, showPlaylist: false, showStats: false, indexable: false,
+  } })
+  expect(share.status()).toBe(201)
+  const { url } = await share.json()
+
+  await page.goto(`/#character-profile/${id}`)
+  await page.locator('summary', { hasText: /^Moodboard$/ }).click()
+  await expect(page.getByRole('checkbox', { name: 'Show moodboard' })).toBeChecked()
+  await page.getByRole('button', { name: 'Publish profile' }).click()
+  await expect(page.getByRole('status')).toContainText('Profile published:')
+  await page.goto(url)
+  await expect(page.getByRole('heading', { name: 'Moodboard', exact: true })).toHaveCount(0)
+})
