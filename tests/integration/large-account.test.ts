@@ -6,11 +6,6 @@ let fixture: Awaited<ReturnType<typeof trackingFixture>>
 beforeEach(async () => { fixture = await trackingFixture() }, 60_000)
 afterEach(async () => { await fixture?.dispose() })
 
-// The local D1 proxy can reset one very large batch, so seed in chunks of 500 statements.
-async function batchInChunks(db: D1Database, statements: D1PreparedStatement[]) {
-  for (let i = 0; i < statements.length; i += 500) await db.batch(statements.slice(i, i + 500))
-}
-
 async function seedLargeAccount() {
   const { env } = fixture
   // Fixture already seeded a.tumblr.com (character-a) and b.tumblr.com (character-b)
@@ -23,20 +18,32 @@ async function seedLargeAccount() {
     ),
   ])
 
-  const blogs = ['a.tumblr.com', 'b.tumblr.com', 'c.tumblr.com', 'd.tumblr.com', 'e.tumblr.com']
-  const starterBatch = []
-  for (let i = 0; i < 2000; i++) {
-    const id = 'starter-big-' + i
-    starterBatch.push(env.DB.prepare('INSERT INTO starters (id,workspace_id,character_id,title,root_post_id,root_blog_id,description,thread_root_id,thread_root_blog_id) VALUES (?,?,?,?,?,?,?,?,?)').bind(id, 'a', 'character-a', 'Scene ' + i, String(100000 + i), blogs[i % 5], '', String(100000 + i), blogs[i % 5]))
-    starterBatch.push(env.DB.prepare('INSERT INTO reply_branches (id,workspace_id,starter_id,status,notes,last_activity_at) VALUES (?,?,?,? ,?,?)').bind('branch-big-' + i, 'a', id, 'your_turn', 'note ' + i, '2026-01-' + String((i % 28) + 1) + 'T0' + (i % 10) + ':00:00.000Z'))
-  }
-  await batchInChunks(env.DB, starterBatch)
-
-  const actBatch = []
-  for (let i = 0; i < 3000; i++) {
-    actBatch.push(env.DB.prepare('INSERT INTO activities (id,workspace_id,starter_id,reply_branch_id,type,actor,source,created_at) VALUES (?,?,?,?,?,?,?,?)').bind('act-' + i, 'a', 'starter-big-' + (i % 2000), 'branch-big-' + (i % 2000), 'note', blogs[i % 5], 'tumblr', '2026-01-' + String((i % 28) + 1) + 'T' + String(i % 24).padStart(2, '0') + ':00:00.000Z'))
-  }
-  await batchInChunks(env.DB, actBatch)
+  // Generate the high-volume fixture inside SQLite. Sending thousands of
+  // individual statements through Miniflare's local D1 bridge resets its socket.
+  await env.DB.prepare(`
+    WITH RECURSIVE n(i) AS (VALUES(0) UNION ALL SELECT i + 1 FROM n WHERE i < 1999)
+    INSERT INTO starters (id,workspace_id,character_id,title,root_post_id,root_blog_id,description,thread_root_id,thread_root_blog_id)
+    SELECT 'starter-big-' || i,'a','character-a','Scene ' || i,CAST(100000 + i AS TEXT),
+      CASE i % 5 WHEN 0 THEN 'a.tumblr.com' WHEN 1 THEN 'b.tumblr.com' WHEN 2 THEN 'c.tumblr.com' WHEN 3 THEN 'd.tumblr.com' ELSE 'e.tumblr.com' END,
+      '',CAST(100000 + i AS TEXT),
+      CASE i % 5 WHEN 0 THEN 'a.tumblr.com' WHEN 1 THEN 'b.tumblr.com' WHEN 2 THEN 'c.tumblr.com' WHEN 3 THEN 'd.tumblr.com' ELSE 'e.tumblr.com' END
+    FROM n
+  `).run()
+  await env.DB.prepare(`
+    WITH RECURSIVE n(i) AS (VALUES(0) UNION ALL SELECT i + 1 FROM n WHERE i < 1999)
+    INSERT INTO reply_branches (id,workspace_id,starter_id,status,notes,last_activity_at)
+    SELECT 'branch-big-' || i,'a','starter-big-' || i,'your_turn','note ' || i,
+      '2026-01-' || printf('%02d', (i % 28) + 1) || 'T0' || (i % 10) || ':00:00.000Z'
+    FROM n
+  `).run()
+  await env.DB.prepare(`
+    WITH RECURSIVE n(i) AS (VALUES(0) UNION ALL SELECT i + 1 FROM n WHERE i < 2999)
+    INSERT INTO activities (id,workspace_id,starter_id,reply_branch_id,type,actor,source,created_at)
+    SELECT 'act-' || i,'a','starter-big-' || (i % 2000),'branch-big-' || (i % 2000),'note',
+      CASE i % 5 WHEN 0 THEN 'a.tumblr.com' WHEN 1 THEN 'b.tumblr.com' WHEN 2 THEN 'c.tumblr.com' WHEN 3 THEN 'd.tumblr.com' ELSE 'e.tumblr.com' END,
+      'tumblr','2026-01-' || printf('%02d', (i % 28) + 1) || 'T' || printf('%02d', i % 24) || ':00:00.000Z'
+    FROM n
+  `).run()
 }
 
 it('answers main list routes with bounded pages on a 2000-starter account', async () => {
@@ -83,7 +90,7 @@ it('character thread counts cover every active thread, not just the first inbox 
     stmts.push(db.prepare("INSERT INTO starters (id,workspace_id,character_id,title,source,root_post_id,root_blog_id) VALUES (?,'a','character-a','T','tumblr',?,'a.tumblr.com')").bind(`cnt-${i}`, `cnt-root-${i}`))
     stmts.push(db.prepare("INSERT INTO reply_branches (id,workspace_id,starter_id,status,archived_at) VALUES (?,'a',?,?,?)").bind(`cnt-b-${i}`, `cnt-${i}`, archived ? 'archived' : i % 2 ? 'their_turn' : 'your_turn', archived ? '2026-01-01T00:00:00Z' : null))
   }
-  await batchInChunks(db, stmts)
+  await db.batch(stmts)
   const characters = await (await fixture.request('/api/characters')).json() as Array<{ id: string; threadCounts: { total: number; mine: number; theirs: number } }>
   const active = await db.prepare("SELECT COUNT(*) AS n FROM reply_branches b JOIN starters s ON s.id=b.starter_id WHERE s.character_id='character-a' AND b.archived_at IS NULL AND s.archived=0").first<{ n: number }>()
   const counts = characters.find(row => row.id === 'character-a')!.threadCounts

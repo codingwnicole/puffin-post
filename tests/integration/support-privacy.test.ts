@@ -23,14 +23,12 @@ it('caps support reports and feature suggestion emails per user', async () => {
   const support = await Promise.all(Array.from({ length: 6 }, (_, index) => fixture.request('/api/support', 'POST', {
     kind: 'bug', title: `Report ${index}`, description: 'A sufficiently detailed report for the board.',
   }, 'a')))
-  expect(support.slice(0, 5).every(response => response.status === 201)).toBe(true)
-  expect(support[5].status).toBe(429)
+  expect(support.map(response => response.status).sort()).toEqual([201, 201, 201, 201, 201, 429])
 
   const suggestions = await Promise.all(Array.from({ length: 6 }, () => fixture.request('/api/feature-suggestions', 'POST', {
     message: 'A sufficiently detailed suggestion for the app.',
   }, 'a')))
-  expect(suggestions.slice(0, 5).every(response => response.status === 201)).toBe(true)
-  expect(suggestions[5].status).toBe(429)
+  expect(suggestions.map(response => response.status).sort()).toEqual([201, 201, 201, 201, 201, 429])
 })
 
 it('sends support reports and feature suggestions to the support inbox, not the submitter', async () => {

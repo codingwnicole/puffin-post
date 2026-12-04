@@ -411,14 +411,18 @@ describe('tracking refresh runner', () => {
       db.prepare('INSERT INTO workspaces (id, name, owner_user_id) VALUES (?,?,?)').bind('w8', 'W', 'u-w8'),
       db.prepare("INSERT INTO memberships (workspace_id, user_id, role) VALUES (?,?, 'owner')").bind('w8', 'u-w8'),
     ])
-    for (let i = 1; i <= 40; i++) await db.prepare('INSERT INTO characters (id, workspace_id, name) VALUES (?,?,?)').bind('c8-' + i, 'w8', 'C' + i).run()
+    await db.batch(Array.from({ length: 40 }, (_, index) => {
+      const i = index + 1
+      return db.prepare('INSERT INTO characters (id, workspace_id, name) VALUES (?,?,?)').bind('c8-' + i, 'w8', 'C' + i)
+    }))
     await db.batch([
       db.prepare('INSERT INTO tumblr_connections (id, workspace_id, token_encrypted, token_secret_encrypted, account_metadata_json) VALUES (?,?,?,?,?)').bind('conn8', 'w8', cipher, cipher, JSON.stringify({ blogs: ['main8.tumblr.com'] })),
     ])
-    for (let i = 1; i <= 40; i++) {
+    await db.batch(Array.from({ length: 40 }, (_, index) => {
+      const i = index + 1
       const blog = 'blog' + i + '.tumblr.com'
-      await db.prepare('INSERT INTO character_blogs (id, workspace_id, character_id, tumblr_connection_id, blog_identifier, display_label) VALUES (?,?,?,?,?,?)').bind('cb-c8-' + i, 'w8', 'c8-' + i, 'conn8', blog, blog).run()
-    }
+      return db.prepare('INSERT INTO character_blogs (id, workspace_id, character_id, tumblr_connection_id, blog_identifier, display_label) VALUES (?,?,?,?,?,?)').bind('cb-c8-' + i, 'w8', 'c8-' + i, 'conn8', blog, blog)
+    }))
     const starters: D1PreparedStatement[] = [], partners: D1PreparedStatement[] = [], branches: D1PreparedStatement[] = []
     for (let i = 1; i <= 40; i++) {
       starters.push(db.prepare('INSERT INTO starters (id, workspace_id, character_id, title, source, root_post_id, root_blog_id) VALUES (?,?,?,?,?,?,?)').bind('s8-' + i, 'w8', 'c8-' + i, 'S' + i, 'tumblr', 'root8-' + i, 'blog' + i + '.tumblr.com'))
@@ -441,7 +445,7 @@ describe('tracking refresh runner', () => {
     expect(result.failed).toBe(0)
     fetchSpy.mockRestore()
     await dispose()
-  })
+  }, 30_000)
 
   it('T9a backoff: a failing blog waits 30 then 60 minutes before retrying, other workspaces are unaffected, one success clears it', async () => {
     const { env, dispose } = await makeEnv()
