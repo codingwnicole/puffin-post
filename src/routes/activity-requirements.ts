@@ -31,12 +31,30 @@ async function metadataForWorkspace(db: D1Database, workspaceId: string) {
 async function lastOwnActivity(db: D1Database, requirement: Requirement, ownBlogIds: string[]): Promise<{ at: string; source: 'tumblr'|'manual' } | null> {
   let latest: { at: string; source: 'tumblr'|'manual' } | null = null
   if (ownBlogIds.length) {
-    const clauses = ['b.workspace_id=?','s.workspace_id=b.workspace_id','s.id=b.starter_id','s.rp_group_id=?','s.archived=0','b.archived_at IS NULL','b.last_activity_at IS NOT NULL',`LOWER(b.last_poster) IN (${ownBlogIds.map(() => '?').join(',')})`]
-    const binds: (string|number)[] = [requirement.workspaceId, requirement.groupId, ...ownBlogIds.map(id => id.toLowerCase())]
-    if (requirement.scope === 'character') { clauses.push('s.character_id=?'); binds.push(requirement.characterId as string) }
-    if (requirement.scope === 'blog') { clauses.push('LOWER(b.last_poster)=?'); binds.push(canonicalBlogIdentifier(requirement.blogIdentifier ?? '').toLowerCase()) }
-    const row = await db.prepare(`SELECT MAX(b.last_activity_at) AS at FROM reply_branches b JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id WHERE ${clauses.join(' AND ')}`)
-      .bind(...binds).first<{ at: string | null }>()
+    const characterId = requirement.scope === 'character' ? requirement.characterId : null
+    const blog = requirement.scope === 'blog' ? canonicalBlogIdentifier(requirement.blogIdentifier ?? '') : null
+    // A Worker that started before the upgrade may still write a newer current
+    // reply without recording it in the new table.
+    const row = await db.prepare(`WITH scoped_branches AS (
+        SELECT b.workspace_id,b.id,b.partner_id,b.latest_post_id,b.last_poster,b.last_activity_at,s.character_id
+        FROM reply_branches b JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id
+        WHERE b.workspace_id=? AND s.rp_group_id=? AND s.archived=0 AND b.archived_at IS NULL
+          AND s.source='tumblr' AND s.root_blog_id<>'manual' AND (? IS NULL OR s.character_id=?)
+      ), replies AS (
+        SELECT a.blog_identifier,a.posted_at FROM scoped_branches b
+        JOIN reply_branch_blog_activity a ON a.workspace_id=b.workspace_id AND a.reply_branch_id=b.id
+        UNION ALL
+        SELECT LOWER(TRIM(b.last_poster)),strftime('%Y-%m-%dT%H:%M:%fZ', b.last_activity_at)
+        FROM scoped_branches b LEFT JOIN partners p ON p.workspace_id=b.workspace_id AND p.id=b.partner_id
+        WHERE b.latest_post_id IS NOT NULL AND unixepoch(b.last_activity_at)>0
+          AND LOWER(TRIM(b.last_poster))<>COALESCE(LOWER(TRIM(p.blog_identifier)), '')
+          AND EXISTS (SELECT 1 FROM character_blogs cb WHERE cb.workspace_id=b.workspace_id
+            AND cb.character_id=b.character_id AND cb.blog_identifier=LOWER(TRIM(b.last_poster)))
+      )
+      SELECT MAX(posted_at) AS at FROM replies
+      WHERE blog_identifier IN (SELECT value FROM json_each(?)) AND (? IS NULL OR blog_identifier=?)`)
+      .bind(requirement.workspaceId, requirement.groupId, characterId, characterId, JSON.stringify(ownBlogIds), blog, blog)
+      .first<{ at: string | null }>()
     if (row?.at) latest = { at: row.at, source: 'tumblr' }
   }
   if (requirement.allowManual) {

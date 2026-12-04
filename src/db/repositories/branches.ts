@@ -47,6 +47,7 @@ export interface CreateReplyBranchInput extends WorkspaceScope {
   partnerMusesSource?: string
   partnerMusesConfidence?: string
   partnerMusesEvidence?: string | null
+  ownReplies?: ReadonlyMap<string, string>
 }
 
 export interface InboxQuery extends WorkspaceScope {
@@ -94,6 +95,15 @@ function parseBranch<T extends { partnerMusesJson?: string | null }>(row: T): Om
   return { ...rest, partnerMuses }
 }
 
+export function prepareOwnReplyActivity(db: D1Database, workspaceId: string, branchId: string, replies: ReadonlyMap<string, string>) {
+  // The same notes may be observed again or arrive out of order.
+  return db.prepare(`INSERT INTO reply_branch_blog_activity (workspace_id, reply_branch_id, blog_identifier, posted_at)
+    SELECT ?, ?, key, value FROM json_each(?) WHERE type='text'
+    ON CONFLICT (workspace_id, reply_branch_id, blog_identifier) DO UPDATE SET posted_at=excluded.posted_at
+    WHERE excluded.posted_at > reply_branch_blog_activity.posted_at`)
+    .bind(workspaceId, branchId, JSON.stringify(Object.fromEntries(replies)))
+}
+
 export async function upsertReplyBranch(input: CreateReplyBranchInput): Promise<ReplyBranch> {
   const { db, workspaceId } = input
   const inputPartner = input.partnerId ?? null
@@ -116,7 +126,7 @@ export async function upsertReplyBranch(input: CreateReplyBranchInput): Promise<
     const branchArchived = Boolean(existing.archivedAt) || existing.status === 'archived'
     const nextStatus: ReplyStatus = branchArchived ? 'archived' : input.status ?? existing.status
     const updatedAt = new Date().toISOString()
-    await db.prepare(`UPDATE reply_branches SET
+    const update = db.prepare(`UPDATE reply_branches SET
       status = ?,
       latest_post_id = CASE WHEN ? THEN ? ELSE latest_post_id END,
       last_poster = CASE WHEN ? THEN ? ELSE last_poster END,
@@ -146,7 +156,9 @@ export async function upsertReplyBranch(input: CreateReplyBranchInput): Promise<
         input.partnerMuses !== undefined, input.partnerMusesSource ?? 'unresolved',
         input.partnerMuses !== undefined, input.partnerMusesConfidence ?? 'none',
         input.partnerMuses !== undefined, input.partnerMusesEvidence ?? '',
-        workspaceId, existing.id).run()
+        workspaceId, existing.id)
+    if (input.ownReplies?.size) await db.batch([update, prepareOwnReplyActivity(db, workspaceId, existing.id, input.ownReplies)])
+    else await update.run()
     const merged = await db.prepare(`SELECT id, workspace_id AS workspaceId, starter_id AS starterId, partner_id AS partnerId,
       status, notes, latest_post_id AS latestPostId, last_poster AS lastPoster, last_activity_at AS lastActivityAt,
       latest_reply_excerpt AS latestReplyExcerpt,
@@ -192,7 +204,7 @@ export async function createReplyBranch(input: CreateReplyBranchInput): Promise<
     partnerMusesConfidence: input.partnerMusesConfidence ?? 'none', partnerMusesEvidence: input.partnerMusesEvidence ?? '',
     partnerMusesManualOverrideAt: null, userRecap: '',
   }
-  await db.prepare(`
+  const insert = db.prepare(`
     INSERT INTO reply_branches (id, workspace_id, starter_id, partner_id, status, notes,
       latest_post_id, last_poster, last_activity_at, latest_reply_excerpt, last_refresh_at, archived_at, created_at,
       partner_muses_json, partner_muses_source, partner_muses_confidence, partner_muses_evidence,
@@ -201,7 +213,9 @@ export async function createReplyBranch(input: CreateReplyBranchInput): Promise<
   `).bind(branch.id, workspaceId, branch.starterId, branch.partnerId, branch.status, branch.notes,
     branch.latestPostId, branch.lastPoster, branch.lastActivityAt, branch.latestReplyExcerpt, branch.lastRefreshAt, branch.archivedAt, branch.createdAt,
     JSON.stringify(branch.partnerMuses), branch.partnerMusesSource, branch.partnerMusesConfidence, branch.partnerMusesEvidence,
-    branch.latestReplySource, branch.latestReplyConfidence, branch.latestReplyEvidence).run()
+    branch.latestReplySource, branch.latestReplyConfidence, branch.latestReplyEvidence)
+  if (input.ownReplies?.size) await db.batch([insert, prepareOwnReplyActivity(db, workspaceId, branch.id, input.ownReplies)])
+  else await insert.run()
   return branch
 }
 

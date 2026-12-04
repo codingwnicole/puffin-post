@@ -22,20 +22,39 @@ export interface RefreshInput {
 
 export interface RefreshResult { updatedBranchIds:string[]; detectedActivityCount:number }
 
+function isOwnReplyToPartner(activity: TumblrActivity, ownBlogs: ReadonlySet<string>, partnerBlog: string, rootBlog: string) {
+  return activity.parentBlogIdentifier === partnerBlog && ownBlogs.has(activity.blogIdentifier)
+    && (!ownBlogs.has(partnerBlog) || (partnerBlog === rootBlog && activity.blogIdentifier !== partnerBlog))
+}
+
+export function latestOwnReplies(input: {
+  ownedBlogs: ReadonlySet<string>
+  assignedBlogs: ReadonlySet<string>
+  rootBlog: string
+  partnerBlog: string
+  activities: TumblrActivity[]
+}) {
+  const latest = new Map<string, string>()
+  for (const activity of input.activities) {
+    if (!input.assignedBlogs.has(activity.blogIdentifier) || !isOwnReplyToPartner(activity, input.ownedBlogs, input.partnerBlog, input.rootBlog)) continue
+    // Tumblr notes without a publication timestamp are represented at the epoch.
+    if (activity.timestamp <= '1970-01-01T00:00:00.000Z') continue
+    const previous = latest.get(activity.blogIdentifier)
+    if (!previous || activity.timestamp > previous) latest.set(activity.blogIdentifier, activity.timestamp)
+  }
+  return latest
+}
+
 export function latestDirectExchange(ownBlogIdentifiers:string[], rootBlogIdentifier:string, partnerBlogIdentifier:string, activities:TumblrActivity[], rootAuthorIsUser = ownBlogIdentifiers.includes(rootBlogIdentifier)) {
   const ownBlogs = new Set(ownBlogIdentifiers)
   let latest: { activity:TumblrActivity; status:'your_turn'|'their_turn' } | undefined
   for (const activity of [...activities].sort((left,right) => left.timestamp.localeCompare(right.timestamp))) {
     const isPartnerActivity = activity.blogIdentifier === partnerBlogIdentifier
-    const isOwnActivity = ownBlogs.has(activity.blogIdentifier)
     const parent = activity.parentBlogIdentifier ?? ''
     // A partner reblogging from you (or from your root) means their turn is over; you owe the next reply.
     if (isPartnerActivity && (ownBlogs.has(parent) || parent === rootBlogIdentifier && rootAuthorIsUser)) latest = { activity, status:'your_turn' }
-    // Your reblog from that partner means you have replied and are waiting on them.
-    // Skip when the partner IS one of your own blogs (shared blog) — the activity is ambiguous there.
-    if (isOwnActivity && parent === partnerBlogIdentifier && !ownBlogs.has(partnerBlogIdentifier)) latest = { activity, status:'their_turn' }
-    // Your reblog from the root post also clears your obligation if the partner is the original poster.
-    if (isOwnActivity && !isPartnerActivity && parent === rootBlogIdentifier && partnerBlogIdentifier === rootBlogIdentifier) latest = { activity, status:'their_turn' }
+    // An owned partner blog is ambiguous unless a different owned blog replied to its root.
+    if (isOwnReplyToPartner(activity, ownBlogs, partnerBlogIdentifier, rootBlogIdentifier)) latest = { activity, status:'their_turn' }
   }
   return latest
 }

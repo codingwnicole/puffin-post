@@ -11,11 +11,17 @@ import { branchSchema, starterSchema } from './tracking-validation'
 import { canonicalBlogIdentifier, normalizeTumblrTag, parseTumblrPostReference } from '../tumblr/normalize'
 import { createTumblrClient } from '../tumblr/client'
 import { decryptToken } from '../tumblr/oauth'
-import { latestDirectExchange } from '../tumblr/refresh'
+import { latestDirectExchange, latestOwnReplies } from '../tumblr/refresh'
 import { attributeStarterAuthor, ownedTumblrBlogs } from '../tumblr/blog-identities'
 import { extractDirectReplyText, extractStablePremise, extractWhere, parsePartnerMuses } from '../tumblr/thread-parser'
 
 type Assignment = { id:string; characterId:string; characterTag:string|null; characterName:string }
+
+async function characterBlogIdentifiers(scope: WorkspaceScope, characterId: string) {
+  const blogs = await scope.db.prepare('SELECT blog_identifier AS blogIdentifier FROM character_blogs WHERE workspace_id=? AND character_id=?')
+    .bind(scope.workspaceId, characterId).all<{ blogIdentifier: string }>()
+  return new Set(blogs.results.map(blog => canonicalBlogIdentifier(blog.blogIdentifier)))
+}
 
 const premiseSchema = z.object({ premise: z.string().max(20000) })
 
@@ -126,7 +132,7 @@ export function starterRoutes() {
     const post = rootPost ?? clickedPost
     const tags = new Set([...clickedPost.tags, ...post.tags].map(normalizeTumblrTag))
     const candidates = rules.results.filter(rule => !rule.characterTag || tags.has(rule.characterTag)).map(rule => ({ characterId:rule.characterId, characterName:rule.characterName, characterTag:rule.characterTag }))
-    const ownBlogs = characterId ? await scope.db.prepare('SELECT blog_identifier AS blogIdentifier FROM character_blogs WHERE workspace_id=? AND character_id=?').bind(scope.workspaceId,characterId).all<{blogIdentifier:string}>() : { results:[] as {blogIdentifier:string}[] }
+    const assignedBlogs = characterId ? await characterBlogIdentifiers(scope, characterId) : new Set<string>()
     const connectedAccounts = await scope.db.prepare("SELECT account_metadata_json AS metadata FROM tumblr_connections WHERE workspace_id=? AND status='active'").bind(scope.workspaceId).all<{metadata:string}>()
     const ownedBlogs = ownedTumblrBlogs(connectedAccounts.results.map(account => account.metadata))
     const connectedBlogs = ownedBlogs.identifiers
@@ -135,7 +141,7 @@ export function starterRoutes() {
     // still authoritative about which side of a reblog chain belongs to us.
     // Active account metadata is authoritative for all blogs the user owns,
     // including a primary blog that has not been assigned to this character.
-    const ownBlogIdentifiers = new Set([...connectedBlogs, ...ownBlogs.results.map(blog => canonicalBlogIdentifier(blog.blogIdentifier))])
+    const ownBlogIdentifiers = new Set([...connectedBlogs, ...assignedBlogs])
     // Notes can be temporarily unavailable (including for deleted starters).
     // Keep the import usable, but only infer the starter author when Tumblr
     // actually resolved the root and the connected-blog evidence is sufficient.
@@ -179,7 +185,7 @@ export function starterRoutes() {
     const userMuse = { value:ownName??null, source:ownName?'confirmed_character_assignment':'unresolved', confidence:ownName?'high':'none', evidence:ownName?`Character assignment ${characterId}`:null }
     const previewText = extractDirectReplyText(clickedPost.voices,clickedPost.blogIdentifier)
     const latestReplyPreview = { value:previewText, source:previewText?'structured_metadata':'unresolved', confidence:previewText?'high':'none', evidence:previewText?`Post ${clickedPost.id} by ${clickedPost.blogIdentifier}`:null }
-    return { client, reference, tags:[...tags], candidates, title:post.title, characterName:ownName, userMuse, titleField, suggestedTitle:autoTitle, titleNeedsPartner: !confirmedPartnerNames.length && !partnerHandle, parsedCharacterNames:confirmedPartnerNames, partnerMuses, premise, latestReplyPreview, preview:previewText, summary:premise.value ?? '', sourceBlogIdentifier:reference.blogIdentifier, sourceBlogAssigned:rules.results.length > 0, sourceBlogOwned:connectedBlogs.has(reference.blogIdentifier) || rules.results.length > 0, starterAuthor, participants:[...participants].sort(), suggestedPartner, activities, ownBlogIdentifiers:[...ownBlogIdentifiers], threadRootId:clickedPost.rootPostId, threadRootBlogId:clickedPost.rootBlogIdentifier, threadRootResolved:Boolean(clickedPost.rootResolved), existingStarterId: await findTrackedThread(scope.db, scope.workspaceId, [...clickedPost.threadPostIds, ...post.threadPostIds, reference.postId]) }
+    return { client, activityAuthors: { ownedBlogs: connectedBlogs, assignedBlogs }, reference, tags:[...tags], candidates, title:post.title, characterName:ownName, userMuse, titleField, suggestedTitle:autoTitle, titleNeedsPartner: !confirmedPartnerNames.length && !partnerHandle, parsedCharacterNames:confirmedPartnerNames, partnerMuses, premise, latestReplyPreview, preview:previewText, summary:premise.value ?? '', sourceBlogIdentifier:reference.blogIdentifier, sourceBlogAssigned:rules.results.length > 0, sourceBlogOwned:connectedBlogs.has(reference.blogIdentifier) || rules.results.length > 0, starterAuthor, participants:[...participants].sort(), suggestedPartner, activities, ownBlogIdentifiers:[...ownBlogIdentifiers], threadRootId:clickedPost.rootPostId, threadRootBlogId:clickedPost.rootBlogIdentifier, threadRootResolved:Boolean(clickedPost.rootResolved), existingStarterId: await findTrackedThread(scope.db, scope.workspaceId, [...clickedPost.threadPostIds, ...post.threadPostIds, reference.postId]) }
   }
 
   async function findOrCreatePartner(scope:Awaited<ReturnType<typeof requireWorkspace>>, blogIdentifier:string) {
@@ -278,8 +284,17 @@ export function starterRoutes() {
     const latestReplyExcerpt = directReply ? directReply.replace(/\s+/gu, ' ').trim().slice(0, 500) : null
     const rootOwnerTurn = found?.starterAuthor.status === 'user' ? 'their_turn' : found?.starterAuthor.status === 'partner' ? 'your_turn' : null
     const initialTurn = latest?.status ?? rootOwnerTurn ?? input.initialTurn ?? 'your_turn'
+    const ownReplies = found && partnerBlog ? latestOwnReplies({
+      ownedBlogs: found.activityAuthors.ownedBlogs,
+      // Re-imports preserve the tracked character even when the request names another one.
+      assignedBlogs: persistedStarter.characterId === input.characterId
+        ? found.activityAuthors.assignedBlogs
+        : await characterBlogIdentifiers(scope, persistedStarter.characterId),
+      rootBlog: found.threadRootBlogId, partnerBlog, activities: found.activities,
+    }) : undefined
     const branch = (partnerId || !found)
       ? await upsertReplyBranch({ ...scope, starterId: persistedStarter.id, partnerId, status: initialTurn, latestPostId: latest?.activity.postId, lastPoster: latest?.activity.blogIdentifier, lastActivityAt: latest?.activity.timestamp, latestReplyExcerpt,
+          ownReplies,
           latestReplySource: latestReplyExcerpt ? 'structured_metadata' : 'unresolved', latestReplyConfidence: latestReplyExcerpt ? 'high' : 'none',
           latestReplyEvidence: latest?.activity ? `Post ${latest.activity.postId} by ${latest.activity.blogIdentifier}` : '',
           partnerMuses: found?.partnerMuses.value ?? [], partnerMusesSource: found?.partnerMuses.source ?? 'unresolved', partnerMusesConfidence: found?.partnerMuses.confidence ?? 'none', partnerMusesEvidence: found?.partnerMuses.evidence })
@@ -291,7 +306,7 @@ export function starterRoutes() {
     const scope = await requireWorkspace(c)
     const body = await c.req.json<{ postUrl?:string; characterId?:string }>()
     if (!body.postUrl) throw new HTTPException(400, { message:'Paste a Tumblr post link' })
-    const { client: _client, ...resolved } = await findPost(scope, c.env, body.postUrl, body.characterId)
+    const { client: _client, activityAuthors: _activityAuthors, ...resolved } = await findPost(scope, c.env, body.postUrl, body.characterId)
     return c.json(resolved)
   })
   app.patch('/:starterId', async c => {

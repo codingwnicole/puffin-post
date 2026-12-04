@@ -3,7 +3,8 @@ import { createTumblrClient, TumblrRateLimitedError, type FetchBudget } from '..
 import { decryptToken } from '../tumblr/oauth'
 import { canonicalBlogIdentifier } from '../tumblr/normalize'
 import { attributeStarterAuthor, ownedTumblrBlogs } from '../tumblr/blog-identities'
-import { refreshStarterBranches, type RefreshBranch } from '../tumblr/refresh'
+import { latestOwnReplies, refreshStarterBranches, type RefreshBranch } from '../tumblr/refresh'
+import { prepareOwnReplyActivity } from '../db/repositories/branches'
 import { sendWorkspacePush } from '../routes/push'
 import { redact } from '../shared/redact'
 import { extractDirectReplyText } from '../tumblr/thread-parser'
@@ -163,6 +164,7 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
         budget })
       const ownBlogs = await db.prepare('SELECT blog_identifier AS blogIdentifier FROM character_blogs WHERE workspace_id=? AND character_id=?').bind(target.workspaceId, target.characterId).all<{ blogIdentifier: string }>()
       const ownBlogSet = ownBlogs.results.map(blog => canonicalBlogIdentifier(blog.blogIdentifier))
+      const assignedBlogs = new Set(ownBlogSet)
       // Posts Tumblr says were just reblogged or replied to: those threads are checked first.
       const signals = new Set<string>()
       const feedKey = `${target.connectionId}:${canonicalBlogIdentifier(target.blogIdentifier)}`
@@ -298,6 +300,14 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
         // activity only get a last_refresh_at stamp so the stalest-first
         // ordering reaches each thread across runs.
         const updatedBranchIds = new Set<string>()
+        // An older own reply can surface in the notes even when the branch's
+        // latest post is unchanged. Record it independently of turn updates.
+        for (const branch of starter.branches) {
+          if (!branch.partnerBlogIdentifier) continue
+          const replies = latestOwnReplies({ ownedBlogs: ownedBlogs.identifiers, assignedBlogs,
+            rootBlog: root, partnerBlog: branch.partnerBlogIdentifier, activities })
+          if (replies.size) writes.push(prepareOwnReplyActivity(db, target.workspaceId, branch.id, replies))
+        }
         await refreshStarterBranches({ workspaceId: target.workspaceId, starterId: starter.id, rootBlogIdentifier: root, rootAuthorIsUser, ownBlogIdentifiers: ownBlogSet, branches: starter.branches, activities, now }, async (branch, activity, status) => {
           updatedBranchIds.add(branch.id)
           const starterArchived = starter.archived === 1
