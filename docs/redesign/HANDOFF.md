@@ -7,7 +7,7 @@ Last updated: 2026-12-04.
 **The redesign has shipped to `main`.** Phases 1–5 were merged on 2026-11-24 in PR #7 (shell, Dashboard, phases 3–5),
 PR #8 (whole-app polish, the new signed-out page, PRODUCT.md and DESIGN.md) and PR #9 (scene move animation).
 Follow-ups on 2026-11-25: PRs #10 and #11 (focused spin wheel, card export and public profile fixes, draft safety;
-see `docs/ui-polish/`) and PR #12 (character profile studio, notification and activity preferences, sprint stats;
+notes removed 2026-12-04, see git history) and PR #12 (character profile studio, notification and activity preferences, sprint stats;
 this one added API routes and a migration). Whether `main` is deployed is not recorded here: deploys are
 manual from the owner's machine.
 
@@ -18,12 +18,15 @@ manual from the owner's machine.
   DESIGN.md; new colors, fonts or tokens need the owner's approval.
 - **History:** sections 1–11 and the dated logs below are the build record from 2026-11-21 to 2026-11-24. They describe
   branches, worktrees and "uncommitted" states that no longer exist; everything listed as done there is on `main`.
-  `CODEX_PROMPT.md` was the hand-off prompt for phases 3–4 and is historical too.
 
 ### Still open
-- **Legacy CSS:** `src/web/styles.css` (533 lines) and `src/web/landing-fixes.css` (106 lines) are still loaded,
-  mostly for phase 4 page layouts. Give each page its own redesign layout rules, delete the legacy rules it no longer
-  needs, and delete both files and their imports in `main.tsx` once they're empty.
+- **Legacy CSS:** `src/web/styles.css` and `src/web/landing-fixes.css` are still loaded, mostly for phase 4 page
+  layouts. On 2026-12-04 every rule whose class no longer appears anywhere in the app was deleted (about 18 KB), and
+  the motion tokens and the reduced-motion block moved to the top of `redesign.css`; what is left still matches real
+  markup (much of it overridden by redesign rules). Give each page its own redesign layout rules, delete the legacy
+  rules it no longer needs, and delete both files and their imports in `main.tsx` once they're empty. Note: Chromium
+  CSS coverage over the e2e suite is not a safe guide for this, because the suite never reaches some states (Tumblr
+  connection assignment, support statuses, sprint rooms opened in a second context).
 - **Phase 5:** writing goals (needs API and schema work, so the owner must approve it first) and desk music on phones.
 - **From the 2026-11-24 critique and audit:** landing copy and proof (product claims, needs the owner); the phone
   Dashboard toolbar and compact character cards; route-level code splitting; whether the desk rail shows on every

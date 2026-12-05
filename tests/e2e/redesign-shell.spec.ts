@@ -20,7 +20,7 @@ test('desktop: drawers group every page, collapse, and remember their state', as
   await signIn(page)
   const nav = page.getByRole('navigation', { name: 'Primary', exact: true })
   await expect(nav).toBeVisible({ timeout: 15000 })
-  for (const name of ['Dashboard', 'Parking lot', 'Characters', 'Character planner', 'Writing tools', 'Connected accounts', 'Settings', 'Site roadmap', 'Support & feedback'])
+  for (const name of ['Dashboard', 'Parking Lot', 'Characters', 'Character planner', 'Writing tools', 'Connected accounts', 'Settings', 'Site roadmap', 'Support & feedback'])
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible()
   await expect(nav.getByRole('link', { name: /^Tumblr activity/ })).toBeVisible()
   await expect(nav.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page')

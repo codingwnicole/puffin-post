@@ -13,7 +13,7 @@ export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'par
 type NavItem = readonly [page: AppPage, label: string, icon: 'inbox' | 'parking' | 'characters' | 'activity' | 'tools' | 'planner' | 'connections' | 'settings' | 'roadmap' | 'support']
 // Desktop groups the pages into folder drawers; the phone tab bar shows `tabs`, the rest live in the More sheet.
 const drawers: readonly { key: string; label: string; tint: string; items: readonly NavItem[] }[] = [
-  { key: 'threads', label: 'Threads', tint: 'var(--turn-t)', items: [['dashboard', 'Dashboard', 'inbox'], ['parking-lot', 'Parking lot', 'parking'], ['activity', 'Tumblr activity', 'activity']] },
+  { key: 'threads', label: 'Threads', tint: 'var(--turn-t)', items: [['dashboard', 'Dashboard', 'inbox'], ['parking-lot', 'Parking Lot', 'parking'], ['activity', 'Tumblr activity', 'activity']] },
   { key: 'cast', label: 'Cast', tint: 'var(--peach-t)', items: [['characters', 'Characters', 'characters'], ['planner', 'Character planner', 'planner']] },
   { key: 'desk', label: 'Desk', tint: 'var(--starter-t)', items: [['tools', 'Writing tools', 'tools']] },
   { key: 'account', label: 'Account', tint: 'var(--wait-t)', items: [['connections', 'Connected accounts', 'connections'], ['settings', 'Settings', 'settings'], ['roadmap', 'Site roadmap', 'roadmap'], ['support', 'Support & feedback', 'support']] },
@@ -164,7 +164,7 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
       {drawers.map(drawer => {
         const open = openDrawers[drawer.key] !== false
         return <div key={drawer.key} className="rd-drawer" data-open={open} style={{ '--dc': drawer.tint } as CSSProperties}>
-          <button type="button" className="rd-drawer-tab" aria-expanded={open} aria-controls={`nav-${drawer.key}`} title={drawer.label} onClick={() => toggleDrawer(drawer.key)}><i aria-hidden="true" /><span>{drawer.label}</span><span className="rd-chev"><Icon name="chevron" /></span></button>
+          <button type="button" className="rd-drawer-tab" aria-expanded={open} aria-controls={`nav-${drawer.key}`} title={drawer.label} onClick={() => toggleDrawer(drawer.key)}><span>{drawer.label}</span><span className="rd-chev"><Icon name="chevron" /></span></button>
           <div className="rd-drawer-list" id={`nav-${drawer.key}`}><div>
             {drawer.items.map(([item, label, icon], index) => <a key={item} className="rd-link" style={{ '--i': index } as CSSProperties} href={`#${item}`} title={label} tabIndex={open ? undefined : -1} aria-current={page === item ? 'page' : undefined} onPointerEnter={navPrefetch(item)} onFocus={navPrefetch(item)}><Icon name={icon} /><span>{label}</span>{item === 'activity' && unreadBadge}</a>)}
           </div></div>

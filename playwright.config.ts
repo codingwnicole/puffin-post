@@ -1,10 +1,15 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// UI_TEST_DIST=dist/client serves the built app from disk with mocked APIs (ui-wheel-polish.spec.ts only),
+// for locked-down machines that can't run the dev server: npm run build, then
+// UI_TEST_DIST=dist/client npx playwright test ui-wheel-polish
+const offline = !!process.env.UI_TEST_DIST
+
 export default defineConfig({
   testDir: './tests/e2e',
-  use: { baseURL: 'http://127.0.0.1:5173' },
+  use: { baseURL: 'http://127.0.0.1:5173', serviceWorkers: offline ? 'block' : 'allow' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
+  webServer: offline ? undefined : {
     command: 'npm run dev -- --host 127.0.0.1 --port 5173 --strictPort',
     url: 'http://127.0.0.1:5173',
     reuseExistingServer: !process.env.CI,

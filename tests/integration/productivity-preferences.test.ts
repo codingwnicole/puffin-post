@@ -53,6 +53,7 @@ it('keeps activity requirements scoped and labels manual logs as manual', async 
   expect(otherWorkspace.requirements).toHaveLength(0)
 })
 
+// About 20 sequential API round trips plus refreshes: ~4.2s locally, past vitest's 5s default on CI runners, hence the 20s timeout.
 it('remembers each blog’s qualifying reply when a partner replies and Tumblr notes change', async () => {
   fixture = await trackingFixture()
   const { env, request } = fixture
@@ -164,7 +165,7 @@ it('remembers each blog’s qualifying reply when a partner replies and Tumblr n
     delete tumblr.__tumblrStubPosts
     delete tumblr.__tumblrStubNotes
   }
-})
+}, 20_000)
 
 it('credits an assigned blog replying to a different owned blog’s starter', async () => {
   fixture = await trackingFixture()
