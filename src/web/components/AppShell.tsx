@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Icon from './Icon'
-import { api, clearApiCache, prefetchNav } from '../lib/api'
+import { api, clearApiCache, prefetchNav, PARKING_LOT_CHANGED } from '../lib/api'
 import { isEditableTarget } from '../lib/shortcuts'
 import CommandMenu from './CommandMenu'
 import ToastHost from './ToastHost'
+import ConfirmHost from './ConfirmHost'
 import DeskRail, { DeskBar } from './DeskRail'
 import OnboardingTour from './OnboardingTour'
 import SprintStats from './SprintStats'
@@ -95,7 +96,7 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
     if (!text || savingNote) return
     setSavingNote(true)
     api('/reply-drafts', 'POST', { title: text.slice(0, 300), notes: text, purpose: 'note' })
-      .then(() => { field.value = ''; setNotice('Saved to your Parking Lot') })
+      .then(() => { field.value = ''; setNotice('Saved to your Parking Lot'); window.dispatchEvent(new Event(PARKING_LOT_CHANGED)) })
       .catch(problem => setNotice((problem as Error).message))
       .finally(() => setSavingNote(false))
   }
@@ -207,5 +208,6 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
     {signedIn && <CommandMenu open={commandOpen} onClose={() => setCommandOpen(false)} />}
     {signedIn&&tourOpen&&<OnboardingTour open onClose={()=>setTourOpen(false)}/>}
     <ToastHost />
+    <ConfirmHost />
   </div>
 }

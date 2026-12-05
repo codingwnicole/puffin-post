@@ -79,11 +79,11 @@ test('quiz changes preserve unsaved profile edits until the profile draft is sav
   await quizzes.getByRole('button', { name: 'Update result' }).click()
   await expect(quizzes.getByText('Explorer', { exact: true })).toBeVisible()
 
-  page.once('dialog', dialog => dialog.accept())
   await quizzes.getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click()
   await expect(quizzes.getByText('Explorer', { exact: true })).toHaveCount(0)
-  page.once('dialog', dialog => dialog.accept())
   await quizzes.getByRole('button', { name: 'Remove source' }).click()
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click()
   await expect(quizzes.getByRole('link', { name: 'Open source' })).toHaveCount(0)
   await expect(biography).toHaveValue(latestText)
   await expect(bio.getByLabel('Show biography')).toBeChecked()

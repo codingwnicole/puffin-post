@@ -1,3 +1,4 @@
+import { confirmAction } from '../lib/confirm'
 import { useEffect, useRef, useState } from 'react'
 import { useNativeDialog } from '../lib/dialog'
 import { api, apiUpload } from '../lib/api'
@@ -79,7 +80,7 @@ export default function SharePanel({ character, counts, stats, cardRef, close, o
 
   const toggleSharing = async () => {
     if (share) {
-      if (!window.confirm('The share link will stop working. Turn off sharing?')) return
+      if (!await confirmAction('The share link will stop working. Turn off sharing?')) return
       setSaving(true); setError('')
       try { await api(`/characters/${character.id}/share`, 'DELETE'); setShare(null); onChanged?.() }
       catch (problem) { setError((problem as Error).message) }
@@ -90,7 +91,7 @@ export default function SharePanel({ character, counts, stats, cardRef, close, o
   }
 
   const rotateSlug = async () => {
-    if (!window.confirm('The old link will stop working.')) return
+    if (!await confirmAction('The old link will stop working.')) return
     setSaving(true); setError('')
     try {
       const result = await api<{ slug: string; url: string }>(`/characters/${character.id}/share/rotate`, 'POST')

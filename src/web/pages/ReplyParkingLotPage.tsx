@@ -1,7 +1,8 @@
+import { confirmAction } from '../lib/confirm'
 import SpinWheel from '../components/SpinWheel'
 import { useEffect, useRef, useState, type FormEvent, type CSSProperties } from 'react'
 import type { ReplyDraft } from '../../db/repositories/reply-drafts'
-import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal, type TrackingOptions } from '../lib/api'
+import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal, type TrackingOptions, PARKING_LOT_CHANGED } from '../lib/api'
 import StarterFields from '../components/StarterFields'
 
 function DraftCard({ draft, options, reload, converted, selected, selectionHandled }: { draft: ReplyDraft; options: TrackingOptions; reload: () => Promise<void>; converted: () => void; selected?: number; selectionHandled: () => void }) {
@@ -55,7 +56,7 @@ function DraftCard({ draft, options, reload, converted, selected, selectionHandl
       {(draft.purpose === 'reply' || draft.purpose === 'starter_idea') && <button disabled={busy} onClick={() => { setConverting(!converting); setEditing(false) }}>Convert to Tumblr</button>}
       <button className="secondary-button" disabled={busy} onClick={() => { setEditing(!editing); setConverting(false) }}>Edit draft</button>
       <button className="secondary-button" disabled={busy} onClick={() => void update({ state: 'archived', notes })}>{draft.purpose==='plotting'?'Mark wrapped':'Archive draft'}</button>
-      <button className="danger-button" disabled={busy} onClick={() => { if (!window.confirm('Delete this saved item permanently?')) return; void api(`/reply-drafts/${draft.id}`, 'DELETE').then(reload).catch(problem => setError(problem.message)) }}>Delete draft</button>
+      <button className="danger-button" disabled={busy} onClick={async () => { if (!await confirmAction('Delete this saved item permanently?')) return; void api(`/reply-drafts/${draft.id}`, 'DELETE').then(reload).catch(problem => setError(problem.message)) }}>Delete draft</button>
     </div>
     {editing && <form className="tracking-form" onSubmit={event => { event.preventDefault(); const data = new FormData(event.currentTarget); setNotes(String(data.get('notes') ?? '')); void update({ title: data.get('title'), notes: String(data.get('notes') ?? ''), purpose: data.get('purpose'), sourceUrl: data.get('sourceUrl') || null, reminderAt: data.get('reminder') ? new Date(`${data.get('reminder')}T00:00:00.000Z`).toISOString() : null }) }}>
       <label>Draft title<input ref={titleRef} name="title" required maxLength={300} defaultValue={draft.title} /></label><label>What is this for?<select name="purpose" defaultValue={draft.purpose}><option value="reply">An owed reply</option><option value="plotting">Plotting or a DM follow-up</option><option value="starter_idea">A starter idea</option><option value="note">A general note</option></select></label><label>Draft notes<textarea name="notes" disabled={busy} maxLength={20000} value={notes} onChange={event => setNotes(event.target.value)} /></label><label>Source URL<input type="url" name="sourceUrl" defaultValue={draft.sourceUrl ?? ''} /></label><label>Reminder date<input type="date" name="reminder" defaultValue={draft.reminderAt?.slice(0, 10) ?? ''} /></label><button disabled={busy}>Save draft</button>
@@ -91,7 +92,10 @@ export default function ReplyParkingLotPage() {
   useEffect(() => {
     let active = true
     Promise.all([api<ReplyDraft[]>(`/reply-drafts${overdue ? '?overdue=true' : ''}`), api<TrackingOptions>('/starters/options')]).then(([nextDrafts, nextOptions]) => { if (active) { setDrafts(nextDrafts); setOptions(nextOptions); setError('') } }).catch(problem => { if (active) setError(problem.message) })
-    return () => { active = false }
+    // The desk rail and the mobile sheet save notes while this page is open.
+    const refresh = () => { void api<ReplyDraft[]>(`/reply-drafts${overdue ? '?overdue=true' : ''}`).then(next => { if (active) setDrafts(next) }).catch(problem => { if (active) setError(problem.message) }) }
+    window.addEventListener(PARKING_LOT_CHANGED, refresh)
+    return () => { active = false; window.removeEventListener(PARKING_LOT_CHANGED, refresh) }
   }, [overdue])
 
   async function park(event: FormEvent<HTMLFormElement>) {

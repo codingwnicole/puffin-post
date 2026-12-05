@@ -294,7 +294,7 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .branch-heading{display:flex;gap:10px;align-items:flex-start}
 .branch-title{display:grid;gap:2px;flex:1;min-width:0}
 .branch-meta{font:600 11px/1.3 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--subtle)}
-.branch-title strong{font:600 15px/1.35 var(--f-ui);color:var(--text)}
+.branch-title strong{font:600 15px/1.35 var(--f-ui);color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .branch-premise{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:400 15px/1.5 var(--f-read);color:var(--muted)}
 .scene-card-hint{font-size:13px;font-weight:600;color:var(--muted)}
 .turn-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border:0;border-radius:var(--r-chip);font:600 12px/1.5 var(--f-ui);white-space:nowrap;background:var(--wait-t);color:var(--wait)}

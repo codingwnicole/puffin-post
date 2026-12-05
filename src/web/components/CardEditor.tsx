@@ -1,3 +1,4 @@
+import { confirmAction } from '../lib/confirm'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useNativeDialog } from '../lib/dialog'
 import { api, apiUpload, clearDraftLocal, restoreDraftLocal, saveDraftLocal } from '../lib/api'
@@ -24,7 +25,7 @@ function CardEditor({ row, stats, portrait, upload, close, saved }: { row: Chara
   const moodPinRef = useRef<HTMLInputElement>(null)
   useNativeDialog(dialogRef)
   const finishClose = () => { dialogRef.current?.close(); close() }
-  const requestClose = () => { if (!dirty || window.confirm('Discard your unsaved changes to this card?')) { clearDraftLocal(draftKey); finishClose() } }
+  const requestClose = async () => { if (!dirty || await confirmAction('Discard your unsaved changes to this card?')) { clearDraftLocal(draftKey); finishClose() } }
   useEffect(() => { let active = true; void api<MoodItem[]>('/characters/' + row.id + '/moodboard').then(items => { if (active) setMoodItems(items) }).catch(() => {}); return () => { active = false } }, [row.id])
   useEffect(() => { saveDraftLocal(draftKey, JSON.stringify(draft)) }, [draftKey, draft])
   const moodUrls = moodItems.filter(i => i.kind === 'image').map(i => '/api/characters/' + row.id + '/moodboard/' + i.id + '/image')
@@ -33,7 +34,7 @@ function CardEditor({ row, stats, portrait, upload, close, saved }: { row: Chara
   const removeMoodItem = async (itemId: string) => { try { setMoodBusy(true); await api('/characters/' + row.id + '/moodboard/' + itemId, 'DELETE'); setMoodItems(prev => prev.filter(i => i.id !== itemId)) } catch (problem) { setError((problem as Error).message) } finally { setMoodBusy(false) } }
   const lookupSong = async (url: string) => { try { const r = await api<{song:string;artist:string}>('/characters/song-lookup?url=' + encodeURIComponent(url)); if (r.song) { set('song', r.song); set('artist', r.artist || '') } } catch { /* keep whatever the user pasted */ } }
   const field = (key: 'nickname' | 'age' | 'birthdate' | 'song', label: string, max: number) => <label>{label}<input value={draft[key]} maxLength={max} onChange={event => set(key, event.target.value)} {...(key === 'song' ? { onPaste: (event: React.ClipboardEvent) => { const text = event.clipboardData.getData('text').trim(); if (/^https?:\/\//.test(text)) { event.preventDefault(); void lookupSong(text) } } } : {})} /></label>
-  return <dialog ref={dialogRef} className="rd-dialog rd-card-editor-dialog" aria-labelledby="card-editor-title" onCancel={event => { event.preventDefault(); requestClose() }}>
+  return <dialog ref={dialogRef} className="rd-dialog rd-card-editor-dialog" aria-labelledby="card-editor-title" onCancel={event => { event.preventDefault(); void requestClose() }}>
     <form className="rd-card-editor" onSubmit={async event => { event.preventDefault(); try { setSaving(true); setError(''); await api('/characters/' + row.id + '/card', 'PUT', { ...draft, facts: draft.facts.map(fact => fact.trim()).filter(Boolean), tracklist: draft.tracklist.map(song => song.trim()).filter(Boolean).slice(0, 10) }); clearDraftLocal(draftKey); await saved(); finishClose() } catch (problem) { setError((problem as Error).message) } finally { setSaving(false) } }}>
       <div className="rd-card-editor-main">
         <div className="rd-dialog-heading"><div><h2 id="card-editor-title">{row.name}'s trading card</h2><p>Keep the character icon separate. Card portraits can be larger, and GIFs stay animated.</p></div><button type="button" className="secondary-button" onClick={requestClose}>Close</button></div>
@@ -65,7 +66,7 @@ function CardEditor({ row, stats, portrait, upload, close, saved }: { row: Chara
           <p className="field-help">Your card keeps 12 moodboard items, then the tracklist and full board link.</p>
         </section>
         {error && <p role="alert">{error}</p>}
-        <div className="rd-editor-actions"><button className="rd-button-primary" disabled={saving}>{saving ? 'Saving.' : 'Save card'}</button><button type="button" className="secondary-button" onClick={requestClose}>Cancel</button><button type="button" className="text-button danger-text" disabled={saving} onClick={async () => { if (!window.confirm('Delete this card? The character stays, only the card is removed.')) return; try { setSaving(true); await api('/characters/' + row.id + '/card', 'DELETE'); clearDraftLocal(draftKey); await saved(); finishClose() } catch (problem) { setError((problem as Error).message) } finally { setSaving(false) } }}>Delete card</button></div>
+        <div className="rd-editor-actions"><button className="rd-button-primary" disabled={saving}>{saving ? 'Saving.' : 'Save card'}</button><button type="button" className="secondary-button" onClick={requestClose}>Cancel</button><button type="button" className="text-button danger-text" disabled={saving} onClick={async () => { if (!await confirmAction('Delete this card? The character stays, only the card is removed.')) return; try { setSaving(true); await api('/characters/' + row.id + '/card', 'DELETE'); clearDraftLocal(draftKey); await saved(); finishClose() } catch (problem) { setError((problem as Error).message) } finally { setSaving(false) } }}>Delete card</button></div>
       </div>
       <aside className="rd-editor-preview"><TradingCard name={row.name} profile={draft} stats={stats} portrait={portrait} moodboard={moodUrls} initialSide="back" /><p className="field-help">Tap the card to flip it. Thread stats fill in on their own.</p></aside>
     </form>

@@ -175,7 +175,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
         <form ref={formRef} className="tracking-form branch-editor" onSubmit={event => event.preventDefault()} onFocus={event => { savedSnapshot.current ??= snapshot(event.currentTarget) }} onChange={() => setSaveState('unsaved')} onBlur={event => void save(event.currentTarget)}>
           <fieldset className="drawer-fieldset">
             <legend>Scene</legend>
-            <label>Scene label<input name="title" maxLength={300} defaultValue={branch.title}/><span className="field-help">Try {branch.characterName.toLowerCase()} - partner #1 - premise.</span></label>
+            <label>Scene label<input name="title" maxLength={300} defaultValue={branch.title}/><span className="field-help">Example format: {branch.characterName.toLowerCase()} - partner #1 - premise</span></label>
             <label className="drawer-field-wide">Scene premise<textarea ref={premiseRef} name="description" rows={3} maxLength={20000} defaultValue={branch.description ?? ''} onInput={event => { event.currentTarget.style.height = 'auto'; event.currentTarget.style.height = Math.min(event.currentTarget.scrollHeight, 360) + 'px' }} placeholder="A short summary of the starter scene"/></label>
           </fieldset>
           <fieldset className="drawer-fieldset">

@@ -116,8 +116,8 @@ test('share lifecycle: enable, public page, snippets, rotate, disable', async ({
 
   // New link → old slug 404
   const oldSlug = updatedSlug
-  page.once('dialog', d => d.accept())
   await dialog.getByRole('button', { name: 'New link' }).click()
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click()
   await page.waitForTimeout(500)
   const newShareUrl = await linkInput.inputValue()
   const newSlug = newShareUrl.split('/c/')[1]
@@ -126,8 +126,8 @@ test('share lifecycle: enable, public page, snippets, rotate, disable', async ({
   expect(oldResponse.status()).toBe(404)
 
   // Turn sharing off → 404
-  page.once('dialog', d => d.accept())
   await dialog.getByLabel('Share this character publicly').click()
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click()
   await page.waitForTimeout(500)
   const offResponse = await page.request.get(`/c/${newSlug}`)
   expect(offResponse.status()).toBe(404)

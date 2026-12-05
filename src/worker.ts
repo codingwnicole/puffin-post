@@ -113,6 +113,7 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
     if (error instanceof SyntaxError) { const response = c.json({ error: 'Invalid request body' }, 400); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
     if (error instanceof ZodError) { const response = c.json({ error: 'Invalid request body or query' },400); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
     if (['Starter not found','Branch not found','Draft not found','Character not found','Partner not found'].includes(error.message)) { const response = c.json({ error: error.message },404); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
+    if (error.message === 'Invalid Tumblr post URL') { const response = c.json({ error: "That isn't a Tumblr post link. Paste a Tumblr post link, or leave the field empty." },400); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
     if (['Draft is archived','Draft is already converted','Restore the archived thread before restoring this reply'].includes(error.message)) { const response = c.json({ error: error.message },409); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
     // Never expose or log the raw error message: a DB/OAuth error could carry a token or email.
     console.error('Unhandled request error', { path:c.req.path, method:c.req.method, name:error instanceof Error ? error.name : 'unknown' })
