@@ -8,7 +8,8 @@ const revision = (() => { try { return execSync('git rev-parse --short HEAD').to
 
 // S17: never ship client source maps to production; worker maps are not public.
 export default defineConfig({
-  plugins: [react(), cloudflare()],
+  // Production builds pass WRANGLER_CONFIG=wrangler.production.jsonc (see docs/beta-runbook.md).
+  plugins: [react(), cloudflare({ configPath: process.env.WRANGLER_CONFIG })],
   define: { __BUILD_REVISION__: JSON.stringify(revision) },
   build: { sourcemap: false },
 })
