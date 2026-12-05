@@ -151,7 +151,7 @@ export function starterRoutes() {
     const selectedActivity = clickedPost.parentBlogIdentifier && clickedPost.rootResolved ? [{
       postId: clickedPost.id, blogIdentifier: clickedPost.blogIdentifier,
       parentBlogIdentifier: clickedPost.parentBlogIdentifier, timestamp: clickedPost.timestamp,
-      tags: clickedPost.tags,
+      tags: clickedPost.tags, blogUuid: null as string | null,
     }] : []
     const activityById = new Map([...notes, ...selectedActivity].map(activity => [activity.postId, activity]))
     const activities = [...activityById.values()]
@@ -279,6 +279,9 @@ export function starterRoutes() {
     })
     const persistedStarter = existing ? await getStarter(scope, existing.id) : starter
     const partnerId=partnerBlog ? await findOrCreatePartner(scope,partnerBlog) : input.partnerName?.trim() ? await findOrCreateManualPartner(scope,input.partnerName) : null
+    // Remember the partner's permanent Tumblr id so sync can follow a later rename.
+    const partnerUuid = partnerBlog ? found?.activities.find(activity => activity.blogIdentifier === partnerBlog && activity.blogUuid)?.blogUuid : null
+    if (partnerId && partnerUuid) await scope.db.prepare('UPDATE partners SET blog_uuid=? WHERE workspace_id=? AND id=? AND blog_uuid IS NULL').bind(partnerUuid, scope.workspaceId, partnerId).run()
     if (found?.tags?.length) await applyPostTags(scope, starter.id, found.tags)
     const directReply = latestPost && latest ? extractDirectReplyText(latestPost.voices, latest.activity.blogIdentifier) : null
     const latestReplyExcerpt = directReply ? directReply.replace(/\s+/gu, ' ').trim().slice(0, 500) : null
