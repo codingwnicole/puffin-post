@@ -83,8 +83,11 @@ Public magic-link sign-up is open during this beta. Anyone who can receive the e
 Deploy only after all bindings and secrets are present:
 
 ```powershell
-npx wrangler deploy --config .\wrangler.production.jsonc
+$env:WRANGLER_CONFIG='wrangler.production.jsonc'; npm.cmd run build; Remove-Item Env:WRANGLER_CONFIG
+npx wrangler deploy
 ```
+
+The Vite Cloudflare plugin bundles the Worker and client, then writes `dist/puffinpost/wrangler.json` (with `assets.directory` filled in) and points plain `wrangler deploy` at it. Don't pass `--config` to `wrangler deploy`: that skips the build output and fails with "The `assets` property ... is missing the required `directory` property". On macOS/Linux: `WRANGLER_CONFIG=wrangler.production.jsonc npm run build && npx wrangler deploy`.
 
 ## Private beta onboarding
 
