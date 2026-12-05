@@ -64,3 +64,6 @@ export function prefetch(path: string) {
 export function prefetchNav(page: string) { const target = PREFETCHABLE[page]; if (target) prefetch(target) }
 
 export interface TrackingOptions { characters: { id:string; name:string }[]; partners: { id:string; name:string }[]; groups?:{id:string;name:string}[] }
+
+// Fired on window after a note is parked from outside the Parking Lot page, so an open page reloads its list.
+export const PARKING_LOT_CHANGED = 'rptb:parking-lot-changed'

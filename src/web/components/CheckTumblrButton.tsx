@@ -11,7 +11,7 @@ export default function CheckTumblrButton({ onDone }: { onDone: () => Promise<vo
     try {
       const result = await api<{ checked: number; failed: number }>('/refresh', 'POST')
       await onDone()
-      setStatus(result.checked === 0 ? 'No connected Tumblr blogs to check.' : result.failed ? 'Checked Tumblr; some threads could not be read.' : 'Checked Tumblr just now.')
+      setStatus(result.checked === 0 ? 'Nothing to check yet: no character is linked to a Tumblr blog. Link one in Connected accounts.' : result.failed ? 'Checked Tumblr; some threads could not be read.' : 'Checked Tumblr just now.')
     } catch (problem) { setError((problem as Error).message) }
     finally { setBusy(false) }
   }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { parsePlaylist } from '../../shared/embeds'
-import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal } from '../lib/api'
+import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal, PARKING_LOT_CHANGED } from '../lib/api'
 import { isPaused, pause, phaseLength, resume, start, timeLeft, update, useFocus } from '../lib/focus'
 import Icon from './Icon'
 import SprintStats from './SprintStats'
@@ -115,7 +115,7 @@ function QuickNote() {
     setSaving(true); setError(''); setStatus('')
     try {
       await api('/reply-drafts', 'POST', { title: note.slice(0, 300), notes: note, purpose: 'note' })
-      setText(''); clearDraftLocal(NOTE_DRAFT); setStatus('Saved to your Parking Lot.')
+      setText(''); clearDraftLocal(NOTE_DRAFT); setStatus('Saved to your Parking Lot.'); window.dispatchEvent(new Event(PARKING_LOT_CHANGED))
     } catch (problem) { setError((problem as Error).message) } finally { setSaving(false) }
   }
 

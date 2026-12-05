@@ -16,11 +16,15 @@ export default function CommandMenu({ open, onClose }:{ open: boolean; onClose: 
   useNativeDialog(dialogRef, open)
 
   const commands: Command[] = useMemo(() => [
+    { kind: 'route', id: 'dashboard', label: 'Dashboard', route: 'dashboard' },
     { kind: 'route', id: 'add-thread', label: 'Add thread', route: 'quick-add' },
+    { kind: 'route', id: 'parking-lot', label: 'Parking Lot', route: 'parking-lot' },
     { kind: 'route', id: 'characters', label: 'Characters', route: 'characters' },
     { kind: 'route', id: 'activity', label: 'Tumblr activity', route: 'activity' },
-    { kind: 'route', id: 'archived', label: 'Archived threads', route: 'dashboard?archived=1' },
+    { kind: 'route', id: 'archived', label: 'Archived threads', route: 'dashboard?archivedOnly=true' },
     { kind: 'route', id: 'planner', label: 'Character planner', route: 'planner' },
+    { kind: 'route', id: 'tools', label: 'Writing tools', route: 'tools' },
+    { kind: 'route', id: 'connections', label: 'Connected accounts', route: 'connections' },
     { kind: 'route', id: 'settings', label: 'Settings', route: 'settings' },
   ], [])
 

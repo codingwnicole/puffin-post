@@ -55,8 +55,9 @@ function routeFor(hash: string): { page: AppPage; render: () => ReactNode } {
   if (starterId !== null) return { page: 'starter', render: () => <StarterPage key={starterId} id={starterId} /> }
   const page = path as AppPage
   const render = PAGES[page]
+  // Keyed by the query so a new #dashboard?… link re-reads its filters instead of keeping the old view.
   // Unknown routes (including '', 'dashboard', the old 'inbox', and in-page anchors such as 'quick-add') show the Dashboard.
-  return render ? { page, render } : { page: 'dashboard', render: () => <InboxPage /> }
+  return render ? { page, render } : { page: 'dashboard', render: () => <InboxPage key={query} /> }
 }
 
 export default function App() {
