@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import type { Env } from '../worker'
 import { requireWorkspace } from '../auth/sessions'
-import { createReplyDraft, updateReplyDraft, listReplyDrafts, convertReplyDraft, deleteReplyDraft } from '../db/repositories/reply-drafts'
+import { createReplyDraft, updateReplyDraft, listReplyDrafts, convertReplyDraft, deleteReplyDraft, getReplyDraft } from '../db/repositories/reply-drafts'
 import { conversionSchema, draftPatchSchema, draftSchema } from './tracking-validation'
 import { resolveTumblrPostLink } from '../tumblr/post-link'
 
@@ -30,8 +30,12 @@ export function replyDraftRoutes() {
   app.post('/:draftId/convert', async c => {
     const scope = await requireWorkspace(c)
     const input = conversionSchema.parse(await c.req.json())
-    const post = input.starter.postUrl ? await resolveTumblrPostLink(input.starter.postUrl, { consumerKey:c.env.TUMBLR_CONSUMER_KEY }) : { blogIdentifier:'manual', postId:crypto.randomUUID() }
-    return c.json(await convertReplyDraft(scope,c.req.param('draftId'),{ ...input, starter:{ ...input.starter, rootBlogId:post.blogIdentifier, rootPostId:post.postId } }))
+    const draftId = c.req.param('draftId')
+    // A converted draft returns its saved result; looking the link up again (a network call for
+    // short and custom-domain links) could only fail a retry that needs nothing from Tumblr.
+    const converted = (await getReplyDraft(scope, draftId)).state === 'converted'
+    const post = input.starter.postUrl && !converted ? await resolveTumblrPostLink(input.starter.postUrl, { consumerKey:c.env.TUMBLR_CONSUMER_KEY }) : { blogIdentifier:'manual', postId:crypto.randomUUID() }
+    return c.json(await convertReplyDraft(scope,draftId,{ ...input, starter:{ ...input.starter, rootBlogId:post.blogIdentifier, rootPostId:post.postId } }))
   })
   return app
 }

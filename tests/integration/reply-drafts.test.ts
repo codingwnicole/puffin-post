@@ -94,3 +94,22 @@ it('converting a draft whose link is already tracked joins that thread instead o
   expect(await db.prepare("SELECT COUNT(*) AS n FROM starters WHERE workspace_id='a'").first()).toEqual({ n: 1 })
   expect(await db.prepare("SELECT COUNT(*) AS n FROM reply_branches WHERE workspace_id='a'").first()).toEqual({ n: 1 })
 })
+
+it('a converted draft from a custom-domain link returns its saved result on retry, even when Tumblr is unreachable', async () => {
+  const original = globalThis.fetch
+  try {
+    globalThis.fetch = (async (url: string | URL | Request) => String(url).startsWith('https://api.tumblr.com/v2/blog/my-rp.example/info')
+      ? Response.json({ response: { blog: { name: 'my-rp' } } })
+      : new Response('unexpected', { status: 500 })) as typeof fetch
+    const draft = await (await fixture.request('/api/reply-drafts','POST',{ ...draftInput, characterId: 'character-a' })).json() as any
+    const starter = { ...starterInput, postUrl: 'https://my-rp.example/post/777/scene' }
+    const first = await fixture.request(`/api/reply-drafts/${draft.id}/convert`,'POST',{ starter })
+    expect(first.status).toBe(200)
+    const conversion = await first.json() as any
+    expect(conversion.starter).toMatchObject({ rootBlogId: 'my-rp.tumblr.com', rootPostId: '777' })
+    globalThis.fetch = (async () => { throw new Error('network down') }) as typeof fetch
+    const retry = await fixture.request(`/api/reply-drafts/${draft.id}/convert`,'POST',{ starter })
+    expect(retry.status).toBe(200)
+    expect(await retry.json()).toEqual(conversion)
+  } finally { globalThis.fetch = original }
+})
