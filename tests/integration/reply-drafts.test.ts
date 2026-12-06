@@ -94,3 +94,46 @@ it('converting a draft whose link is already tracked joins that thread instead o
   expect(await db.prepare("SELECT COUNT(*) AS n FROM starters WHERE workspace_id='a'").first()).toEqual({ n: 1 })
   expect(await db.prepare("SELECT COUNT(*) AS n FROM reply_branches WHERE workspace_id='a'").first()).toEqual({ n: 1 })
 })
+
+it('a converted draft from a custom-domain link returns its saved result on retry, even when Tumblr is unreachable', async () => {
+  const original = globalThis.fetch
+  try {
+    globalThis.fetch = (async (url: string | URL | Request) => String(url).startsWith('https://api.tumblr.com/v2/blog/my-rp.example/info')
+      ? Response.json({ response: { blog: { name: 'my-rp' } } })
+      : new Response('unexpected', { status: 500 })) as typeof fetch
+    const draft = await (await fixture.request('/api/reply-drafts','POST',{ ...draftInput, characterId: 'character-a' })).json() as any
+    const starter = { ...starterInput, postUrl: 'https://my-rp.example/post/777/scene' }
+    const first = await fixture.request(`/api/reply-drafts/${draft.id}/convert`,'POST',{ starter })
+    expect(first.status).toBe(200)
+    const conversion = await first.json() as any
+    expect(conversion.starter).toMatchObject({ rootBlogId: 'my-rp.tumblr.com', rootPostId: '777' })
+    globalThis.fetch = (async () => { throw new Error('network down') }) as typeof fetch
+    const retry = await fixture.request(`/api/reply-drafts/${draft.id}/convert`,'POST',{ starter })
+    expect(retry.status).toBe(200)
+    expect(await retry.json()).toEqual(conversion)
+  } finally { globalThis.fetch = original }
+})
+
+it('a request racing a successful conversion returns the saved result even if its own link lookup fails', async () => {
+  const original = globalThis.fetch
+  try {
+    const draft = await (await fixture.request('/api/reply-drafts','POST',{ ...draftInput, characterId: 'character-a' })).json() as any
+    const starter = { ...starterInput, postUrl: 'https://my-rp.example/post/778' }
+    let calls = 0
+    globalThis.fetch = (async () => {
+      calls += 1
+      if (calls === 1) return Response.json({ response: { blog: { name: 'my-rp' } } })
+      // Whichever lookup comes second fails, but only after the other request has saved the conversion.
+      for (let tries = 0; tries < 200; tries++) {
+        const row = await fixture.env.DB.prepare('SELECT state FROM reply_drafts WHERE id=?').bind(draft.id).first<{ state: string }>()
+        if (row?.state === 'converted') break
+        await new Promise(resolve => setTimeout(resolve, 10))
+      }
+      throw new Error('network down')
+    }) as typeof fetch
+    const [a, b] = await Promise.all([1, 2].map(() => fixture.request(`/api/reply-drafts/${draft.id}/convert`,'POST',{ starter })))
+    expect(calls).toBe(2)
+    expect([a.status, b.status]).toEqual([200, 200])
+    expect(await b.json()).toEqual(await a.json())
+  } finally { globalThis.fetch = original }
+})
