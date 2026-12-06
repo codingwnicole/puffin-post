@@ -27,10 +27,11 @@ test('Dashboard address has no API paging params, and deleting the account retur
   await createSignedInUser(page)
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await page.waitForTimeout(300)
-  expect(new URL(page.url()).hash).toBe('#dashboard')
-  await page.goto('/#inbox?status=your_turn'); await page.reload(); await page.waitForTimeout(300)
-  expect(new URL(page.url()).hash).toBe('#dashboard?status=your_turn')
+  // The Dashboard rewrites an old #inbox address once its data has loaded, so wait for the rewrite
+  // instead of a fixed pause (a busy machine can take longer than 300ms).
+  await expect.poll(() => new URL(page.url()).hash).toBe('#dashboard')
+  await page.goto('/#inbox?status=your_turn'); await page.reload()
+  await expect.poll(() => new URL(page.url()).hash).toBe('#dashboard?status=your_turn')
   await page.goto('/#settings'); await page.reload()
   await page.getByPlaceholder('DELETE').fill('DELETE')
   await page.getByRole('button', { name: 'Delete account' }).click()
