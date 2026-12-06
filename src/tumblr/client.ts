@@ -12,7 +12,8 @@ function postText(content?: Array<{ text?: string }>, trail?: Array<{ content?: 
   return (text || fallback)?.slice(0, 6000)
 }
 
-export interface TumblrPost { blogIdentifier: string; id: string; rootPostId: string; rootBlogIdentifier: string; rootResolved?: boolean; parentBlogIdentifier?: string | null; threadPostIds: string[]; timestamp: string; tags: string[]; title?: string; preview?: string; parserText?: string; postUrl?: string; /** Who wrote which text: the post's own content, then each trail entry. */ voices?: { blogIdentifier: string; text: string }[] }
+export interface TumblrPost { blogIdentifier: string; id: string; rootPostId: string; rootBlogIdentifier: string; rootResolved?: boolean; parentBlogIdentifier?: string | null; threadPostIds: string[]; timestamp: string; tags: string[]; title?: string; preview?: string; parserText?: string; postUrl?: string; /** Who wrote which text: the post's own content (always first, even when it has no text, so a
+ * gif-only reply never borrows the same blog's older trail text), then each trail entry. */ voices?: { blogIdentifier: string; text: string }[] }
 /** Inputs for thread-root resolution; TumblrPost satisfies it (so getPost and
  * getRecentPosts share this one resolver without raw reblog fields leaking
  * into the public post shape). */
@@ -62,7 +63,7 @@ export function blogMetadata(blogs: TumblrBlog[], now = new Date(), previous: { 
   }
   return { blogs: blogs.map(blog => blog.identifier), uuids, aliases, refreshedAt: now.toISOString() }
 }
-export interface TumblrActivity { postId: string; blogIdentifier: string; parentBlogIdentifier: string | null; timestamp: string; tags?: string[] }
+export interface TumblrActivity { postId: string; blogIdentifier: string; parentBlogIdentifier: string | null; timestamp: string; tags?: string[]; /** Tumblr's permanent blog id, when the notes include it. */ blogUuid?: string | null }
 export interface TumblrClient { getThreadActivity(blogIdentifier: string, postId: string): Promise<TumblrActivity[]> }
 export interface TumblrNotification { id:string; type:string; blogIdentifier:string; actor:string; timestamp:string; postId:string|null; targetPostId?:string|null; preview:string|null; sourceUrl:string|null }
 export interface TumblrClient { getNotifications(blogIdentifier:string,before?:number|null):Promise<TumblrNotification[]> }
@@ -107,7 +108,7 @@ export function createTumblrClient(config: { consumerKey: string; consumerSecret
     const parserText = postText(post.content, post.trail, title)
     const blogIdentifier = `${post.blog_name}.tumblr.com`.toLowerCase(), id = String(post.id_string ?? post.id)
     const root = resolvePostThreadRoot({ blogIdentifier, id, rebloggedRootId: post.reblogged_root_id == null ? undefined : String(post.reblogged_root_id), rebloggedRootName: post.reblogged_root_name, rebloggedFromId: post.reblogged_from_id == null ? undefined : String(post.reblogged_from_id), rebloggedFromName: post.reblogged_from_name, trail: post.trail?.filter(item => Boolean(item.post?.id && item.blog?.name)).map(item => ({ blog: { name: (item.blog as { name: string }).name }, post: { id: String((item.post as { id: string | number }).id) } })) })
-    const voices = [{ blogIdentifier, text: postText(post.content) ?? '' }, ...(post.trail ?? []).map(item => ({ blogIdentifier: `${item.blog?.name ?? ''}.tumblr.com`.toLowerCase(), text: postText(item.content) ?? '' }))].filter(voice => voice.text && voice.blogIdentifier !== '.tumblr.com')
+    const voices = [{ blogIdentifier, text: postText(post.content) ?? '' }, ...(post.trail ?? []).map(item => ({ blogIdentifier: `${item.blog?.name ?? ''}.tumblr.com`.toLowerCase(), text: postText(item.content) ?? '' }))].filter((voice, index) => (index === 0 || voice.text) && voice.blogIdentifier !== '.tumblr.com')
     const threadPostIds = [...new Set([id, root.postId, ...(post.trail ?? []).flatMap(item => item.post?.id == null ? [] : [String(item.post.id)])])]
     return { blogIdentifier, id, rootPostId: root.postId, rootBlogIdentifier: root.blogIdentifier, rootResolved: root.resolved, parentBlogIdentifier: post.reblogged_from_name ? blogNameToIdentifier(post.reblogged_from_name) : null, threadPostIds, timestamp: tumblrTime(post.timestamp), tags: post.tags ?? [], title, preview: parserText?.slice(0, 700), parserText, postUrl: post.post_url, voices }
   }
@@ -131,10 +132,10 @@ export function createTumblrClient(config: { consumerKey: string; consumerSecret
     const url = `https://api.tumblr.com/v2/blog/${encodeURIComponent(blogIdentifier)}/notes?id=${encodeURIComponent(postId)}&mode=reblogs_with_tags`
     const response = await safeRun(url, { headers: { Authorization: await oauthAuthorizationHeader('GET', url, config.consumerKey, config.consumerSecret, config.token, config.tokenSecret) } })
     if (!response.ok) throw new Error(`Tumblr refresh failed (${response.status})`)
-    const body = await response.json() as { response?: { notes?: Array<{ type?:string; blog_name?: string; post_id?: string|number; reblog_parent_blog_name?:string; timestamp?: number; tags?: string[] }> } }
+    const body = await response.json() as { response?: { notes?: Array<{ type?:string; blog_name?: string; blog_uuid?: string; post_id?: string|number; reblog_parent_blog_name?:string; timestamp?: number; tags?: string[] }> } }
     return (body.response?.notes ?? []).flatMap(note => {
       if (note.type !== 'reblog' || !note.blog_name || note.post_id == null) return []
-      return [{ postId:String(note.post_id), blogIdentifier:`${note.blog_name}.tumblr.com`.toLowerCase(), parentBlogIdentifier:note.reblog_parent_blog_name ? `${note.reblog_parent_blog_name}.tumblr.com`.toLowerCase() : null, timestamp:new Date((note.timestamp ?? 0) * 1000).toISOString(), tags: note.tags ?? [] }]
+      return [{ postId:String(note.post_id), blogIdentifier:`${note.blog_name}.tumblr.com`.toLowerCase(), parentBlogIdentifier:note.reblog_parent_blog_name ? `${note.reblog_parent_blog_name}.tumblr.com`.toLowerCase() : null, timestamp:new Date((note.timestamp ?? 0) * 1000).toISOString(), tags: note.tags ?? [], blogUuid: note.blog_uuid ?? null }]
     })
   }, async getNotifications(blogIdentifier,before) {
     // Tumblr has renamed mention notification types over time. Request the

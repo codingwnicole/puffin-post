@@ -1,6 +1,7 @@
 import type { Env } from '../worker'
-import { createTumblrClient, TumblrRateLimitedError, type FetchBudget } from '../tumblr/client'
+import { createTumblrClient, TumblrRateLimitedError, type FetchBudget, type TumblrActivity } from '../tumblr/client'
 import { decryptToken } from '../tumblr/oauth'
+import { refreshBlogList } from '../tumblr/blog-list'
 import { canonicalBlogIdentifier } from '../tumblr/normalize'
 import { attributeStarterAuthor, ownedTumblrBlogs } from '../tumblr/blog-identities'
 import { latestOwnReplies, refreshStarterBranches, type RefreshBranch } from '../tumblr/refresh'
@@ -22,8 +23,8 @@ export function replyExcerpt(preview: string | null | undefined): string | null 
   return (lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()
 }
 interface RefreshTarget { leadsCharacter: number; id: string; workspaceId: string; characterId: string; blogIdentifier: string; connectionId: string; tokenEncrypted: string; tokenSecretEncrypted: string }
-interface StarterRow { id: string; rootPostId: string; rootBlogId: string; archived: number; starterAuthorStatus: 'user'|'partner'|'unresolved'; threadRootResolved: number }
-interface BranchRow extends RefreshBranch { starterId: string; lastRefreshAt: string | null }
+interface StarterRow { id: string; characterId: string; rootPostId: string; rootBlogId: string; archived: number; starterAuthorStatus: 'user'|'partner'|'unresolved'; threadRootResolved: number }
+interface BranchRow extends RefreshBranch { starterId: string; lastRefreshAt: string | null; partnerId: string | null; partnerBlogUuid: string | null }
 
 // Cloudflare free plan: 50 fetch subrequests per invocation AND a SEPARATE
 // 1,000 for Cloudflare services (D1). Sized independently: fetches default to
@@ -80,6 +81,31 @@ function countingDB(db: D1Database, budget: SubrequestBudget): D1Database {
   return { ...db, prepare, batch: (stmts: D1PreparedStatement[]) => { budget.consumeD1(); return db.batch(stmts.map(s => (s as any).raw ?? s)) } } as unknown as D1Database
 }
 
+/** Partners rename their blogs often. Notes carry each blog's permanent uuid: learn a partner's
+ * uuid the first time it appears under the tracked name, and when that uuid later shows up under a
+ * new name, follow it (for this run's turn detection, and in the partners table). */
+function followPartnerRenames(branches: BranchRow[], activities: TumblrActivity[], writes: D1PreparedStatement[], db: D1Database, workspaceId: string) {
+  for (const branch of branches) {
+    if (!branch.partnerId || !branch.partnerBlogIdentifier) continue
+    if (!branch.partnerBlogUuid) {
+      const seen = activities.find(activity => activity.blogIdentifier === branch.partnerBlogIdentifier && activity.blogUuid)
+      if (!seen) continue
+      branch.partnerBlogUuid = seen.blogUuid!
+      writes.push(db.prepare('UPDATE partners SET blog_uuid=? WHERE workspace_id=? AND id=? AND blog_uuid IS NULL').bind(seen.blogUuid, workspaceId, branch.partnerId))
+      continue
+    }
+    const renamed = activities.filter(activity => activity.blogUuid === branch.partnerBlogUuid && activity.blogIdentifier !== branch.partnerBlogIdentifier)
+      .sort((left, right) => right.timestamp.localeCompare(left.timestamp))[0]
+    if (!renamed) continue
+    const oldName = branch.partnerBlogIdentifier
+    // Another partner row may already hold the new name (the writer added a thread after the rename):
+    // then the table keeps both, and this run still matches by uuid.
+    writes.push(db.prepare('UPDATE OR IGNORE partners SET blog_identifier=?, display_label=CASE WHEN display_label=? THEN ? ELSE display_label END WHERE workspace_id=? AND id=?')
+      .bind(renamed.blogIdentifier, oldName, renamed.blogIdentifier, workspaceId, branch.partnerId))
+    for (const other of branches) if (other.partnerId === branch.partnerId) other.partnerBlogIdentifier = renamed.blogIdentifier
+  }
+}
+
 export async function runRefreshBatch(env: Env, now: Date, limit: number, options: { fetchBudget?: number; targetLimit?: number; runId?: string; workspaceId?: string } = {}): Promise<RefreshBatchResult> {
   // workspaceId: a writer's "Check now" refreshes only their own blogs; the cron passes none and sweeps everyone.
   // Overlap guard: the caller (the scheduled handler) supplies a run id that
@@ -134,14 +160,21 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
   ) ORDER BY rn, lastAttempt, id LIMIT ?`).bind(now.toISOString(), now.toISOString(), options.workspaceId ?? null, options.workspaceId ?? null, effectiveLimit).all<RefreshTarget & { totalDue: number }>()
   const selected = candidates.results
   dueTargets = selected[0]?.totalDue ?? 0
-  const connectedMetadataRows = await db.prepare("SELECT workspace_id AS workspaceId, account_metadata_json AS metadata FROM tumblr_connections WHERE status='active'").all<{workspaceId:string;metadata:string}>()
-  const metadataByWorkspace = new Map<string, string[]>()
-  for (const row of connectedMetadataRows.results) {
-    const list = metadataByWorkspace.get(row.workspaceId) ?? []
-    list.push(row.metadata)
-    metadataByWorkspace.set(row.workspaceId, list)
+  const connectedMetadataRows = await db.prepare("SELECT id, workspace_id AS workspaceId, account_metadata_json AS metadata FROM tumblr_connections WHERE status='active'").all<{id:string;workspaceId:string;metadata:string}>()
+  const ownedBlogsByWorkspace = new Map<string, ReturnType<typeof ownedTumblrBlogs>>()
+  const indexOwnedBlogs = () => {
+    const metadataByWorkspace = new Map<string, string[]>()
+    for (const row of connectedMetadataRows.results) {
+      const list = metadataByWorkspace.get(row.workspaceId) ?? []
+      list.push(row.metadata)
+      metadataByWorkspace.set(row.workspaceId, list)
+    }
+    ownedBlogsByWorkspace.clear()
+    for (const [workspaceId, metadata] of metadataByWorkspace) ownedBlogsByWorkspace.set(workspaceId, ownedTumblrBlogs(metadata))
   }
-  const ownedBlogsByWorkspace = new Map([...metadataByWorkspace].map(([workspaceId, metadata]) => [workspaceId, ownedTumblrBlogs(metadata)]))
+  indexOwnedBlogs()
+  // Accounts whose blog list was re-read this run after Tumblr stopped recognising one of their blogs.
+  const blogListsReread = new Set<string>()
   let failed = 0, skipped = 0
   // A starter already refreshed through one target's blog is skipped for later
   // targets of the same character (main blog + sideblogs), so every thread's
@@ -156,15 +189,18 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
   // One getPost per distinct latest reply across the whole run: a reply shared
   // by several branches (same starter root) is fetched once, not per branch.
   const excerptCache = new Map<string, string | null>()
+  // Threads whose character has no blog on an active connection (a brand-new
+  // muse, or one written from the primary blog without an assignment) would
+  // never be checked. They ride along with the first target of their workspace.
+  const unassignedDone = new Set<string>()
   for (const target of selected) {
     if (budget.remaining() <= FINAL_WRITE_HEADROOM) { skipped++; continue }
     try {
       const client = createTumblrClient({ consumerKey: env.TUMBLR_CONSUMER_KEY, consumerSecret: env.TUMBLR_CONSUMER_SECRET,
         token: await decryptToken(target.tokenEncrypted, env.TOKEN_ENCRYPTION_KEY), tokenSecret: await decryptToken(target.tokenSecretEncrypted, env.TOKEN_ENCRYPTION_KEY),
         budget })
-      const ownBlogs = await db.prepare('SELECT blog_identifier AS blogIdentifier FROM character_blogs WHERE workspace_id=? AND character_id=?').bind(target.workspaceId, target.characterId).all<{ blogIdentifier: string }>()
-      const ownBlogSet = ownBlogs.results.map(blog => canonicalBlogIdentifier(blog.blogIdentifier))
-      const assignedBlogs = new Set(ownBlogSet)
+      const characterBlogs = () => db.prepare('SELECT blog_identifier AS blogIdentifier FROM character_blogs WHERE workspace_id=? AND character_id=?').bind(target.workspaceId, target.characterId).all<{ blogIdentifier: string }>()
+      let assignedBlogs = new Set((await characterBlogs()).results.map(blog => canonicalBlogIdentifier(blog.blogIdentifier)))
       // Posts Tumblr says were just reblogged or replied to: those threads are checked first.
       const signals = new Set<string>()
       const feedKey = `${target.connectionId}:${canonicalBlogIdentifier(target.blogIdentifier)}`
@@ -196,19 +232,45 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
         }
       } catch (feedError) {
         if (feedError instanceof TumblrRateLimitedError) throw feedError
-        /* Activity notifications are optional; thread refresh must still succeed. */
+        // Activity notifications are optional; thread refresh must still succeed. But Tumblr not
+        // knowing one of the writer's own blogs usually means it was renamed: re-read the account's
+        // blog list (one call, once per account per run) so assignments, threads and "is this
+        // reply mine" follow the new name from this run on, without opening the Connections page.
+        if (feedError instanceof Error && /\((403|404)\)/.test(feedError.message) && !blogListsReread.has(target.connectionId) && budget.remaining() > FINAL_WRITE_HEADROOM + 1) {
+          blogListsReread.add(target.connectionId)
+          const account = connectedMetadataRows.results.find(row => row.id === target.connectionId)
+          if (account) try {
+            account.metadata = await refreshBlogList(db, target.workspaceId, { id: account.id, account_metadata_json: account.metadata }, client, now)
+            indexOwnedBlogs()
+            assignedBlogs = new Set((await characterBlogs()).results.map(blog => canonicalBlogIdentifier(blog.blogIdentifier)))
+          } catch (listError) {
+            if (listError instanceof TumblrRateLimitedError) throw listError
+            /* Keep the last known list; the blog's own refresh reports any lasting problem. */
+          }
+        }
       }
       // Every active starter's branches in ONE query, stalest branch first so
       // each run reaches different threads.
       const branches = await db.prepare(`SELECT b.id, b.starter_id AS starterId, b.latest_post_id AS latestPostId, b.status, b.status_manual_override_at AS statusManualOverrideAt,
           b.archived_at AS archivedAt,
           b.last_refresh_at AS lastRefreshAt,
-          p.blog_identifier AS partnerBlogIdentifier
+          p.blog_identifier AS partnerBlogIdentifier, p.id AS partnerId, p.blog_uuid AS partnerBlogUuid
         FROM reply_branches b LEFT JOIN partners p ON p.workspace_id=b.workspace_id AND p.id=b.partner_id
         JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id
         WHERE b.workspace_id=? AND s.source='tumblr'
         ORDER BY b.last_refresh_at IS NULL DESC, b.last_refresh_at ASC, b.id ASC`).bind(target.workspaceId).all<BranchRow>()
-      const starterRows = await db.prepare('SELECT id, root_post_id AS rootPostId, root_blog_id AS rootBlogId, archived, starter_author_status AS starterAuthorStatus, thread_root_resolved AS threadRootResolved FROM starters WHERE workspace_id=? AND character_id=?').bind(target.workspaceId, target.characterId).all<StarterRow>()
+      const includeUnassigned = !unassignedDone.has(target.workspaceId)
+      unassignedDone.add(target.workspaceId)
+      // The thread root, not the post the writer happened to paste: notes, turn
+      // rules and starter attribution all describe the original starter.
+      // Manual scenes have no Tumblr post to read.
+      const starterRows = await db.prepare(`SELECT s.id, s.character_id AS characterId, COALESCE(s.thread_root_id, s.root_post_id) AS rootPostId, COALESCE(s.thread_root_blog_id, s.root_blog_id) AS rootBlogId,
+          s.archived, s.starter_author_status AS starterAuthorStatus, s.thread_root_resolved AS threadRootResolved
+        FROM starters s WHERE s.workspace_id=? AND s.root_blog_id<>'manual' AND COALESCE(s.thread_root_blog_id, '')<>'manual'
+          AND (s.character_id=? OR (?=1 AND EXISTS (SELECT 1 FROM characters c WHERE c.workspace_id=s.workspace_id AND c.id=s.character_id AND c.state='active')
+            AND NOT EXISTS (SELECT 1 FROM character_blogs cb JOIN tumblr_connections tc ON tc.workspace_id=cb.workspace_id AND tc.id=cb.tumblr_connection_id
+              WHERE cb.workspace_id=s.workspace_id AND cb.character_id=s.character_id AND tc.status='active')))`)
+        .bind(target.workspaceId, target.characterId, includeUnassigned ? 1 : 0).all<StarterRow>()
       const branchesByStarter = new Map<string, BranchRow[]>()
       for (const branch of branches.results) {
         const list = branchesByStarter.get(branch.starterId) ?? []
@@ -222,8 +284,8 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
       // ponytail: signals only steer the blog whose feed was read in this target; sideblog signals
       // wait for the stalest-first sweep. Store signals per character if that delay ever matters.
       const signalled = (row: StarterRow & { branches: BranchRow[] }) => signals.has(row.rootPostId) || row.branches.some(branch => branch.latestPostId !== null && signals.has(branch.latestPostId)) ? 0 : 1
-      const starters = (target.leadsCharacter ? starterRows.results : [])
-        .filter(row => branchesByStarter.has(row.id))
+      const starters = starterRows.results
+        .filter(row => branchesByStarter.has(row.id) && (row.characterId !== target.characterId || target.leadsCharacter))
         .map(row => ({ ...row, branches: branchesByStarter.get(row.id)! }))
         .sort((a, b) => {
           const aStale = a.branches[0].lastRefreshAt ? Date.parse(a.branches[0].lastRefreshAt) : 0
@@ -238,6 +300,10 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
         if (budget.remaining() <= FINAL_WRITE_HEADROOM) { starterAborted = true; break }
         const root = canonicalBlogIdentifier(starter.rootBlogId)
         const ownedBlogs = ownedBlogsByWorkspace.get(target.workspaceId) ?? ownedTumblrBlogs([])
+        // Every blog on the writer's connected accounts is theirs, plus the character's own assignments.
+        // A reply from the primary blog or another sideblog still counts as the writer's reply.
+        const starterAssigned = starter.characterId === target.characterId ? assignedBlogs : new Set<string>()
+        const writerBlogs = [...new Set([...ownedBlogs.identifiers, ...starterAssigned])]
         const rootMatchesConnectedAccount = ownedBlogs.identifiers.has(root)
         let rootAuthorIsUser = starter.starterAuthorStatus === 'user' || Boolean(starter.threadRootResolved && rootMatchesConnectedAccount)
         if (starter.threadRootResolved && rootMatchesConnectedAccount && starter.starterAuthorStatus !== 'user') {
@@ -300,15 +366,16 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
         // activity only get a last_refresh_at stamp so the stalest-first
         // ordering reaches each thread across runs.
         const updatedBranchIds = new Set<string>()
+        followPartnerRenames(starter.branches, activities, writes, db, target.workspaceId)
         // An older own reply can surface in the notes even when the branch's
         // latest post is unchanged. Record it independently of turn updates.
         for (const branch of starter.branches) {
           if (!branch.partnerBlogIdentifier) continue
-          const replies = latestOwnReplies({ ownedBlogs: ownedBlogs.identifiers, assignedBlogs,
+          const replies = latestOwnReplies({ ownedBlogs: ownedBlogs.identifiers, assignedBlogs: starterAssigned,
             rootBlog: root, partnerBlog: branch.partnerBlogIdentifier, activities })
           if (replies.size) writes.push(prepareOwnReplyActivity(db, target.workspaceId, branch.id, replies))
         }
-        await refreshStarterBranches({ workspaceId: target.workspaceId, starterId: starter.id, rootBlogIdentifier: root, rootAuthorIsUser, ownBlogIdentifiers: ownBlogSet, branches: starter.branches, activities, now }, async (branch, activity, status) => {
+        await refreshStarterBranches({ workspaceId: target.workspaceId, starterId: starter.id, rootBlogIdentifier: root, rootAuthorIsUser, ownBlogIdentifiers: writerBlogs, branches: starter.branches, activities, now }, async (branch, activity, status) => {
           updatedBranchIds.add(branch.id)
           const starterArchived = starter.archived === 1
           const branchArchived = Boolean(branch.archivedAt) || branch.status === 'archived'
