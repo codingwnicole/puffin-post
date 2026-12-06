@@ -63,3 +63,15 @@ describe('apiUpload', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/characters/c1/moodboard', { method: 'POST', body: form })
   })
 })
+
+describe('401 messages', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+  const fail401 = (text: string) => vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}), text: async () => text }))
+
+  it('shows the server reason for a wrong password, and "signed out" only for an expired session', async () => {
+    vi.stubGlobal('fetch', fail401('Email or password is incorrect'))
+    await expect(staleGet('/auth/password-sign-in')).rejects.toThrow('Email or password is incorrect')
+    vi.stubGlobal('fetch', fail401('Sign in required'))
+    await expect(staleGet('/inbox')).rejects.toThrow("You've been signed out")
+  })
+})
