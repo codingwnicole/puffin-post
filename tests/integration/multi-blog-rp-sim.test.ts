@@ -168,15 +168,85 @@ it('a gif-only reply never shows your older reply text as the latest excerpt', a
   expect(row?.excerpt).not.toBe('Kit first words.')
 })
 
-it('a group thread chain (you → partner A → partner B → you) marks the partner you answered as their turn', async () => {
+it('a group thread chain (you → partner A → partner B → you) waits for the whole round before your turn', async () => {
   const root = sim.start('a-ava', 'Who: Ava, Kit, Mo\nGroup scene.')
   const kit = sim.reply('steph-kit', root, 'Kit.')
   const mo = sim.reply('p3', kit, 'Mo.')
   const starter = await add(root, 'ava', 'steph-kit')
   await add(root, 'ava', 'p3')
-  sim.reply('a-ava', mo, 'Ava answers the group.')
+  // Kit and Mo have both posted since Ava's starter: Ava is up, shown once, on the last poster.
+  expect(await turns(starter.id)).toEqual({ 'steph-kit': 'their_turn', p3: 'your_turn' })
+  // Adding Mo moved Kit's branch to the chain's latest post, so its excerpt is Mo's post, not Kit's older one.
+  const kitRow = await fixture.env.DB.prepare("SELECT b.latest_reply_excerpt AS excerpt FROM reply_branches b JOIN partners p ON p.id=b.partner_id WHERE b.starter_id=? AND p.blog_identifier='steph-kit.tumblr.com'").bind(starter.id).first<{ excerpt: string | null }>()
+  expect(kitRow?.excerpt).not.toBe('Kit.')
+  const ava = sim.reply('a-ava', mo, 'Ava answers the group.')
   await sync()
-  expect((await turns(starter.id)).p3).toBe('their_turn')
+  expect(await turns(starter.id)).toEqual({ 'steph-kit': 'their_turn', p3: 'their_turn' })
+  // Kit posts, but Mo has not yet: still not Ava's turn.
+  const kit2 = sim.reply('steph-kit', ava, 'Kit again.')
+  await sync()
+  expect(await turns(starter.id)).toEqual({ 'steph-kit': 'their_turn', p3: 'their_turn' })
+  sim.reply('p3', kit2, 'Mo again.')
+  await sync()
+  expect(await turns(starter.id)).toEqual({ 'steph-kit': 'their_turn', p3: 'your_turn' })
+})
+
+it('a group thread stops waiting on a partner whose branch you archived', async () => {
+  const root = sim.start('a-ava', 'Who: Ava, Kit, Mo\nGroup scene.')
+  const kit = sim.reply('steph-kit', root, 'Kit.')
+  const mo = sim.reply('p3', kit, 'Mo.')
+  const starter = await add(root, 'ava', 'steph-kit')
+  await add(root, 'ava', 'p3')
+  const ava = sim.reply('a-ava', mo, 'Ava answers the group.')
+  await sync()
+  sim.reply('steph-kit', ava, 'Kit again.')
+  await sync()
+  // The round waits on Mo; archiving Mo with no new post must still hand Ava the turn.
+  expect(await turns(starter.id)).toEqual({ 'steph-kit': 'their_turn', p3: 'their_turn' })
+  const moBranch = await fixture.env.DB.prepare("SELECT b.id FROM reply_branches b JOIN partners p ON p.id=b.partner_id WHERE b.starter_id=? AND p.blog_identifier='p3.tumblr.com'").bind(starter.id).first<{ id: string }>()
+  const archived = await fixture.request(`/api/branches/${moBranch!.id}/archive`, 'POST', {})
+  expect(archived.status).toBeLessThan(300)
+  await sync()
+  expect((await turns(starter.id))['steph-kit']).toBe('your_turn')
+})
+
+it('re-adding a partner whose branch you archived does not put them back in the group round', async () => {
+  const root = sim.start('a-ava', 'Who: Ava, Kit, Mo\nGroup scene.')
+  const kit = sim.reply('steph-kit', root, 'Kit.')
+  const mo = sim.reply('p3', kit, 'Mo.')
+  const starter = await add(root, 'ava', 'steph-kit')
+  await add(root, 'ava', 'p3')
+  const ava = sim.reply('a-ava', mo, 'Ava answers the group.')
+  await sync()
+  sim.reply('steph-kit', ava, 'Kit again.')
+  const moBranch = await fixture.env.DB.prepare("SELECT b.id FROM reply_branches b JOIN partners p ON p.id=b.partner_id WHERE b.starter_id=? AND p.blog_identifier='p3.tumblr.com'").bind(starter.id).first<{ id: string }>()
+  expect((await fixture.request(`/api/branches/${moBranch!.id}/archive`, 'POST', {})).status).toBeLessThan(300)
+  await sync()
+  expect((await turns(starter.id))['steph-kit']).toBe('your_turn')
+  await add(root, 'ava', 'p3')
+  expect(await turns(starter.id)).toEqual({ 'steph-kit': 'your_turn', p3: 'archived' })
+})
+
+it('adding a second partner to a group thread leaves a queued branch queued', async () => {
+  const root = sim.start('a-ava', 'Who: Ava, Kit, Mo\nGroup scene.')
+  const kit = sim.reply('steph-kit', root, 'Kit.')
+  sim.reply('p3', kit, 'Mo.')
+  const starter = await add(root, 'ava', 'steph-kit')
+  await fixture.env.DB.prepare("UPDATE reply_branches SET status='queued' WHERE starter_id=?").bind(starter.id).run()
+  await add(root, 'ava', 'p3')
+  expect((await turns(starter.id))['steph-kit']).toBe('queued')
+})
+
+it('two partners answering the same open starter separately keep one-to-one turns', async () => {
+  const root = sim.start('a-ava', 'Who: Ava\nOpen starter.')
+  const p2 = sim.reply('p2-muse', root, 'P2 arrives.')
+  const kit = sim.reply('steph-kit', root, 'Kit arrives.')
+  const starter = await add(root, 'ava', 'p2-muse')
+  await add(root, 'ava', 'steph-kit')
+  sim.reply('a-ava', p2, 'Ava answers P2.')
+  sim.reply('a-ava', kit, 'Ava answers Kit.')
+  await sync()
+  expect(await turns(starter.id)).toEqual({ 'p2-muse': 'their_turn', 'steph-kit': 'their_turn' })
 })
 
 it('a thread written on your primary blog, tracked for a muse whose blog is a sideblog, still syncs', async () => {
