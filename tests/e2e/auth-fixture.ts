@@ -29,8 +29,10 @@ export async function createSignedInUser(page: Page, options: { email?: string; 
     `INSERT INTO memberships (workspace_id,user_id,role) VALUES (${sqlString(workspaceId)},${sqlString(userId)},'owner')`,
     `INSERT INTO sessions (id_hash,user_id,workspace_id,expires_at) VALUES (${sqlString(tokenHash)},${sqlString(userId)},${sqlString(workspaceId)},${sqlString(expiresAt)})`,
   ].join(';')
-  const wrangler = resolve(process.cwd(), 'node_modules', '.bin', process.platform === 'win32' ? 'wrangler.cmd' : 'wrangler')
-  // SQL goes in a file: passing it inline through cmd.exe (needed for .cmd on Windows) mangled the quotes.
+  // Run wrangler's own script with this Node, never through a shell: cmd.exe split an unquoted
+  // wrangler.cmd path at the first space (a checkout under "D:\0. git projects\..." failed every seed).
+  const wrangler = resolve(process.cwd(), 'node_modules', 'wrangler', 'bin', 'wrangler.js')
+  // SQL goes in a file, so no quoting of it on any platform.
   // Parallel workers share one local SQLite file, so a locked database is retried.
   mkdirSync(resolve(process.cwd(), 'test-results'), { recursive: true })
   const sqlFile = `test-results/seed-${userId}.sql`
@@ -38,7 +40,7 @@ export async function createSignedInUser(page: Page, options: { email?: string; 
   try {
     for (let attempt = 1; ; attempt++) {
       try {
-        execFileSync(wrangler, ['d1', 'execute', 'threadums-local', '--local', '--yes', '--file', sqlFile], { cwd: process.cwd(), stdio: 'pipe', shell: process.platform === 'win32' })
+        execFileSync(process.execPath, [wrangler, 'd1', 'execute', 'threadums-local', '--local', '--yes', '--file', sqlFile], { cwd: process.cwd(), stdio: 'pipe' })
         break
       } catch (error) {
         if (attempt >= 4) throw new Error(`E2E user seed failed: ${String((error as { stderr?: Buffer }).stderr ?? error)}`)
