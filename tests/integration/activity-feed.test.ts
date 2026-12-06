@@ -145,7 +145,7 @@ it('caps Tumblr API fan-out for a workspace with many blogs and notifications', 
     if (path.includes('/posts?id=')) return new Response(JSON.stringify({ response: { posts: [{ blog_name: 'partner', id_string: '1' }] } }), { status: 200, headers: { 'content-type': 'application/json' } })
     return new Response(JSON.stringify({ response: { posts: [] } }), { status: 200, headers: { 'content-type': 'application/json' } })
   })
-  expect(calls).toBe(100)
+  expect(calls).toBe(30)
   expect(result.blogs).toHaveLength(6)
 })
 
@@ -156,9 +156,9 @@ it('rate limits repeated activity reloads for one workspace', async () => {
     : notificationsResponse('a.tumblr.com', [])) as typeof fetch
   try {
     const statuses: number[] = []
-    for (let index = 0; index < 21; index += 1) statuses.push((await fixture.request('/api/tumblr-activity')).status)
-    expect(statuses.slice(0, 20).every(status => status === 200)).toBe(true)
-    expect(statuses[20]).toBe(429)
+    for (let index = 0; index < 7; index += 1) statuses.push((await fixture.request('/api/tumblr-activity')).status)
+    expect(statuses.slice(0, 6).every(status => status === 200)).toBe(true)
+    expect(statuses[6]).toBe(429)
   } finally { globalThis.fetch = originalFetch }
 })
 

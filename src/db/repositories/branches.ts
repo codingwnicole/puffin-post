@@ -53,6 +53,7 @@ export interface CreateReplyBranchInput extends WorkspaceScope {
 export interface InboxQuery extends WorkspaceScope {
   status?: ReplyStatus
   starterId?: string
+  branchId?: string
   includeArchived?: boolean
   archivedOnly?: boolean
   characterId?: string
@@ -261,12 +262,13 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
     LEFT JOIN partners p ON p.workspace_id = b.workspace_id AND p.id = b.partner_id
     WHERE b.workspace_id = ? AND ${statusFilter}${hideArchived ? " AND c.state <> 'archived'" : ''}
       ${input.starterId ? 'AND b.starter_id = ?' : ''}
+      ${input.branchId ? 'AND b.id = ?' : ''}
       ${input.characterId ? 'AND s.character_id = ?' : ''}
       ${input.tagId ? 'AND EXISTS (SELECT 1 FROM starter_tags st WHERE st.workspace_id=b.workspace_id AND st.starter_id=b.starter_id AND st.tag_id=?)' : ''}
       ${input.q ? "AND (lower(s.title) LIKE ? OR lower(s.description) LIKE ? OR lower(c.name) LIKE ? OR lower(COALESCE(p.display_label,'')) LIKE ? OR lower(b.user_recap) LIKE ? OR lower(b.partner_muses_json) LIKE ?)" : ''}
     ORDER BY COALESCE(b.last_activity_at, b.created_at) ${input.oldestFirst ? 'ASC' : 'DESC'}, b.id
     LIMIT ${input.limit ?? 200} OFFSET ${input.offset ?? 0}
-   `).bind(...[workspaceId, ...(status !== undefined && status !== 'archived' && !input.archivedOnly ? [status] : []), ...(input.starterId ? [input.starterId] : []), ...(input.characterId ? [input.characterId] : []), ...(input.tagId ? [input.tagId] : []), ...(input.q ? Array(6).fill(`%${input.q.toLocaleLowerCase()}%`) : [])]).all<InboxBranch & { partnerMusesJson?: string | null }>()
+   `).bind(...[workspaceId, ...(status !== undefined && status !== 'archived' && !input.archivedOnly ? [status] : []), ...(input.starterId ? [input.starterId] : []), ...(input.branchId ? [input.branchId] : []), ...(input.characterId ? [input.characterId] : []), ...(input.tagId ? [input.tagId] : []), ...(input.q ? Array(6).fill(`%${input.q.toLocaleLowerCase()}%`) : [])]).all<InboxBranch & { partnerMusesJson?: string | null }>()
   return result.results.map(row => parseBranch(row) as InboxBranch)
 }
 
@@ -301,7 +303,7 @@ export async function updateReplyBranch(scope: WorkspaceScope, id: string,
       patch.partnerMuses !== undefined,new Date().toISOString(),patch.userRecap !== undefined,patch.userRecap ?? null,
       scope.workspaceId,id).first()
   if (!result) throw new Error('Branch not found')
-  return (await listInboxBranches({ ...scope, includeArchived: true })).find(b => b.id === id)!
+  return (await listInboxBranches({ ...scope, branchId: id, includeArchived: true }))[0]
 }
 
 /** Restore only an archived reply branch, retaining its turn state from before archiving. */
@@ -316,8 +318,7 @@ export async function restoreReplyBranch(scope: WorkspaceScope, id: string): Pro
     status_manual_override_at=?
     WHERE workspace_id=? AND id=? AND (status='archived' OR archived_at IS NOT NULL) RETURNING id`)
     .bind(new Date().toISOString(),scope.workspaceId,id).first()
-  const branches = await listInboxBranches({ ...scope, includeArchived: true })
-  const branch = branches.find(candidate => candidate.id === id)
+  const [branch] = await listInboxBranches({ ...scope, branchId: id, includeArchived: true })
   if (!branch) throw new Error('Branch not found')
   // A second tab may submit the same restore after the first already won. Treat
   // that replay as success so the action remains safe across devices.

@@ -46,10 +46,11 @@ export function branchRoutes() {
     const oldestFirst=doNext||z.enum(['true','false']).optional().parse(c.req.query('oldestFirst')) === 'true'
     const limit=Math.min(200,Math.max(1,Number(c.req.query('limit'))||200))
     const offset=Math.max(0,Number(c.req.query('offset'))||0)
-    const [branches,owed] = await Promise.all([listInboxBranches({ ...scope,status:doNext?'your_turn':status,characterId,tagId,q,oldestFirst,includeArchived,archivedOnly,limit,offset }),listInboxBranches({ ...scope,status:'your_turn' })])
+    const branches = await listInboxBranches({ ...scope,status:doNext?'your_turn':status,characterId,tagId,q,oldestFirst,includeArchived,archivedOnly,limit,offset })
+    const owed=await scope.db.prepare("SELECT count(*) AS count FROM reply_branches b JOIN starters s ON s.id=b.starter_id AND s.workspace_id=b.workspace_id JOIN characters c ON c.id=s.character_id AND c.workspace_id=s.workspace_id WHERE b.workspace_id=? AND b.status='your_turn' AND b.archived_at IS NULL AND s.archived=0 AND c.state<>'archived'").bind(scope.workspaceId).first<{count:number}>()
     const overdueDrafts=await scope.db.prepare("SELECT count(*) AS count FROM reply_drafts WHERE workspace_id=? AND state='open' AND reminder_at IS NOT NULL AND reminder_at<=?").bind(scope.workspaceId,new Date().toISOString()).first<{count:number}>()
     const dueSoon=await scope.db.prepare("SELECT count(*) AS count FROM reply_branches b JOIN starters s ON s.id=b.starter_id AND s.workspace_id=b.workspace_id WHERE b.workspace_id=? AND s.archived=0 AND b.status<>'archived' AND b.archived_at IS NULL AND b.next_check_at IS NOT NULL AND b.next_check_at<=?").bind(scope.workspaceId,new Date(Date.now()+7*86400000).toISOString()).first<{count:number}>()
-    return c.json({ branches,yourTurnCount:owed.length,overdueDraftCount:overdueDrafts?.count ?? 0,dueSoonCount:dueSoon?.count ?? 0,hasMore:branches.length===limit })
+    return c.json({ branches,yourTurnCount:owed?.count ?? 0,overdueDraftCount:overdueDrafts?.count ?? 0,dueSoonCount:dueSoon?.count ?? 0,hasMore:branches.length===limit })
   })
   return app
 }

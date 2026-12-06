@@ -2,7 +2,7 @@ import { Context, Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import type { Env } from '../worker'
 import { requireWorkspace } from '../auth/sessions'
-import { MAX_ICON_BYTES, iconContentTypeAllowed, validatedRasterType } from '../storage/icons'
+import { MAX_ICON_BYTES, deleteIconIfUnused, iconContentTypeAllowed, validatedRasterType } from '../storage/icons'
 
 type PlanInput = { name?: string; faceclaim?: string | null; notes?: string | null; state?: 'idea' | 'developing' | 'ready' }
 
@@ -104,7 +104,7 @@ export function characterPlannerRoutes() {
       ...(plan?.sourceCharacterId ? [s.db.prepare("UPDATE characters SET state='archived' WHERE workspace_id=? AND id=? AND state='hiatus'").bind(s.workspaceId,plan.sourceCharacterId)] : []),
       s.db.prepare('DELETE FROM character_plans WHERE workspace_id=? AND id=?').bind(s.workspaceId, c.req.param('id')),
     ])
-    if(plan?.iconObjectKey)c.executionCtx.waitUntil(c.env.ICONS.delete(plan.iconObjectKey))
+    if(plan?.iconObjectKey)c.executionCtx.waitUntil(deleteIconIfUnused(s.db,c.env.ICONS,s.workspaceId,plan.iconObjectKey))
     return c.body(null, 204)
   })
 
@@ -114,7 +114,7 @@ export function characterPlannerRoutes() {
     const contentType=await validatedRasterType(file),previous=await s.db.prepare('SELECT icon_object_key AS iconObjectKey FROM character_plans WHERE workspace_id=? AND id=?').bind(s.workspaceId,c.req.param('id')).first<{iconObjectKey:string|null}>(),key=`character-plans/${s.workspaceId}/${c.req.param('id')}/${crypto.randomUUID()}`
     await c.env.ICONS.put(key,file.stream(),{httpMetadata:{contentType}})
     try{await s.db.prepare('UPDATE character_plans SET icon_object_key=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND id=?').bind(key,s.workspaceId,c.req.param('id')).run()}catch(error){await c.env.ICONS.delete(key);throw error}
-    if(previous?.iconObjectKey)c.executionCtx.waitUntil(c.env.ICONS.delete(previous.iconObjectKey))
+    if(previous?.iconObjectKey)c.executionCtx.waitUntil(deleteIconIfUnused(s.db,c.env.ICONS,s.workspaceId,previous.iconObjectKey))
     return c.json({url:'/api/character-planner/'+c.req.param('id')+'/icon'},201)
   })
 

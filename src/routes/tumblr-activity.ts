@@ -18,10 +18,12 @@ export function tumblrActivityRoutes() {
 
   app.get('/', async c => {
     const scope = await requireWorkspace(c)
-    const requestLimit = await checkRateLimit(scope.db, `tumblr_activity:${scope.workspaceId}`, 20, 60_000)
+    // ponytail: every load can spend up to 30 of the app-wide 1,000 Tumblr calls/hour that the sync shares; cache
+    // responses per workspace if writers need fresher activity than 6 loads per 10 minutes.
+    const requestLimit = await checkRateLimit(scope.db, `tumblr_activity:${scope.workspaceId}`, 6, 10 * 60_000)
     if (!requestLimit.allowed) {
       c.header('Retry-After', String(requestLimit.retryAfterSeconds))
-      return c.json({ error: 'Too many activity refreshes. Wait a minute and try again.' }, 429)
+      return c.json({ error: 'Activity was just checked. Try again in a few minutes.' }, 429)
     }
     // ?blog= filters to one canonical blog; ?before=<unix seconds> pages to older items.
     const blogFilter = c.req.query('blog') ? canonicalBlogIdentifier(c.req.query('blog')!) : null
@@ -84,7 +86,7 @@ export function tumblrActivityRoutes() {
     const threadKey = (blogIdentifier: string, postId: string) => `${blogIdentifier.toLowerCase()}:${postId}`
     // Activity loads can fan out into one post lookup per notification. Bound
     // Tumblr calls per request so a large workspace cannot consume unbounded API quota.
-    let remainingFetches = 100
+    let remainingFetches = 30
     const budget = { remaining: () => remainingFetches, consume: () => { remainingFetches -= 1 } }
     const responses = await Promise.all(rows.map(async row => {
       const client = createTumblrClient({ consumerKey: c.env.TUMBLR_CONSUMER_KEY, consumerSecret: c.env.TUMBLR_CONSUMER_SECRET, token: await decryptToken(row.tokenEncrypted, c.env.TOKEN_ENCRYPTION_KEY), tokenSecret: await decryptToken(row.tokenSecretEncrypted, c.env.TOKEN_ENCRYPTION_KEY), budget })

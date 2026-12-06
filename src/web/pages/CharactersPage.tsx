@@ -3,10 +3,10 @@ import { api, apiUpload, peekCache, staleGet } from '../lib/api'
 import { useNativeDialog } from '../lib/dialog'
 import { useEntered } from '../lib/motion'
 import { downloadBlob, fileSlug, statsCardBlob, type Counts } from '../lib/stats-card'
-import { IMAGE_ACCEPT, IMAGE_HINT, PORTRAIT_HINT, squareIcon } from '../lib/uploads'
+import { IMAGE_ACCEPT, IMAGE_HINT, squareIcon } from '../lib/uploads'
 import { toast, undoCharacterArchive, undoReturnToPlanner } from '../lib/toast'
 import { initialsFor } from '../components/InitialsAvatar'
-import TradingCard, { THEMES, downloadCard, normalizeCard, type CardProfile, type CardStats, type ThemeId } from '../components/TradingCard'
+import TradingCard, { downloadCard, normalizeCard, type CardProfile, type CardStats } from '../components/TradingCard'
 import CardEditor from '../components/CardEditor'
 import SharePanel from '../components/SharePanel'
 
@@ -14,7 +14,6 @@ import SharePanel from '../components/SharePanel'
 type MoodboardItem = { id: string; kind: 'image' | 'pin' }
 
 type Character = { id: string; name: string; color: string | null; state: string; notes: string | null; iconObjectKey: string | null; portraitObjectKey: string | null; card?: CardProfile | null; threadCounts?: Counts }
-type ArchivedCharacter = { id: string; name: string; color: string | null; notes: string | null; iconObjectKey: string | null; createdAt: string; rpGroupNames: string[]; threadCount: number }
 type Connection = { assignments: { characterId: string; blogIdentifier: string; characterTag: string | null }[] }
 type Group = { id: string; name: string; characterIds: string[] }
 const blogLabel = (value: string) => value.replace(/\.tumblr\.com$/i, '')

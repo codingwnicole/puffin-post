@@ -1,4 +1,3 @@
-export const SPRINT_PRESETS = [5, 10, 15, 25, 45, 60] as const
 
 export type SprintKind = 'solo' | 'room'
 export type SprintPhase = 'ready' | 'running' | 'paused' | 'finished'
