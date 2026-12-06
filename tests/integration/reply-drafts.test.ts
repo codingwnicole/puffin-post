@@ -120,17 +120,18 @@ it('a request racing a successful conversion returns the saved result even if it
     const draft = await (await fixture.request('/api/reply-drafts','POST',{ ...draftInput, characterId: 'character-a' })).json() as any
     const starter = { ...starterInput, postUrl: 'https://my-rp.example/post/778' }
     let calls = 0
-    let first!: Promise<Response>
     globalThis.fetch = (async () => {
       calls += 1
       if (calls === 1) return Response.json({ response: { blog: { name: 'my-rp' } } })
-      // The second lookup fails only after the first request has saved the conversion.
-      await first
+      // Whichever lookup comes second fails, but only after the other request has saved the conversion.
+      for (let tries = 0; tries < 200; tries++) {
+        const row = await fixture.env.DB.prepare('SELECT state FROM reply_drafts WHERE id=?').bind(draft.id).first<{ state: string }>()
+        if (row?.state === 'converted') break
+        await new Promise(resolve => setTimeout(resolve, 10))
+      }
       throw new Error('network down')
     }) as typeof fetch
-    first = fixture.request(`/api/reply-drafts/${draft.id}/convert`,'POST',{ starter })
-    const second = fixture.request(`/api/reply-drafts/${draft.id}/convert`,'POST',{ starter })
-    const [a, b] = await Promise.all([first, second])
+    const [a, b] = await Promise.all([1, 2].map(() => fixture.request(`/api/reply-drafts/${draft.id}/convert`,'POST',{ starter })))
     expect(calls).toBe(2)
     expect([a.status, b.status]).toEqual([200, 200])
     expect(await b.json()).toEqual(await a.json())
