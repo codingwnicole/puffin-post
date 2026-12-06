@@ -11,6 +11,7 @@ import { replyDraftRoutes } from './routes/reply-drafts'
 import { tumblrRoutes } from './routes/tumblr'
 import { connectionRoutes } from './routes/connections'
 import { runRefreshBatch } from './refresh/runner'
+import { TumblrRateLimitedError } from './tumblr/client'
 import { characterRoutes } from './routes/characters'
 import { partnerRoutes } from './routes/partners'
 import { tagRoutes } from './routes/tags'
@@ -112,11 +113,19 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
     }
     if (error instanceof SyntaxError) { const response = c.json({ error: 'Invalid request body' }, 400); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
     if (error instanceof ZodError) { const response = c.json({ error: 'Invalid request body or query' },400); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
-    if (['Starter not found','Branch not found','Draft not found','Character not found','Partner not found'].includes(error.message)) { const response = c.json({ error: error.message },404); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
+    if (['Starter not found','Branch not found','Draft not found','Character not found','Partner not found','Archived reply not found'].includes(error.message)) { const response = c.json({ error: error.message },404); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
     if (error.message === 'Invalid Tumblr post URL') { const response = c.json({ error: "That isn't a Tumblr post link. Paste a Tumblr post link, or leave the field empty." },400); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
     if (['Draft is archived','Draft is already converted','Restore the archived thread before restoring this reply'].includes(error.message)) { const response = c.json({ error: error.message },409); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
+    // Tumblr refused the post (deleted, private, wrong link, or the connection lost access): say so instead of a bare 500.
+    if (error.message === 'Tumblr post not found') { const response = c.json({ error: "Tumblr couldn't open that post. Check the link, and that the post isn't private or deleted. If it is, reconnect Tumblr in Settings." },404); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
+    if (error.message === 'Tumblr account unavailable') { const response = c.json({ error: "Tumblr didn't share your blog list. Try connecting Tumblr again in a minute." },502); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
+    // A saved Tumblr token that no longer decrypts (key rotated or row damaged): only reconnecting fixes it.
+    if (error.message === 'Invalid encrypted token' || error.name === 'OperationError') { const response = c.json({ error: 'Your Tumblr connection needs to be renewed. Reconnect Tumblr in Settings, then try again.' },409); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
+    if (error instanceof TumblrRateLimitedError) { const response = c.json({ error: 'Tumblr is asking us to slow down. Try again in a few minutes.' },503); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
     // Never expose or log the raw error message: a DB/OAuth error could carry a token or email.
-    console.error('Unhandled request error', { path:c.req.path, method:c.req.method, name:error instanceof Error ? error.name : 'unknown' })
+    // ponytail: D1's own messages name the failed table/column/constraint, never bound values, so log those for diagnosis.
+    const d1 = error.message.startsWith('D1_') ? error.message.slice(0, 300) : undefined
+    console.error('Unhandled request error', { path:c.req.path, method:c.req.method, name:error instanceof Error ? error.name : 'unknown', d1 })
     const response = c.json({ error: 'Request failed' }, 500); response.headers.set('X-Build-Revision', BUILD_REVISION); return response
   })
   const sender = options.mailSender ?? resendMailSender(env)
