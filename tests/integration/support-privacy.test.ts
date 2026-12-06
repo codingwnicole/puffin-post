@@ -45,3 +45,20 @@ it('sends support reports and feature suggestions to the support inbox, not the 
   // Replying to a report answers the person who sent it.
   expect(sent.every(mail => mail.reply_to.length === 1 && mail.reply_to[0].includes('@') && mail.reply_to[0] !== 'support@rpthreadbuddy.app')).toBe(true)
 })
+
+it('a support report that saved is not reported as failed when the team email fails', async () => {
+  const fixtureFetch = globalThis.fetch
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).includes('api.resend.com')) return new Response('{"message":"down"}', { status: 503 })
+    return fixtureFetch(input, init)
+  }
+  let response: Response
+  try {
+    response = await fixture.request('/api/support', 'POST', { kind: 'bug', title: 'Email outage', description: 'Saved even though mail is down.' }, 'a')
+  } finally { globalThis.fetch = fixtureFetch }
+  expect(response.status).toBe(201)
+  const { id } = await response.json() as { id: string }
+  // Saved exactly once, so a retry is never needed.
+  const rows = await fixture.env.DB.prepare("SELECT id FROM support_items WHERE title='Email outage'").all<{ id: string }>()
+  expect(rows.results.map(row => row.id)).toEqual([id])
+})
