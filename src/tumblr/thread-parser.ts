@@ -134,7 +134,3 @@ export function extractDirectReplyText(voices: Array<{ blogIdentifier: string; t
   const cleaned = direct ? plain(direct).replace(/[\t ]+/gu, ' ').replace(/\n\s*/gu, '\n').trim() : ''
   return cleaned || null
 }
-
-export function fieldValue<T>(value: T | null, source: FieldSource, confidence: ParseConfidence, evidence: string | null = null): ParsedField<T> {
-  return { value, source, confidence, evidence }
-}

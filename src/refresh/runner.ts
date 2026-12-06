@@ -1,5 +1,5 @@
 import type { Env } from '../worker'
-import { createTumblrClient, TumblrRateLimitedError, type FetchBudget, type TumblrActivity } from '../tumblr/client'
+import { createTumblrClient, TumblrRateLimitedError, type TumblrActivity } from '../tumblr/client'
 import { decryptToken } from '../tumblr/oauth'
 import { refreshBlogList } from '../tumblr/blog-list'
 import { canonicalBlogIdentifier } from '../tumblr/normalize'
@@ -461,16 +461,13 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
   for (const [workspaceId, counts] of summary) {
     if (rateLimited) break
     if (budget.remaining() <= FINAL_WRITE_HEADROOM) break
-    const categories: Array<{count:number;category:'replies'|'activity';body:string}> = [
-      { count: counts.replyCount, category: 'replies' as const, body: `${counts.replyCount} replies are waiting in your tracker.` },
-      { count: counts.tagCount, category: 'activity' as const, body: `${counts.tagCount} new Tumblr activity item${counts.tagCount === 1 ? '' : 's'} to review.` },
-    ].filter(item => item.count > 0)
-    for (const notification of categories) {
+    const categories = ([['replies', counts.replyCount], ['activity', counts.tagCount]] as const).filter(([, count]) => count > 0).map(([category]) => category)
+    for (const category of categories) {
       const subCount = (await env.DB.prepare('SELECT COUNT(*) AS n FROM push_subscriptions WHERE workspace_id=?').bind(workspaceId).first<{ n: number }>())?.n ?? 0
       budget.consumeD1()
       if (budget.remaining() - 1 < subCount) break
       for (let i = 0; i < subCount; i++) budget.consume()
-      await sendWorkspacePush(env, workspaceId, { title: 'RP Thread Buddy', body: notification.body, url: notification.category === 'activity' ? '/#activity' : '/#dashboard' }, notification.category)
+      await sendWorkspacePush(env, workspaceId, category)
     }
   }
   const used = budget.used()

@@ -8,7 +8,7 @@ export function exportRoutes() {
   const app = new Hono<{ Bindings: Env }>()
   app.get('/export.csv', async c => {
     const scope = await requireWorkspace(c)
-    const branches = await listInboxBranches({ ...scope, includeArchived: true })
+    const branches = await listInboxBranches({ ...scope, includeArchived: true, limit: -1 })
     const csv = serializeWorkspaceCsv(branches.map(branch => ({
       starterTitle: branch.title, character: branch.characterName, rootBlog: branch.rootBlogId,
       rootPostId: branch.rootPostId, partner: branch.partnerLabel ?? '', status: branch.status,

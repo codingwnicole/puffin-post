@@ -118,7 +118,6 @@ export default function WritingSprintsPage({ roomId = '', inviteToken = '' }: { 
   const reconnectEnabled = useRef(false)
   const fallbackToken = useRef<{ roomId: string; token: string } | null>(null)
   const autoJoinRoom = useRef('')
-  const syncingRoom = useRef(false)
 
   useEffect(() => { draftRef.current = draft }, [draft])
   useEffect(() => {

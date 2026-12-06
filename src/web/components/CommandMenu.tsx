@@ -3,9 +3,6 @@ import { useNativeDialog } from '../lib/dialog'
 
 // Command menu (Ctrl/⌘K). A filter box plus a list of destinations/actions.
 // Navigates via hash routes so the existing router picks them up.
-const isMac = typeof navigator !== 'undefined' &&
-  (/Mac/i.test(navigator.platform) || /iPhone|iPad/i.test(navigator.userAgent))
-
 type Command = { id: string; label: string; route: string }
 
 export default function CommandMenu({ open, onClose }:{ open: boolean; onClose: () => void }) {

@@ -99,3 +99,17 @@ it('character thread counts cover every active thread, not just the first inbox 
   expect(counts.mine).toBeGreaterThanOrEqual(110)
   expect(counts.theirs).toBeGreaterThanOrEqual(110)
 }, 60_000)
+
+it('export, counts, and single-thread actions are not capped at one inbox page', async () => {
+  await seedLargeAccount()
+  await fixture.env.DB.prepare("UPDATE reply_branches SET last_activity_at='2020-01-01T00:00:00.000Z' WHERE id='branch-big-0'").run()
+  const csv = await (await fixture.request('/api/export.csv')).text()
+  expect(csv.trim().split('\r\n').length - 1).toBeGreaterThanOrEqual(2000)
+  expect(((await (await fixture.request('/api/inbox?limit=10')).json()) as any).yourTurnCount).toBeGreaterThanOrEqual(2000)
+  const patched = await fixture.request('/api/branches/branch-big-0', 'PATCH', { notes: 'kept' })
+  expect(((await patched.json()) as any).notes).toBe('kept')
+  await fixture.request('/api/branches/branch-big-0/archive', 'POST')
+  const restored = await fixture.request('/api/branches/branch-big-0/restore', 'POST')
+  expect(restored.status).toBe(200)
+  expect(((await restored.json()) as any).status).toBe('your_turn')
+}, 60_000)

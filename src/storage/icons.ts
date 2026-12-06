@@ -26,6 +26,13 @@ export async function getAuthorizedCharacterIcon(input: IconReadInput) {
   return character.iconObjectKey
 }
 
+/** Characters and planner ideas can share one icon object ("return to planner" copies the key), so delete
+ * it only after the last row that points at it is gone. Call after the row update/delete. */
+export async function deleteIconIfUnused(db: D1Database, bucket: R2Bucket, workspaceId: string, key: string) {
+  const used = await db.prepare('SELECT 1 FROM characters WHERE workspace_id=? AND icon_object_key=? UNION ALL SELECT 1 FROM character_plans WHERE workspace_id=? AND icon_object_key=? LIMIT 1').bind(workspaceId, key, workspaceId, key).first()
+  if (!used) await bucket.delete(key)
+}
+
 export const iconContentTypeAllowed = (type:string) => ALLOWED.has(type)
 
 export async function validatedRasterType(file: File): Promise<string> {
