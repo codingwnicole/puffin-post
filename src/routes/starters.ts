@@ -11,7 +11,7 @@ import { branchSchema, starterSchema } from './tracking-validation'
 import { canonicalBlogIdentifier, normalizeTumblrTag, parseTumblrPostReference } from '../tumblr/normalize'
 import { createTumblrClient } from '../tumblr/client'
 import { decryptToken } from '../tumblr/oauth'
-import { latestDirectExchange, latestOwnReplies } from '../tumblr/refresh'
+import { groupChainTurns, latestDirectExchange, latestOwnReplies } from '../tumblr/refresh'
 import { attributeStarterAuthor, ownedTumblrBlogs } from '../tumblr/blog-identities'
 import { extractDirectReplyText, extractStablePremise, extractWhere, parsePartnerMuses } from '../tumblr/thread-parser'
 
@@ -239,7 +239,13 @@ export function starterRoutes() {
     const partnerBlog = found && (input.partnerBlogIdentifier ? canonicalBlogIdentifier(input.partnerBlogIdentifier) : found.suggestedPartner)
     if (found && found.participants.length > 0 && !partnerBlog) throw new HTTPException(400, { message:'Choose the writing partner for this thread' })
     if (found && partnerBlog && !found.participants.includes(partnerBlog)) throw new HTTPException(400, { message:'Choose a writing partner detected on this thread' })
-    const latest = found && partnerBlog ? latestDirectExchange(found.ownBlogIdentifiers,found.threadRootBlogId,partnerBlog,found.activities,found.starterAuthor.status==='user') : undefined
+    // A group thread already tracked with other partners: the turn depends on the whole round.
+    const otherBranches = found?.existingStarterId && partnerBlog ? (await scope.db.prepare(`SELECT b.id, p.blog_identifier AS partnerBlog, b.status_manual_override_at AS overrideAt
+      FROM reply_branches b JOIN partners p ON p.id=b.partner_id AND p.workspace_id=b.workspace_id
+      WHERE b.workspace_id=? AND b.starter_id=? AND b.archived_at IS NULL AND b.status != 'archived' AND p.blog_identifier != ?`)
+      .bind(scope.workspaceId, found.existingStarterId, partnerBlog).all<{ id:string; partnerBlog:string; overrideAt:string|null }>()).results : []
+    const group = found && partnerBlog ? groupChainTurns(found.ownBlogIdentifiers, [partnerBlog, ...otherBranches.map(branch => branch.partnerBlog)], found.activities, found.starterAuthor.status==='user') : undefined
+    const latest = found && partnerBlog ? group?.get(partnerBlog) ?? latestDirectExchange(found.ownBlogIdentifiers,found.threadRootBlogId,partnerBlog,found.activities,found.starterAuthor.status==='user') : undefined
     const latestPost = latest && found ? await found.client.getPost(latest.activity.blogIdentifier, latest.activity.postId).catch(() => null) : null
     if (found && (partnerBlog || input.partnerName?.trim()) && !latest && found.starterAuthor.status === 'unresolved' && !input.initialTurn) {
       throw new HTTPException(400, { message:'Tumblr could not verify who wrote the original starter. Choose whose turn it is before adding this thread.' })
@@ -302,6 +308,14 @@ export function starterRoutes() {
           latestReplyEvidence: latest?.activity ? `Post ${latest.activity.postId} by ${latest.activity.blogIdentifier}` : '',
           partnerMuses: found?.partnerMuses.value ?? [], partnerMusesSource: found?.partnerMuses.source ?? 'unresolved', partnerMusesConfidence: found?.partnerMuses.confidence ?? 'none', partnerMusesEvidence: found?.partnerMuses.evidence })
       : null
+    // Adding a partner can turn a thread into a group, which changes the other partners' turns too.
+    // A manual turn choice is left alone, as sync does until newer Tumblr activity arrives.
+    if (group) for (const other of otherBranches) {
+      const turn = group.get(other.partnerBlog)
+      if (!turn || other.overrideAt !== null && !(turn.activity.timestamp > other.overrideAt)) continue
+      await scope.db.prepare('UPDATE reply_branches SET status=?, latest_post_id=?, last_poster=?, last_activity_at=?, status_manual_override_at=NULL WHERE workspace_id=? AND id=?')
+        .bind(turn.status, turn.activity.postId, turn.activity.blogIdentifier, turn.activity.timestamp, scope.workspaceId, other.id).run()
+    }
     return c.json({ ...persistedStarter, branch }, 201)
   })
 

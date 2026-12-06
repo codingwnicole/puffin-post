@@ -68,12 +68,53 @@ export function latestDirectExchange(ownBlogIdentifiers:string[], rootBlogIdenti
   return latest
 }
 
-/** Finds the latest direct exchange between a tracked partner and one of the character's blogs. */
+export type TurnStatus = 'your_turn' | 'their_turn'
+
+/**
+ * Group threads: two or more tracked partners in one reblog chain, where at least one partner
+ * answered another partner (you → Kit → Mo → you). The one-to-one rule above gets these wrong,
+ * because Mo answering Kit is never "a reply to you". Here a round has to finish before you owe
+ * the next post: it is your turn once every tracked partner has posted since your latest post.
+ * Only the partner who posted last shows "your turn", so the thread appears once on the
+ * dashboard; the other branches show "their turn". Every branch records the chain's latest post.
+ * Returns undefined when the thread is not a group chain, so callers keep the one-to-one rule.
+ */
+export function groupChainTurns(ownBlogIdentifiers: string[], partnerBlogIdentifiers: string[], activities: TumblrActivity[], rootAuthorIsUser: boolean) {
+  const partners = new Set(partnerBlogIdentifiers)
+  if (partners.size < 2) return undefined
+  // Your own sideblog tracked as a partner (two of your muses together) stays a partner here too.
+  const own = new Set(ownBlogIdentifiers)
+  for (const partner of partners) own.delete(partner)
+  const posts = activities
+    .filter(activity => own.has(activity.blogIdentifier) || partners.has(activity.blogIdentifier))
+    .sort((left, right) => left.timestamp.localeCompare(right.timestamp))
+  const chained = posts.some(activity => partners.has(activity.blogIdentifier)
+    && activity.parentBlogIdentifier !== null && activity.parentBlogIdentifier !== activity.blogIdentifier
+    && partners.has(activity.parentBlogIdentifier))
+  const latest = posts.at(-1)
+  if (!chained || !latest) return undefined
+  let lastOwn = -1
+  posts.forEach((activity, index) => { if (own.has(activity.blogIdentifier)) lastOwn = index })
+  const since = posts.slice(lastOwn + 1).filter(activity => partners.has(activity.blogIdentifier))
+  // A group you joined (or started) waits for the whole round; one you have not answered yet
+  // is yours as soon as anyone in it has posted.
+  const youAreIn = lastOwn >= 0 || rootAuthorIsUser
+  const roundDone = youAreIn ? [...partners].every(partner => since.some(activity => activity.blogIdentifier === partner)) : since.length > 0
+  const nextUp = roundDone ? since.at(-1)?.blogIdentifier : undefined
+  return new Map([...partners].map(partner => [partner, { activity: latest, status: (partner === nextUp ? 'your_turn' : 'their_turn') as TurnStatus }]))
+}
+
+/** Finds the latest direct exchange between a tracked partner and one of the character's blogs,
+ * or the group turn when the tracked partners share one chain (see groupChainTurns). */
 export async function refreshStarterBranches(input:RefreshInput, apply:(branch:RefreshBranch, activity:TumblrActivity, status:'your_turn'|'their_turn') => Promise<void>):Promise<RefreshResult> {
   const updatedBranchIds:string[] = []
+  const rootAuthorIsUser = input.rootAuthorIsUser ?? input.ownBlogIdentifiers.includes(input.rootBlogIdentifier)
+  // Archived branches are out of the round: archiving a partner who left stops the group waiting on them.
+  const activePartners = input.branches.filter(branch => branch.partnerBlogIdentifier && !branch.archivedAt && branch.status !== 'archived').map(branch => branch.partnerBlogIdentifier as string)
+  const group = groupChainTurns(input.ownBlogIdentifiers, activePartners, input.activities, rootAuthorIsUser)
   for (const branch of input.branches) {
     if (!branch.partnerBlogIdentifier) continue
-    const latest = latestDirectExchange(input.ownBlogIdentifiers,input.rootBlogIdentifier,branch.partnerBlogIdentifier,input.activities,input.rootAuthorIsUser)
+    const latest = group?.get(branch.partnerBlogIdentifier) ?? latestDirectExchange(input.ownBlogIdentifiers,input.rootBlogIdentifier,branch.partnerBlogIdentifier,input.activities,input.rootAuthorIsUser)
     if (!latest || latest.activity.postId === branch.latestPostId) continue
     await apply(branch, latest.activity, latest.status)
     updatedBranchIds.push(branch.id)
