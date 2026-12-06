@@ -8,9 +8,9 @@ it('backs off failed devices so the next batch reaches other writers, then retri
   const key = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
   const rows = Array.from({ length: 10 }, (_, i) => ({ id: String(i), workspaceId: 'ws', endpoint: `https://fcm.googleapis.com/device/${i}`, last: null as string | null }))
   const db = { prepare(sql: string) { return { bind(...args: string[]) { return {
-    // The query binds now, now, cutoff, now, now; failed devices are deferred
+    // The query binds cutoff, now, now; failed devices are deferred
     // to one hour before the 12-hour cutoff and must not be retried yet.
-    async all() { return { results: rows.filter(row => !row.last || row.last < args[2]).slice(0, 9) } },
+    async all() { return { results: rows.filter(row => !row.last || row.last < args[0]).slice(0, 9) } },
     async run() { const row = rows.find(row => row.id === args[1]); if (sql.startsWith('UPDATE') && row) row.last = args[0]; return {} },
   } } } } }
   const env = { DB: db, PUSH_VAPID_PRIVATE_KEY: JSON.stringify(await crypto.subtle.exportKey('jwk', key.privateKey)) } as unknown as Env
@@ -37,6 +37,8 @@ it('continues immediate notifications after one device throws', async () => {
   const env = { DB: { prepare: () => ({bind: () => ({all: async () => ({results:rows})})}) }, PUSH_VAPID_PRIVATE_KEY: JSON.stringify(await crypto.subtle.exportKey('jwk', key.privateKey)) } as unknown as Env
   const fetcher = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(new Response('', {status:201}))
   vi.stubGlobal('fetch', fetcher)
-  await sendWorkspacePush(env, 'ws', {title:'Reply',body:'Your turn',url:'/'})
+  await sendWorkspacePush(env, 'ws')
   expect(fetcher).toHaveBeenCalledTimes(2)
+  // Push services reject unencrypted bodies; we send none.
+  expect(fetcher.mock.calls[1][1].body).toBeUndefined()
 })

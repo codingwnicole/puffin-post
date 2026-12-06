@@ -112,5 +112,5 @@ export async function convertReplyDraft(scope: WorkspaceScope, id: string, input
   }
   if (draft.state !== 'converted') throw new Error('Draft is archived')
   return { draft, starter: await getStarter(scope,draft.convertedStarterId!),
-    branch: (await listInboxBranches({ ...scope, starterId: draft.convertedStarterId!, includeArchived: true })).find(b => b.id === draft.convertedBranchId)! }
+    branch: (await listInboxBranches({ ...scope, branchId: draft.convertedBranchId!, includeArchived: true }))[0] }
 }

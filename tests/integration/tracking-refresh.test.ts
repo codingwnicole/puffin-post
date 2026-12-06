@@ -66,11 +66,11 @@ function mockTumblr(fetchSpy: any, opts: { mentionsPerBlog?: number; notesByRoot
   let mentionCalls = 0
   let postCalls = 0
   let infoCalls = 0
-  const pushBodies: string[] = []
+  const pushBodies: unknown[] = []
   fetchSpy.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     if (url.startsWith('https://fcm.googleapis.com/')) {
-      if (typeof init?.body === 'string') pushBodies.push(init.body)
+      pushBodies.push(init?.body)
       return new Response('ok', { status: 201 })
     }
     if (url.startsWith('https://api.tumblr.com/v2/')) {
@@ -157,10 +157,8 @@ describe('tracking refresh runner', () => {
     // Reply and activity alerts are separate so each can respect its own
     // notification preference; each enabled category reaches both devices.
     expect(mock.pushBodies.length).toBe(4)
-    const delivered = mock.pushBodies.map(body => JSON.parse(body))
-    expect(delivered.slice(0, 2).every(item => item.body.includes('replies are waiting'))).toBe(true)
-    expect(delivered.slice(0, 2).every(item => !item.body.includes('activity item'))).toBe(true)
-    expect(delivered.slice(2).every(item => item.body.includes('activity item'))).toBe(true)
+    // Pushes carry no body (push services reject unencrypted payloads).
+    expect(mock.pushBodies.every(body => body === undefined)).toBe(true)
     const dueFetches = 2 + 2
     const dueD1 = 1 + 2
     const total = result.fetchesUsed! + dueFetches + dueD1

@@ -1,7 +1,6 @@
 import { hashToken, randomToken } from '../auth/sessions'
 
 const encoder = new TextEncoder()
-const hex = (bytes: ArrayBuffer) => Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
 const unb64 = (value: string) => Uint8Array.from(atob(value), char => char.charCodeAt(0))
 

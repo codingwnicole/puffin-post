@@ -1,6 +1,5 @@
 export interface SprintAggregate { words: number; replies: number; sessions: number }
 export interface SprintStats { timezone: string; today: SprintAggregate; thisWeek: SprintAggregate; allTime: SprintAggregate; mostRecent: { words: number; replies: number; endedAt: string; title: string } | null }
-export interface SprintRow { wordsCredited: number; repliesCompleted: number; endedAt: string; title: string }
 
 function isCount(value: unknown): value is number { return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 }
 
@@ -75,14 +74,4 @@ export function sprintStatsBoundaries(now: Date, timeZone: string) {
   localDate.setUTCDate(localDate.getUTCDate() - daysFromMonday)
   const weekStart = localWallTimeToUtc({ year: localDate.getUTCFullYear(), month: localDate.getUTCMonth() + 1, day: localDate.getUTCDate() }, timeZone)
   return { todayStart: todayStart.toISOString(), weekStart: weekStart.toISOString(), now: now.toISOString() }
-}
-
-export function summarizeSoloSprints(rows: SprintRow[], now: Date, timeZone: string): SprintStats {
-  const { todayStart, weekStart } = sprintStatsBoundaries(now, timeZone)
-  const completed = rows.filter(row => Date.parse(row.endedAt) <= now.getTime())
-  const aggregate = (items: SprintRow[]): SprintAggregate => items.reduce((sum, row) => ({ words: sum.words + row.wordsCredited, replies: sum.replies + row.repliesCompleted, sessions: sum.sessions + 1 }), { words: 0, replies: 0, sessions: 0 })
-  const today = completed.filter(row => row.endedAt >= todayStart)
-  const week = completed.filter(row => row.endedAt >= weekStart)
-  const recent = [...completed].sort((a, b) => b.endedAt.localeCompare(a.endedAt))[0]
-  return { timezone: timeZone, today: aggregate(today), thisWeek: aggregate(week), allTime: aggregate(completed), mostRecent: recent ? { words: recent.wordsCredited, replies: recent.repliesCompleted, endedAt: recent.endedAt, title: recent.title } : null }
 }

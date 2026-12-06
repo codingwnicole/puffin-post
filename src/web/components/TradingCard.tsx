@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useId, useState, type CSSProperties, type PointerEvent } from 'react'
 import { downloadBlob, fileSlug } from '../lib/stats-card'
 import { CARD_SYMBOLS, SYMBOL_FONT, type CardSymbol } from '../../shared/card-symbols'
 

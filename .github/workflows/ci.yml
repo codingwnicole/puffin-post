@@ -25,3 +25,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      # Throwaway local secrets (dummy Tumblr/Resend keys): e2e reads SESSION_SECRET from .dev.vars.
+      - run: |
+          cp .dev.vars.example .dev.vars
+          sed -i "s/replace-with-a-random-secret/$(openssl rand -hex 32)/; s/replace-with-a-random-32-byte-key/$(openssl rand -hex 32)/" .dev.vars
+          npx wrangler d1 migrations apply threadums-local --local
+      - run: npm run test:e2e

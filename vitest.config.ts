@@ -10,5 +10,7 @@ export default defineConfig({
     // Keep integration-worker concurrency bounded: unbounded miniflare workers cause
     // sporadic 5s timeouts (e.g. character-archive-delete) under parallel load.
     maxWorkers: 4,
+    // Miniflare workers boot slowly on small CI/laptop CPUs; 5s timed out healthy tests there.
+    testTimeout: 15_000,
   },
 })

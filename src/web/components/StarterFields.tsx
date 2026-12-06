@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, type TrackingOptions } from '../lib/api'
 
 type Resolution = { title?:string; suggestedTitle?:string; parsedCharacterNames?:string[]; preview?:string; summary?:string; sourceBlogAssigned:boolean; sourceBlogOwned?:boolean; starterAuthor?:{status:'user'|'partner'|'unresolved';blogIdentifier:string|null;evidence:string}; participants:string[];suggestedPartner?:string|null;titleNeedsPartner?:boolean;characterName?:string; candidates:{characterId:string;characterName:string;characterTag:string|null}[] }
@@ -7,9 +7,12 @@ const blogLabel=(value:string)=>value.replace(/\.tumblr\.com$/i,'')
 export default function StarterFields({options,title='',characterId='',postUrl:initialPostUrl=''}:{options:TrackingOptions;title?:string;characterId?:string;postUrl?:string}) {
   const [selectedCharacter,setSelectedCharacter]=useState(characterId),[titleValue,setTitleValue]=useState(title),[postUrl,setPostUrl]=useState(initialPostUrl),[description,setDescription]=useState(''),[message,setMessage]=useState(''),[participants,setParticipants]=useState<string[]>([]),[selectedPartner,setSelectedPartner]=useState(''),[manualPartner,setManualPartner]=useState(''),[initialTurn,setInitialTurn]=useState('')
   // Until the writer edits a field themselves, every new suggestion (link, character, partner) replaces it.
-  const [titleTouched,setTitleTouched]=useState(Boolean(title)),[resolution,setResolution]=useState<Resolution|null>(null)
+  const [titleTouched,setTitleTouched]=useState(Boolean(title)),[resolution,setResolution]=useState<Resolution|null>(null),lastLookup=useRef('')
   async function resolve(chosenCharacter=selectedCharacter) {
-    if(!postUrl.trim()) return
+    // Each lookup spends shared Tumblr calls: skip it when nothing it depends on changed.
+    const lookup=`${postUrl.trim()}|${chosenCharacter}`
+    if(!postUrl.trim()||lookup===lastLookup.current) return
+    lastLookup.current=lookup
     setMessage('Reading linked post…')
     try {
       const result=await api<Resolution>('/starters/resolve','POST',{postUrl,characterId:chosenCharacter||undefined})
@@ -30,7 +33,7 @@ export default function StarterFields({options,title='',characterId='',postUrl:i
       else if(result.starterAuthor?.status==='unresolved')setMessage("Tumblr couldn't verify who wrote the original starter. Confirm who owes the next reply below.")
       else if(!result.sourceBlogAssigned)setMessage("This post isn't from one of your assigned or connected blogs. Choose the character who owes the reply.")
       else setMessage('No character rule matches this post. You can still choose the character yourself.')
-    } catch(error) { setMessage((error as Error).message) }
+    } catch(error) { lastLookup.current=''; setMessage((error as Error).message) }
   }
   // Opened with a link (e.g. from Tumblr activity): read the post once, as if it had just been pasted.
   useEffect(()=>{if(initialPostUrl)void resolve()},[])

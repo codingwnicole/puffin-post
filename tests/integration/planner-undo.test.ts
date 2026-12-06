@@ -51,3 +51,14 @@ it('adding one planner idea to the cast twice at once creates one character', as
   expect(responses.map(r => r.status).sort()).toEqual([201, 404])
   expect(await fixture.env.DB.prepare("SELECT COUNT(*) AS n FROM characters WHERE workspace_id='a' AND name='Twin Click'").first()).toEqual({ n: 1 })
 })
+
+it('deleting a returned idea keeps the icon its archived character still uses', async () => {
+  const key = 'characters/a/character-a/shared-icon'
+  await fixture.env.ICONS.put(key, new Uint8Array([1, 2, 3]))
+  await fixture.env.DB.prepare("UPDATE characters SET icon_object_key=? WHERE id='character-a'").bind(key).run()
+  await fixture.request('/api/characters/character-a/return-to-planner', 'POST')
+  const idea = await plan()
+  expect((await fixture.request(`/api/character-planner/${idea!.id}`, 'DELETE')).status).toBe(204)
+  await new Promise(resolve => setTimeout(resolve, 50)) // the delete runs in waitUntil
+  expect(await fixture.env.ICONS.get(key)).not.toBeNull()
+})

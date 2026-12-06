@@ -39,14 +39,7 @@ export async function restoreToast(t: UndoToast) {
   await t.restore()
 }
 
-// Convenience: fire-and-forget the restore, keep the toast for the caller to swap.
-export function undoThen(t: UndoToast, done: (ok: boolean) => void) {
-  restoreToast(t).then(() => done(true), () => done(false))
-}
-
 // Convenience restores for the three undoable actions (all hit the server).
-export const undoDismissal = (blogIdentifier: string, postId: string) =>
-  () => api('/tumblr-activity/dismissals', 'DELETE', { blogIdentifier, postId })
 export const undoStarterArchive = (starterId: string) => () => api(`/starters/${starterId}/restore`, 'POST')
 export const undoCharacterArchive = (id: string) => () => api(`/characters/${id}/restore`, 'POST')
 export const undoReturnToPlanner = (id: string, state: string, deletePlan: boolean) => () => api(`/character-planner/return-to-cast/${id}`, 'POST', { state, deletePlan })

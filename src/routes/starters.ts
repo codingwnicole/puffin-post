@@ -26,13 +26,6 @@ async function characterBlogIdentifiers(scope: WorkspaceScope, characterId: stri
 
 const premiseSchema = z.object({ premise: z.string().max(20000) })
 
-function compactThreadSummary(value?: string) {
-  if (!value) return ''
-  const cleaned = value.replace(/\s+/g, ' ').trim()
-  const sentences = cleaned.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ')
-  return sentences.length > 360 ? `${sentences.slice(0, 357).trimEnd()}…` : sentences
-}
-
 // Truncate a captured who/where field to a word boundary so a starter title
 // never swallows the rest of the post; leave room for the ellipsis.
 function capAtWordBoundary(value: string, max: number) {
@@ -41,48 +34,6 @@ function capAtWordBoundary(value: string, max: number) {
   const space = cut.lastIndexOf(' ')
   if (space >= 1) cut = cut.slice(0, space)
   return `${cut.trimEnd()}…`
-}
-
-// Build an auto-title from the character names Puffin parsed off the post.
-// Used when there is no declared "who:" header, so adding a thread from
-// anywhere still yields a real character name rather than a bare placeholder.
-function characterTitle(own?: string | null, partners: string[] = []) {
-  const ownName = own?.trim()
-  if (ownName && partners.length) return [ownName, ...partners].join(' × ')
-  if (partners.length) return partners.join(' × ')
-  if (ownName) return ownName
-  return undefined
-}
-
-const firstWord = (name: string) => name.trim().toLowerCase().split(/\s+/)[0] ?? ''
-// The scene setup for the summary: the starter's "where" line plus its opening sentences, leaving out
-// the RP header lines (who/where/when/tags, "closed starter for …"). Not a random line from a reply.
-function setupSummary(text?: string, where?: string) {
-  if (!text) return ''
-  const body = text.split('\n')
-    .filter(line => !/^\s*(?:who|where|when|tags?|muses?|characters?|cast|verse|setting|notes?|tw|cw)\s*:/i.test(line) && !/^\s*(?:closed|open|gifted|private)?\s*starter\s+(?:for|to)\b/i.test(line))
-    .join(' ')
-  const opening = compactThreadSummary(body)
-  return where ? compactThreadSummary(`${where.replace(/[.\s]+$/, '')}. ${opening}`) : opening
-}
-
-function parseDeclaredCharacterNames(value?: string) {
-  if (!value) return []
-  const snippets: string[] = []
-  const add = (candidate?: string) => { if (candidate) snippets.push(candidate) }
-  add(value.match(/\b(?:who|muses?|characters?|cast)\s*:\s*([\s\S]{1,220}?)(?=\b(?:where|when|verse|setting|plot|notes?)\s*:|$)/i)?.[1])
-  for (const match of value.matchAll(/\b(?:gifted|closed|open)?\s*starter\s+(?:for|to)\s*[:—-]*\s*([^(@\n]{2,80})/gi)) add(match[1])
-  for (const match of value.matchAll(/\bgifted\s+for\s*[:—-]*\s*([^(@\n]{2,80})/gi)) add(match[1])
-  for (const match of value.matchAll(/\b(?:ft\.?|featuring)\s*[:—-]*\s*([^(@\n]{2,80})/gi)) add(match[1])
-  // Common compact format: "scene title, kit & diana @writingblog".
-  for (const match of value.matchAll(/,\s*([\p{L}][\p{L}' -]*(?:\s*(?:&|\bx\b|\band\b|,)\s*[\p{L}][\p{L}' -]*)+)\s*@\w+/giu)) add(match[1])
-  return snippets.flatMap(snippet => snippet
-    .replace(/@[\w-]+/g, '')
-    .replace(/\b(?:ft\.?|featuring|with)\b/gi, '')
-    .split(/\s*(?:\+|\/|&|\bx\b|\band\b|,)\s*/i)
-    .map(name => name.replace(/[()[\]{}]/g, '').replace(/\s+/g, ' ').trim())
-    .filter(name => /^[\p{L}][\p{L}' -]{1,60}$/u.test(name)))
-    .filter((name, index, all) => all.findIndex(other => other.localeCompare(name, undefined, { sensitivity:'accent' }) === 0) === index)
 }
 
 async function applyPostTags(scope: WorkspaceScope, starterId: string, postTags: string[]) {
@@ -105,6 +56,9 @@ export function starterRoutes() {
   const app = new Hono<{ Bindings:Env }>()
 
   async function findPost(scope:Awaited<ReturnType<typeof requireWorkspace>>, env:Env, postUrl:string, characterId?:string) {
+    // Each lookup spends 2-5 of the app-wide Tumblr calls the sync shares (one more for a custom-domain blog;
+    // reparse has its own tighter gate too).
+    if (!(await checkRateLimit(scope.db, `tumblr-lookup:${scope.workspaceId}`, 40, 10 * 60_000)).allowed) throw new HTTPException(429, { message:'Too many Tumblr lookups. Wait a few minutes, or add this thread without a link.' })
     // Short tmblr.co links and custom-domain blogs resolve to name.tumblr.com + post id here.
     const reference = await resolveTumblrPostLink(postUrl, { consumerKey:env.TUMBLR_CONSUMER_KEY })
     const access = await scope.db.prepare(`SELECT tc.token_encrypted AS tokenEncrypted, tc.token_secret_encrypted AS tokenSecretEncrypted
