@@ -112,10 +112,16 @@ export async function refreshStarterBranches(input:RefreshInput, apply:(branch:R
   // Archived branches are out of the round: archiving a partner who left stops the group waiting on them.
   const activePartners = input.branches.filter(branch => branch.partnerBlogIdentifier && !branch.archivedAt && branch.status !== 'archived').map(branch => branch.partnerBlogIdentifier as string)
   const group = groupChainTurns(input.ownBlogIdentifiers, activePartners, input.activities, rootAuthorIsUser)
+  // With several partners on one starter (a group now, or one until a partner was archived out of it),
+  // the turn can change with no new post, so a changed turn counts as well as a new post. A hand-set,
+  // queued or archived status still waits for a new post, as before.
+  const severalPartners = input.branches.filter(branch => branch.partnerBlogIdentifier).length > 1
   for (const branch of input.branches) {
     if (!branch.partnerBlogIdentifier) continue
     const latest = group?.get(branch.partnerBlogIdentifier) ?? latestDirectExchange(input.ownBlogIdentifiers,input.rootBlogIdentifier,branch.partnerBlogIdentifier,input.activities,input.rootAuthorIsUser)
-    if (!latest || latest.activity.postId === branch.latestPostId) continue
+    const turnChanged = severalPartners && latest !== undefined && latest.status !== branch.status
+      && (branch.status === 'your_turn' || branch.status === 'their_turn') && branch.statusManualOverrideAt === null && !branch.archivedAt
+    if (!latest || latest.activity.postId === branch.latestPostId && !turnChanged) continue
     await apply(branch, latest.activity, latest.status)
     updatedBranchIds.push(branch.id)
   }

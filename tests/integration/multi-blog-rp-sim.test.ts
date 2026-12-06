@@ -176,6 +176,9 @@ it('a group thread chain (you → partner A → partner B → you) waits for the
   await add(root, 'ava', 'p3')
   // Kit and Mo have both posted since Ava's starter: Ava is up, shown once, on the last poster.
   expect(await turns(starter.id)).toEqual({ 'steph-kit': 'their_turn', p3: 'your_turn' })
+  // Adding Mo moved Kit's branch to the chain's latest post, so its excerpt is Mo's post, not Kit's older one.
+  const kitRow = await fixture.env.DB.prepare("SELECT b.latest_reply_excerpt AS excerpt FROM reply_branches b JOIN partners p ON p.id=b.partner_id WHERE b.starter_id=? AND p.blog_identifier='steph-kit.tumblr.com'").bind(starter.id).first<{ excerpt: string | null }>()
+  expect(kitRow?.excerpt).not.toBe('Kit.')
   const ava = sim.reply('a-ava', mo, 'Ava answers the group.')
   await sync()
   expect(await turns(starter.id)).toEqual({ 'steph-kit': 'their_turn', p3: 'their_turn' })
@@ -197,6 +200,9 @@ it('a group thread stops waiting on a partner whose branch you archived', async 
   const ava = sim.reply('a-ava', mo, 'Ava answers the group.')
   await sync()
   sim.reply('steph-kit', ava, 'Kit again.')
+  await sync()
+  // The round waits on Mo; archiving Mo with no new post must still hand Ava the turn.
+  expect(await turns(starter.id)).toEqual({ 'steph-kit': 'their_turn', p3: 'their_turn' })
   const moBranch = await fixture.env.DB.prepare("SELECT b.id FROM reply_branches b JOIN partners p ON p.id=b.partner_id WHERE b.starter_id=? AND p.blog_identifier='p3.tumblr.com'").bind(starter.id).first<{ id: string }>()
   const archived = await fixture.request(`/api/branches/${moBranch!.id}/archive`, 'POST', {})
   expect(archived.status).toBeLessThan(300)

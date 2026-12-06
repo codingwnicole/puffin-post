@@ -313,8 +313,12 @@ export function starterRoutes() {
     if (group) for (const other of otherBranches) {
       const turn = group.get(other.partnerBlog)
       if (!turn || other.overrideAt !== null && !(turn.activity.timestamp > other.overrideAt)) continue
-      await scope.db.prepare('UPDATE reply_branches SET status=?, latest_post_id=?, last_poster=?, last_activity_at=?, status_manual_override_at=NULL WHERE workspace_id=? AND id=?')
-        .bind(turn.status, turn.activity.postId, turn.activity.blogIdentifier, turn.activity.timestamp, scope.workspaceId, other.id).run()
+      // Every group branch records the same latest post, so it gets that post's excerpt (or none).
+      const excerpt = latest?.activity.postId === turn.activity.postId ? latestReplyExcerpt : null
+      await scope.db.prepare(`UPDATE reply_branches SET status=?, latest_post_id=?, last_poster=?, last_activity_at=?, status_manual_override_at=NULL,
+        latest_reply_excerpt=?, latest_reply_source=?, latest_reply_confidence=?, latest_reply_evidence=? WHERE workspace_id=? AND id=?`)
+        .bind(turn.status, turn.activity.postId, turn.activity.blogIdentifier, turn.activity.timestamp,
+          excerpt, excerpt ? 'structured_metadata' : 'unresolved', excerpt ? 'high' : 'none', `Post ${turn.activity.postId} by ${turn.activity.blogIdentifier}`, scope.workspaceId, other.id).run()
     }
     return c.json({ ...persistedStarter, branch }, 201)
   })
