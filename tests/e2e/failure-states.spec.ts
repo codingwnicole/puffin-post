@@ -60,7 +60,8 @@ test('b) 401 during save shows "signed out, text kept" message', async ({ page }
     }
     // All mutations → 401
     if (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE') {
-      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Session expired' }) })
+      // Same reply the Worker sends for a missing or expired session (HTTPException, plain text).
+      return route.fulfill({ status: 401, contentType: 'text/plain;charset=UTF-8', body: 'Sign in required' })
     }
     return route.fulfill({ status: 200, json: [] })
   })
