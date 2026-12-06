@@ -113,3 +113,26 @@ it('a converted draft from a custom-domain link returns its saved result on retr
     expect(await retry.json()).toEqual(conversion)
   } finally { globalThis.fetch = original }
 })
+
+it('a request racing a successful conversion returns the saved result even if its own link lookup fails', async () => {
+  const original = globalThis.fetch
+  try {
+    const draft = await (await fixture.request('/api/reply-drafts','POST',{ ...draftInput, characterId: 'character-a' })).json() as any
+    const starter = { ...starterInput, postUrl: 'https://my-rp.example/post/778' }
+    let calls = 0
+    let first!: Promise<Response>
+    globalThis.fetch = (async () => {
+      calls += 1
+      if (calls === 1) return Response.json({ response: { blog: { name: 'my-rp' } } })
+      // The second lookup fails only after the first request has saved the conversion.
+      await first
+      throw new Error('network down')
+    }) as typeof fetch
+    first = fixture.request(`/api/reply-drafts/${draft.id}/convert`,'POST',{ starter })
+    const second = fixture.request(`/api/reply-drafts/${draft.id}/convert`,'POST',{ starter })
+    const [a, b] = await Promise.all([first, second])
+    expect(calls).toBe(2)
+    expect([a.status, b.status]).toEqual([200, 200])
+    expect(await b.json()).toEqual(await a.json())
+  } finally { globalThis.fetch = original }
+})

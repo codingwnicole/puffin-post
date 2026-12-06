@@ -34,7 +34,12 @@ export function replyDraftRoutes() {
     // A converted draft returns its saved result; looking the link up again (a network call for
     // short and custom-domain links) could only fail a retry that needs nothing from Tumblr.
     const converted = (await getReplyDraft(scope, draftId)).state === 'converted'
-    const post = input.starter.postUrl && !converted ? await resolveTumblrPostLink(input.starter.postUrl, { consumerKey:c.env.TUMBLR_CONSUMER_KEY }) : { blogIdentifier:'manual', postId:crypto.randomUUID() }
+    const placeholder = { blogIdentifier:'manual', postId:crypto.randomUUID() }
+    const post = input.starter.postUrl && !converted ? await resolveTumblrPostLink(input.starter.postUrl, { consumerKey:c.env.TUMBLR_CONSUMER_KEY }).catch(async error => {
+      // A second request racing the first can fail its lookup after the first saved the conversion.
+      if ((await getReplyDraft(scope, draftId)).state === 'converted') return placeholder
+      throw error
+    }) : placeholder
     return c.json(await convertReplyDraft(scope,draftId,{ ...input, starter:{ ...input.starter, rootBlogId:post.blogIdentifier, rootPostId:post.postId } }))
   })
   return app
