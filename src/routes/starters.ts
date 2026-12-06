@@ -244,7 +244,12 @@ export function starterRoutes() {
       FROM reply_branches b JOIN partners p ON p.id=b.partner_id AND p.workspace_id=b.workspace_id
       WHERE b.workspace_id=? AND b.starter_id=? AND b.archived_at IS NULL AND b.status != 'archived' AND p.blog_identifier != ?`)
       .bind(scope.workspaceId, found.existingStarterId, partnerBlog).all<{ id:string; partnerBlog:string; overrideAt:string|null }>()).results : []
-    const group = found && partnerBlog ? groupChainTurns(found.ownBlogIdentifiers, [partnerBlog, ...otherBranches.map(branch => branch.partnerBlog)], found.activities, found.starterAuthor.status==='user') : undefined
+    // Re-adding a partner whose branch you archived keeps that branch archived, so they stay out of the round.
+    const partnerArchived = found?.existingStarterId && partnerBlog ? Boolean(await scope.db.prepare(`SELECT 1 FROM reply_branches b JOIN partners p ON p.id=b.partner_id AND p.workspace_id=b.workspace_id
+      WHERE b.workspace_id=? AND b.starter_id=? AND p.blog_identifier=? GROUP BY p.blog_identifier HAVING SUM(b.archived_at IS NULL AND b.status != 'archived')=0`)
+      .bind(scope.workspaceId, found.existingStarterId, partnerBlog).first()) : false
+    const roundPartners = [...(partnerBlog && !partnerArchived ? [partnerBlog] : []), ...otherBranches.map(branch => branch.partnerBlog)]
+    const group = found && partnerBlog ? groupChainTurns(found.ownBlogIdentifiers, roundPartners, found.activities, found.starterAuthor.status==='user') : undefined
     const latest = found && partnerBlog ? group?.get(partnerBlog) ?? latestDirectExchange(found.ownBlogIdentifiers,found.threadRootBlogId,partnerBlog,found.activities,found.starterAuthor.status==='user') : undefined
     const latestPost = latest && found ? await found.client.getPost(latest.activity.blogIdentifier, latest.activity.postId).catch(() => null) : null
     if (found && (partnerBlog || input.partnerName?.trim()) && !latest && found.starterAuthor.status === 'unresolved' && !input.initialTurn) {

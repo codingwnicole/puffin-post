@@ -210,6 +210,23 @@ it('a group thread stops waiting on a partner whose branch you archived', async 
   expect((await turns(starter.id))['steph-kit']).toBe('your_turn')
 })
 
+it('re-adding a partner whose branch you archived does not put them back in the group round', async () => {
+  const root = sim.start('a-ava', 'Who: Ava, Kit, Mo\nGroup scene.')
+  const kit = sim.reply('steph-kit', root, 'Kit.')
+  const mo = sim.reply('p3', kit, 'Mo.')
+  const starter = await add(root, 'ava', 'steph-kit')
+  await add(root, 'ava', 'p3')
+  const ava = sim.reply('a-ava', mo, 'Ava answers the group.')
+  await sync()
+  sim.reply('steph-kit', ava, 'Kit again.')
+  const moBranch = await fixture.env.DB.prepare("SELECT b.id FROM reply_branches b JOIN partners p ON p.id=b.partner_id WHERE b.starter_id=? AND p.blog_identifier='p3.tumblr.com'").bind(starter.id).first<{ id: string }>()
+  expect((await fixture.request(`/api/branches/${moBranch!.id}/archive`, 'POST', {})).status).toBeLessThan(300)
+  await sync()
+  expect((await turns(starter.id))['steph-kit']).toBe('your_turn')
+  await add(root, 'ava', 'p3')
+  expect(await turns(starter.id)).toEqual({ 'steph-kit': 'your_turn', p3: 'archived' })
+})
+
 it('two partners answering the same open starter separately keep one-to-one turns', async () => {
   const root = sim.start('a-ava', 'Who: Ava\nOpen starter.')
   const p2 = sim.reply('p2-muse', root, 'P2 arrives.')

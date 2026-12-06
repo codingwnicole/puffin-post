@@ -70,6 +70,11 @@ export function latestDirectExchange(ownBlogIdentifiers:string[], rootBlogIdenti
 
 export type TurnStatus = 'your_turn' | 'their_turn'
 
+function comparePostIds(left: string, right: string) {
+  if (/^\d+$/.test(left) && /^\d+$/.test(right)) return left.length - right.length || left.localeCompare(right)
+  return 0
+}
+
 /**
  * Group threads: two or more tracked partners in one reblog chain, where at least one partner
  * answered another partner (you → Kit → Mo → you). The one-to-one rule above gets these wrong,
@@ -87,7 +92,8 @@ export function groupChainTurns(ownBlogIdentifiers: string[], partnerBlogIdentif
   for (const partner of partners) own.delete(partner)
   const posts = activities
     .filter(activity => own.has(activity.blogIdentifier) || partners.has(activity.blogIdentifier))
-    .sort((left, right) => left.timestamp.localeCompare(right.timestamp))
+    // Tumblr timestamps are whole seconds; within a second, the higher post id is the newer post.
+    .sort((left, right) => left.timestamp.localeCompare(right.timestamp) || comparePostIds(left.postId, right.postId))
   const chained = posts.some(activity => partners.has(activity.blogIdentifier)
     && activity.parentBlogIdentifier !== null && activity.parentBlogIdentifier !== activity.blogIdentifier
     && partners.has(activity.parentBlogIdentifier))
