@@ -227,6 +227,16 @@ it('re-adding a partner whose branch you archived does not put them back in the 
   expect(await turns(starter.id)).toEqual({ 'steph-kit': 'your_turn', p3: 'archived' })
 })
 
+it('adding a second partner to a group thread leaves a queued branch queued', async () => {
+  const root = sim.start('a-ava', 'Who: Ava, Kit, Mo\nGroup scene.')
+  const kit = sim.reply('steph-kit', root, 'Kit.')
+  sim.reply('p3', kit, 'Mo.')
+  const starter = await add(root, 'ava', 'steph-kit')
+  await fixture.env.DB.prepare("UPDATE reply_branches SET status='queued' WHERE starter_id=?").bind(starter.id).run()
+  await add(root, 'ava', 'p3')
+  expect((await turns(starter.id))['steph-kit']).toBe('queued')
+})
+
 it('two partners answering the same open starter separately keep one-to-one turns', async () => {
   const root = sim.start('a-ava', 'Who: Ava\nOpen starter.')
   const p2 = sim.reply('p2-muse', root, 'P2 arrives.')

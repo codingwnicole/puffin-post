@@ -240,10 +240,10 @@ export function starterRoutes() {
     if (found && found.participants.length > 0 && !partnerBlog) throw new HTTPException(400, { message:'Choose the writing partner for this thread' })
     if (found && partnerBlog && !found.participants.includes(partnerBlog)) throw new HTTPException(400, { message:'Choose a writing partner detected on this thread' })
     // A group thread already tracked with other partners: the turn depends on the whole round.
-    const otherBranches = found?.existingStarterId && partnerBlog ? (await scope.db.prepare(`SELECT b.id, p.blog_identifier AS partnerBlog, b.status_manual_override_at AS overrideAt
+    const otherBranches = found?.existingStarterId && partnerBlog ? (await scope.db.prepare(`SELECT b.id, p.blog_identifier AS partnerBlog, b.status, b.status_manual_override_at AS overrideAt
       FROM reply_branches b JOIN partners p ON p.id=b.partner_id AND p.workspace_id=b.workspace_id
       WHERE b.workspace_id=? AND b.starter_id=? AND b.archived_at IS NULL AND b.status != 'archived' AND p.blog_identifier != ?`)
-      .bind(scope.workspaceId, found.existingStarterId, partnerBlog).all<{ id:string; partnerBlog:string; overrideAt:string|null }>()).results : []
+      .bind(scope.workspaceId, found.existingStarterId, partnerBlog).all<{ id:string; partnerBlog:string; status:string; overrideAt:string|null }>()).results : []
     // Re-adding a partner whose branch you archived keeps that branch archived, so they stay out of the round.
     const partnerArchived = found?.existingStarterId && partnerBlog ? Boolean(await scope.db.prepare(`SELECT 1 FROM reply_branches b JOIN partners p ON p.id=b.partner_id AND p.workspace_id=b.workspace_id
       WHERE b.workspace_id=? AND b.starter_id=? AND p.blog_identifier=? GROUP BY p.blog_identifier HAVING SUM(b.archived_at IS NULL AND b.status != 'archived')=0`)
@@ -314,10 +314,12 @@ export function starterRoutes() {
           partnerMuses: found?.partnerMuses.value ?? [], partnerMusesSource: found?.partnerMuses.source ?? 'unresolved', partnerMusesConfidence: found?.partnerMuses.confidence ?? 'none', partnerMusesEvidence: found?.partnerMuses.evidence })
       : null
     // Adding a partner can turn a thread into a group, which changes the other partners' turns too.
-    // A manual turn choice is left alone, as sync does until newer Tumblr activity arrives.
+    // A manual turn choice or a queued branch is left alone, as sync does until newer Tumblr activity arrives.
     if (group) for (const other of otherBranches) {
       const turn = group.get(other.partnerBlog)
-      if (!turn || other.overrideAt !== null && !(turn.activity.timestamp > other.overrideAt)) continue
+      // A queued branch stays queued, as sync leaves it, until a new post arrives there.
+      if (!turn || other.status !== 'your_turn' && other.status !== 'their_turn') continue
+      if (other.overrideAt !== null && !(turn.activity.timestamp > other.overrideAt)) continue
       // Every group branch records the same latest post, so it gets that post's excerpt (or none).
       const excerpt = latest?.activity.postId === turn.activity.postId ? latestReplyExcerpt : null
       await scope.db.prepare(`UPDATE reply_branches SET status=?, latest_post_id=?, last_poster=?, last_activity_at=?, status_manual_override_at=NULL,
