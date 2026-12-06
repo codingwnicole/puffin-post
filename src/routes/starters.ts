@@ -8,7 +8,8 @@ import { checkRateLimit } from '../auth/rate-limits'
 import { createStarter, findTrackedThread, getStarter, updateAutomaticStarterFields, updateStarterAttribution, updateStarterTitle } from '../db/repositories/starters'
 import { createReplyBranch, listInboxBranches, upsertReplyBranch } from '../db/repositories/branches'
 import { branchSchema, starterSchema } from './tracking-validation'
-import { canonicalBlogIdentifier, normalizeTumblrTag, parseTumblrPostReference } from '../tumblr/normalize'
+import { canonicalBlogIdentifier, normalizeTumblrTag } from '../tumblr/normalize'
+import { resolveTumblrPostLink } from '../tumblr/post-link'
 import { createTumblrClient } from '../tumblr/client'
 import { decryptToken } from '../tumblr/oauth'
 import { latestDirectExchange, latestOwnReplies } from '../tumblr/refresh'
@@ -104,7 +105,8 @@ export function starterRoutes() {
   const app = new Hono<{ Bindings:Env }>()
 
   async function findPost(scope:Awaited<ReturnType<typeof requireWorkspace>>, env:Env, postUrl:string, characterId?:string) {
-    const reference = parseTumblrPostReference(postUrl)
+    // Short tmblr.co links and custom-domain blogs resolve to name.tumblr.com + post id here.
+    const reference = await resolveTumblrPostLink(postUrl, { consumerKey:env.TUMBLR_CONSUMER_KEY })
     const access = await scope.db.prepare(`SELECT tc.token_encrypted AS tokenEncrypted, tc.token_secret_encrypted AS tokenSecretEncrypted
       FROM tumblr_connections tc ${characterId ? 'LEFT JOIN character_blogs access_blog ON access_blog.workspace_id=tc.workspace_id AND access_blog.tumblr_connection_id=tc.id' : ''}
       WHERE tc.workspace_id=? AND tc.status='active'

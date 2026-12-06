@@ -4,7 +4,7 @@ import type { Env } from '../worker'
 import { requireWorkspace } from '../auth/sessions'
 import { createReplyDraft, updateReplyDraft, listReplyDrafts, convertReplyDraft, deleteReplyDraft } from '../db/repositories/reply-drafts'
 import { conversionSchema, draftPatchSchema, draftSchema } from './tracking-validation'
-import { parseTumblrPostReference } from '../tumblr/normalize'
+import { resolveTumblrPostLink } from '../tumblr/post-link'
 
 export function replyDraftRoutes() {
   const app = new Hono<{ Bindings: Env }>()
@@ -30,7 +30,7 @@ export function replyDraftRoutes() {
   app.post('/:draftId/convert', async c => {
     const scope = await requireWorkspace(c)
     const input = conversionSchema.parse(await c.req.json())
-    const post = input.starter.postUrl ? parseTumblrPostReference(input.starter.postUrl) : { blogIdentifier:'manual', postId:crypto.randomUUID() }
+    const post = input.starter.postUrl ? await resolveTumblrPostLink(input.starter.postUrl, { consumerKey:c.env.TUMBLR_CONSUMER_KEY }) : { blogIdentifier:'manual', postId:crypto.randomUUID() }
     return c.json(await convertReplyDraft(scope,c.req.param('draftId'),{ ...input, starter:{ ...input.starter, rootBlogId:post.blogIdentifier, rootPostId:post.postId } }))
   })
   return app
