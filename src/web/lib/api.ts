@@ -10,8 +10,9 @@ export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
 
 async function parse<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    if (response.status === 401) throw new Error("You've been signed out. Your text is kept; sign in again.")
     const text = await response.text()
+    // Only an expired session means "signed out"; other 401s (wrong password) carry their own message.
+    if (response.status === 401 && (!text.trim() || text.trim() === 'Sign in required')) throw new Error("You've been signed out. Your text is kept; sign in again.")
     let error: { error?: string; code?: string } | null = null
     try { error = JSON.parse(text) as { error?: string; code?: string } } catch { /* Some platform errors are plain text. */ }
     const thrown = new Error(error?.error ?? (text.trim() || `Request failed (${response.status})`))
