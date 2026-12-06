@@ -12,7 +12,7 @@ export function parseTumblrPostReference(value: string): TumblrPostReference {
   let url: URL
   try { url = new URL(value) } catch { throw new Error('Invalid Tumblr post URL') }
   // Old blog links are often http://; the request only ever goes to api.tumblr.com, so upgrading is safe.
-  // ponytail: custom-domain blogs are rejected (rare for RP); add when someone needs one.
+  // Only tumblr.com hosts here; short tmblr.co links and custom-domain blogs go through resolveTumblrPostLink.
   if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Invalid Tumblr post URL')
   if (url.hostname === 'www.tumblr.com' || url.hostname === 'tumblr.com') {
     const match = /^\/(?:blog\/view\/)?@?([a-z0-9-]+)\/(\d{1,30})(?:\/|$)/i.exec(url.pathname)
