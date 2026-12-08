@@ -1,27 +1,28 @@
-# Frontend architecture (pre-redesign)
 
-Status as of 2026-11-21, branch `refactor/pre-redesign-architecture`. The rules agents must follow live in [AGENTS.md](../AGENTS.md). This page explains the current shape of the frontend, what the pre-redesign pass changed, and how to land the redesign.
+# Frontend architecture (post-redesign)
+
+The Writer's Desk redesign (phases 1–5, merged to `main` 2026-11-24) has shipped. The rules agents must follow live in [AGENTS.md](../AGENTS.md). This page describes the current shape of the frontend after the redesign, and what legacy work remains.
 
 ## Shape
 
 | Layer | Where | Notes |
 | --- | --- | --- |
-| Entry | `src/web/main.tsx` | Mounts `<App/>` in StrictMode, loads `styles.css` then `landing-fixes.css`, forwards uncaught errors to `/api/client-errors`. |
-| Routing | `src/web/App.tsx` | Hash router. `routeFor(hash)` returns the nav page and the element to render. Legal pages render outside the shell. Page swaps use `document.startViewTransition`. |
-| Shell | `components/AppShell.tsx` | Brand, primary nav, phone "More" sheet (swipe-to-close), command menu (Ctrl/⌘K), offline banner, toast host, session probe. |
-| Pages | `src/web/pages/*` | One per route. Each page owns its data and state. |
-| Components | `src/web/components/*` | Reusable UI. Must not import from pages. |
-| Data | `lib/api.ts` | `api()` JSON wrapper, `apiUpload()` multipart wrapper, `staleGet`/`peekCache` stale-while-revalidate cache, sessionStorage draft safety net, nav prefetch. |
-| App state | `lib/toast.ts` | Undo toast store (`useSyncExternalStore`). The only global store. |
-| Motion | `redesign.css` motion tokens and reduced-motion block + `lib/motion.ts` | CSS keyframes and transitions. `useEntered()` stops entrance animations from replaying. View Transitions for page swaps. |
+| Entry | `src/web/main.tsx` | Mounts `<App/>` in StrictMode, loads `styles.css`, `landing-fixes.css`, then `redesign.css` (the redesign token sheet wins by load order); forwards uncaught errors to `/api/client-errors`; syncs saved theme on load and on OS theme change. |
+| Routing | `src/web/App.tsx` | Hash router. `routeFor(hash)` returns the nav page and the element to render. Legal pages render outside the shell. Page swaps use the View Transitions API. |
+| Shell | `components/AppShell.tsx` | Brand, primary nav, phone bottom tab bar + "More" sheet, command menu (Ctrl/⌘K), offline banner, toast host, session probe, desk rail. |
+| Pages | `src/web/pages/*` | One per hash route. Each page owns its data and state; pages never import from other pages. |
+| Components | `src/web/components/*` | Reusable UI (`rd-*` classes, redesign tokens). Must not import from pages. |
+| Data | `lib/api.ts` | `api()` JSON wrapper, `apiUpload()` multipart wrapper, `staleGet()`/`peekCache()` stale-while-revalidate GET cache; every fetch ignores results after unmount. |
+| App state | `lib/toast.ts` | Undo toast store (`useSyncExternalStore`) and the GET cache are the only app-wide state; everything else stays local to the page that owns it. |
+| Motion | `redesign.css` motion tokens and reduced-motion block + `lib/motion.ts` | CSS transitions/keyframes on `--motion-*`/`--ease-*` tokens, zeroed under `prefers-reduced-motion`. `useEntered()` for one-shot entrances, `runSceneMove` for scene-card glides, View Transitions for page swaps. |
 | Theme | `lib/theme.ts`, `components/ThemeMenu.tsx` | `data-theme` on `<html>`, light/dark/system, saved in localStorage. |
-| Canvas export | `components/TradingCard.tsx`, `lib/stats-card.ts` | PNG/GIF export of cards and stats images. |
+| Canvas export | `components/TradingCard.tsx`, `lib/stats-card.ts` | PNG/GIF export of trading cards and stats images. Canvas export code and trading-card themes are the only places that hold colours as data. |
 
-No router, state, styling, or animation library is installed. Dependencies the browser bundle uses: `react`, `react-dom`, `gifenc` (animated card export), `zod` (shared validation), and three self-hosted font packages for the redesign (`@fontsource/young-serif`, `@fontsource-variable/figtree`, `@fontsource-variable/newsreader`, all OFL; the CSP only allows fonts from `self`).
+No router, state, styling, or animation library is installed. Dependencies the browser bundle uses: `react`, `react-dom`, `gifenc` (animated card export), `zod` (shared validation), and three self-hosted font packages (`@fontsource/young-serif`, `@fontsource-variable/figtree`, `@fontsource-variable/newsreader`, all OFL; the CSP only allows fonts from `self`).
 
 ## Audit findings
 
-### Corrected in this pass
+### Corrected (historical, pre-redesign pass)
 
 | Area | Problem | Fix |
 | --- | --- | --- |
@@ -50,21 +51,30 @@ No router, state, styling, or animation library is installed. Dependencies the b
 
 ### Known debt, left on purpose
 
-- **CSS is append-only.** `styles.css` (82 KB) has four `:root` token blocks, oklch values overridden by hex on the next line, and many rules re-declared further down. `landing-fixes.css` (40 KB) is a second override layer. Untangling it would change rendering in small ways, and the redesign replaces it anyway. Don't refactor it; replace it.
+- **Legacy CSS still loaded.** `styles.css` (56 KB) and `landing-fixes.css` (25 KB) are still imported in `main.tsx`, mostly for pages that haven't yet got their own redesign layout rules. `redesign.css` (102 KB) holds the tokens and new `rd-*` styles and wins by load order. Give each remaining page its own redesign rules, delete the legacy rules it no longer needs, and delete both files and their imports once they're empty (`docs/redesign/tools/css_prune.py` helps). Chromium CSS coverage over the e2e suite is not a safe guide, because the suite never reaches some states (Tumblr connection assignment, support statuses, sprint rooms opened in a second context).
 - **Dense one-line JSX.** Several pages (`InboxPage`, `ConnectionsPage`, `SettingsPage`, `AppShell`) are written as very long lines. Reformat them only when the redesign rebuilds that page's markup, to keep diffs reviewable.
-- **Repeated dialog markup.** The five dialogs use native focus trapping, Escape handling, and focus restoration. Extract a shared Dialog component only if the redesign removes more code than it adds.
+- **Repeated dialog markup.** The five dialogs use native focus trapping, Escape handling, and focus restoration. Extract a shared Dialog component only if it removes more code than it adds.
 - **Duplicated local types.** `Character`, `ArchivedCharacter` and `blogLabel` are redeclared in several pages.
 - **`settings` uses `any`** for its API data.
-- **Two visual checks fail on purpose:** `layout.spec.ts` "first branch card on screen at 390px" (the always-expanded filter bar is 304px tall on phones, so the first card sits at ~1040px against a 1000px budget) and `visual-system.spec.ts` "dark depth" (the phone More sheet uses the same surface tone as cards in dark mode). Both are layout and color decisions for the redesign.
+- **Visual checks.** The two checks that used to fail on purpose — `layout.spec.ts` "first branch card on screen at 390px" and `visual-system.spec.ts` "dark depth" — now pass. Do not loosen their assertions.
 - **Backend tests (fixed 2026-11-21).** Three were stale after the security pass (the magic-link allowlist entry, test push endpoints outside the push-host allowlist, and a blog-assignment setup that broke a unique index). Two were a real bug: `toPost` in `src/tumblr/client.ts` threw on a non-numeric timestamp and discarded the post, losing its reply excerpt. Now handled by `tumblrTime()`.
 
 ## Implementing the redesign
 
-1. **Tokens first.** Write a new token sheet (color, type scale, spacing, radius, shadow, motion) as one `:root` block plus a `[data-theme="dark"]` block, and load it before everything else. Keep `--motion-*`/`--ease-*` and their reduced-motion override. Keep `data-theme` and `lib/theme.ts`; they already work.
-2. **Primitives next**, in `src/web/components/ui/`: Button, Field (label + help + error), Select, Card, Sheet, Badge, Skeleton, EmptyState. Keep the existing dialogs native; extract a shared Dialog component only if it reduces duplicated behavior.
-3. **Page by page**: swap each page's markup to the primitives and delete the CSS that page used from `styles.css`/`landing-fixes.css` in the same commit. When both files are empty, delete them and the imports in `main.tsx`.
-4. **Behavior stays put.** Data loading, optimistic updates, draft safety nets, routing, and the undo toast are independent of the markup. Pages keep their handlers and state; only the JSX and classes change.
-5. **Tests.** Most e2e specs select by role and label. Specs that select by class (`.mobile-more-menu`, `.rp-groups`, `.tcard-*`, `.sheet-note`) must move to roles or `data-testid` when that markup changes.
+The redesign is shipped, so the "implementing the redesign" section is historical. Any future visual work should:
+
+- Keep to `redesign.css` and `rd-*` class prefixes; never add to `styles.css` or `landing-fixes.css`.
+- Reuse existing tokens, type styles, and components. Ask the owner before adding a color, font, or token that `DESIGN.md` doesn't have.
+- Delete replaced legacy rules in the same change.
+
+## Decisions that should wait for the new design
+
+- **Route-level code splitting** (`optimize` in HANDOFF.md) — lazy-load pages so the initial bundle stays small.
+- **Phone Dashboard toolbar and compact character cards** (`adapt` in HANDOFF.md).
+- **Command menu search across threads and characters** (`harden` in HANDOFF.md).
+- **Whether the desk rail shows on every page** — owner decision.
+- **Writing goals** — needs API and schema work; owner approval first.
+- **Landing copy and proof** — states product claims; needs the owner.
 
 ## Decisions that should wait for the new design
 
@@ -75,3 +85,4 @@ No router, state, styling, or animation library is installed. Dependencies the b
 - Icon set: `Icon.tsx` is the only icon registry (`<Icon name>`, always `aria-hidden`, sized by `--icon-size`, coloured by `currentColor`). Where a clear match exists it uses Chikin Variety Glyph Icons by chikin icons, plus more/search/star from Jumpicon Glyph Icons by Ayub Irawan and chat/palette/cards from Communication Glyphs and Gui Glyphs Icons by wishforge.games (all SVG Repo, CC BY 4.0, viewBox cropped). The turn badges use Chikin's pencil and alarm. The credit lives in the nav footer and must stay while those glyphs ship. `bot` had no match in any collection reviewed (Chikin, Jumpicon, Communication, User Interface, Interface Elements, Gui, Computers and Hardware, Applications and Programming, Arrow, Geoglyphs) and is still a hand-drawn stroke. The redesign can swap any entry in one place.
 - Whether the phone More sheet stays a swipe sheet.
 - Next.js: not justified. The app is a client-rendered, signed-in SPA behind one Worker. Public share pages are already server-rendered by the Worker (`src/routes/public-share.ts`). A migration would add hosting complexity for no user-visible gain.
+

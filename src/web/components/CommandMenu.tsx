@@ -1,15 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNativeDialog } from '../lib/dialog'
+import { api } from '../lib/api'
 
-// Command menu (Ctrl/⌘K). A filter box plus a list of destinations/actions.
+// Command menu (Ctrl/⌘K). A filter box plus a list of destinations/actions,
+// with live matches across threads and characters as you type.
 // Navigates via hash routes so the existing router picks them up.
 type Command = { id: string; label: string; route: string }
+type ThreadHit = { id: string; title: string; characterName: string; partnerLabel: string | null; starterId: string }
+type CharacterHit = { id: string; name: string }
 
-export default function CommandMenu({ open, onClose }:{ open: boolean; onClose: () => void }) {
+export default function CommandMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const [threads, setThreads] = useState<ThreadHit[]>([])
+  const [characters, setCharacters] = useState<CharacterHit[]>([])
   useNativeDialog(dialogRef, open)
 
   const commands: Command[] = useMemo(() => [
@@ -30,11 +36,40 @@ export default function CommandMenu({ open, onClose }:{ open: boolean; onClose: 
     return q ? commands.filter(c => c.label.toLowerCase().includes(q)) : commands
   }, [commands, query])
 
+  const threadHits = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return []
+    return threads.filter(t =>
+      t.title.toLowerCase().includes(q) ||
+      t.characterName.toLowerCase().includes(q) ||
+      (t.partnerLabel && t.partnerLabel.toLowerCase().includes(q))
+    )
+  }, [threads, query])
+
+  const characterHits = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return []
+    return characters.filter(c => c.name.toLowerCase().includes(q))
+  }, [characters, query])
+
   // Keep the highlight in range when the filter changes.
   useEffect(() => { setActive(0) }, [query])
 
   // Focus the input on open.
   useEffect(() => { if (open) inputRef.current?.focus() }, [open])
+
+  // Seed live results from cache so the first open is instant, then refresh.
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    api<{ id: string; name: string }[]>('/characters')
+      .then(options => { if (!cancelled) setCharacters(options) })
+      .catch(() => undefined)
+    api<{ branches: { id: string; title: string; characterName: string; partnerLabel: string | null; starterId: string }[] }>('/inbox?q=')
+      .then(inbox => { if (!cancelled) setThreads(inbox.branches) })
+      .catch(() => undefined)
+    return () => { cancelled = true }
+  }, [open])
 
   if (!open) return null
 
@@ -101,9 +136,37 @@ export default function CommandMenu({ open, onClose }:{ open: boolean; onClose: 
               {command.label}
             </li>
           ))}
-          {filtered.length === 0 && <li className="command-empty">No matching commands</li>}
+          {query.trim() && threadHits.length > 0 && (
+            <>
+              <li role="separator" aria-label="Threads" className="command-group">Threads</li>
+              {threadHits.map((t, index) => (
+                <li key={`t-${t.id}`} id={`command-t-${t.id}`} role="option"
+                  className={'command-item' + (false ? ' command-item-active' : '')}
+                  onMouseEnter={() => setActive(index)}
+                  onClick={() => { window.location.hash = `#starter/${t.starterId}`; dismiss() }}>
+                  {t.title}
+                  <span className="command-meta">{t.characterName} · {t.partnerLabel ?? 'Writing partner'}</span>
+                </li>
+              ))}
+            </>
+          )}
+          {query.trim() && characterHits.length > 0 && (
+            <>
+              <li role="separator" aria-label="Characters" className="command-group">Characters</li>
+              {characterHits.map((c, index) => (
+                <li key={`c-${c.id}`} id={`command-c-${c.id}`} role="option"
+                  className={'command-item' + (false ? ' command-item-active' : '')}
+                  onMouseEnter={() => setActive(index)}
+                  onClick={() => { window.location.hash = `#character/${c.id}`; dismiss() }}>
+                  {c.name}
+                </li>
+              ))}
+            </>
+          )}
+          {filtered.length === 0 && !threadHits.length && !characterHits.length && query.trim() && <li className="command-empty">No matching commands</li>}
         </ul>
       </div>
     </dialog>
   )
 }
+

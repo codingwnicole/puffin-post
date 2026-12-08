@@ -870,6 +870,10 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .command-item{display:flex;align-items:center;min-height:44px;padding:10px 12px;border-radius:var(--r-ctl);color:var(--text);font:500 15px/1.3 var(--f-ui);cursor:pointer}
 .command-item-active{background:var(--highlight)}
 .command-empty{padding:14px 12px;color:var(--muted);font-size:14px}
+
+.command-meta{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.command-group{padding:8px 12px 4px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase}
+
 /* phone tab bar: a legacy styles.css rule (a[href="#dashboard"]) knocked the Dashboard tab off the grid */
 @media (max-width:760px){.rd-tabbar a.rd-tab{display:grid}}
 /* readable small labels: 12px minimum, muted (not subtle) so they pass AA on tinted headers in dark mode */
@@ -1036,3 +1040,4 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .sprint-stats-widget.is-compact{padding:.9rem}
 @media(max-width:760px){.profile-studio-grid{grid-template-columns:1fr}.profile-studio-preview{position:static;grid-row:1}.profile-quiz-sources li,.activity-requirement-list li{align-items:flex-start;flex-direction:column}.profile-studio-actions>*{max-width:100%;white-space:normal}}
 @media(max-width:760px){.sprint-stats-widget.is-compact{display:none}}
+
