@@ -1,24 +1,24 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { flushSync } from 'react-dom'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'\nimport { lazyPage } from './lib/lazyPage'
 import AppShell, { type AppPage } from './components/AppShell'
 import InboxPage from './pages/InboxPage'
 // Pages load on first visit so the first paint doesn't download every page; the Dashboard stays in the main bundle.
-const StarterPage = lazy(() => import('./pages/StarterPage'))
-const ReplyParkingLotPage = lazy(() => import('./pages/ReplyParkingLotPage'))
-const ConnectionsPage = lazy(() => import('./pages/ConnectionsPage'))
-const CharactersPage = lazy(() => import('./pages/CharactersPage'))
-const SettingsPage = lazy(() => import('./pages/SettingsPage'))
-const WritingToolsPage = lazy(() => import('./pages/WritingToolsPage'))
-const TumblrActivityPage = lazy(() => import('./pages/TumblrActivityPage'))
-const CharacterPlannerPage = lazy(() => import('./pages/CharacterPlannerPage'))
-const CharacterShortcutPage = lazy(() => import('./pages/CharacterShortcutPage'))
-const CharacterProfilePage = lazy(() => import('./pages/CharacterProfilePage'))
-const SupportPage = lazy(() => import('./pages/SupportPage'))
-const LegalPage = lazy(() => import('./pages/LegalPage').then(m => ({ default: m.LegalPage })))
-const RoadmapPage = lazy(() => import('./pages/RoadmapPage'))
-const WritingSprintsPage = lazy(() => import('./pages/WritingSprintsPage'))
-const FocusPage = lazy(() => import('./pages/FocusPage'))
-const CharacterProfileStudioPage = lazy(() => import('./pages/CharacterProfileStudioPage'))
+const StarterPage = lazyPage(() => import('./pages/StarterPage'))
+const ReplyParkingLotPage = lazyPage(() => import('./pages/ReplyParkingLotPage'))
+const ConnectionsPage = lazyPage(() => import('./pages/ConnectionsPage'))
+const CharactersPage = lazyPage(() => import('./pages/CharactersPage'))
+const SettingsPage = lazyPage(() => import('./pages/SettingsPage'))
+const WritingToolsPage = lazyPage(() => import('./pages/WritingToolsPage'))
+const TumblrActivityPage = lazyPage(() => import('./pages/TumblrActivityPage'))
+const CharacterPlannerPage = lazyPage(() => import('./pages/CharacterPlannerPage'))
+const CharacterShortcutPage = lazyPage(() => import('./pages/CharacterShortcutPage'))
+const CharacterProfilePage = lazyPage(() => import('./pages/CharacterProfilePage'))
+const SupportPage = lazyPage(() => import('./pages/SupportPage'))
+const LegalPage = lazyPage(() => import('./pages/LegalPage').then(m => ({ default: m.LegalPage })))
+const RoadmapPage = lazyPage(() => import('./pages/RoadmapPage'))
+const WritingSprintsPage = lazyPage(() => import('./pages/WritingSprintsPage'))
+const FocusPage = lazyPage(() => import('./pages/FocusPage'))
+const CharacterProfileStudioPage = lazyPage(() => import('./pages/CharacterProfileStudioPage'))
 
 const LEGAL_ROUTES = ['terms', 'privacy', 'cookies'] as const
 type LegalRoute = (typeof LEGAL_ROUTES)[number]
