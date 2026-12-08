@@ -30,8 +30,9 @@ import { roadmapRoutes } from './routes/roadmap'
 import { sprintRoutes } from './routes/sprints'
 import { sprintRoomRoutes } from './routes/sprint-rooms'
 import { characterProfileRoutes } from './routes/character-profiles'
-import { activityRequirementRoutes, sendActivityRequirementReminders } from './routes/activity-requirements'
+import { goalRoutes } from './routes/goals'
 import { notificationPreferenceRoutes } from './routes/notification-preferences'
+import { activityRequirementRoutes, sendActivityRequirementReminders } from './routes/activity-requirements'
 import type { SprintRoom } from './sprints/room'
 export { SprintRoom } from './sprints/room'
 
@@ -187,3 +188,4 @@ export default {
     ]))
   },
 } satisfies ExportedHandler<Env>
+

@@ -20,6 +20,7 @@ const RoadmapPage = lazyPage(() => import('./pages/RoadmapPage'))
 const WritingSprintsPage = lazyPage(() => import('./pages/WritingSprintsPage'))
 const FocusPage = lazyPage(() => import('./pages/FocusPage'))
 const CharacterProfileStudioPage = lazyPage(() => import('./pages/CharacterProfileStudioPage'))
+const WritingGoalsPage = lazyPage(() => import('./pages/WritingGoalsPage'))
 
 const LEGAL_ROUTES = ['terms', 'privacy', 'cookies'] as const
 type LegalRoute = (typeof LEGAL_ROUTES)[number]
@@ -39,6 +40,7 @@ const PAGES: Partial<Record<AppPage, () => ReactNode>> = {
   support: () => <SupportPage />,
   roadmap: () => <RoadmapPage />,
   settings: () => <SettingsPage />,
+  goals: () => <WritingGoalsPage />,
 }
 
 function routeFor(hash: string): { page: AppPage; render: () => ReactNode } {

@@ -78,7 +78,8 @@ test('tablet widths: the icon sidebar reaches every page (replaces the old More 
     await page.setViewportSize({ width, height: 800 })
     const nav = page.getByRole('navigation', { name: 'Primary', exact: true })
     await expect(nav).toBeVisible({ timeout: 15000 })
-    await expect(nav.locator('.rd-link')).toHaveCount(10)
+    await expect(nav.locator('.rd-link')).toHaveCount(11)
     for (const link of await nav.locator('.rd-link').all()) await expect(link).toBeVisible()
   }
 })
+

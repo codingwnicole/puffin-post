@@ -35,7 +35,7 @@ const WORKSPACE_TABLES = [
   'character_blogs',                   // -> characters, tumblr_connections
   'character_shares','character_quicklinks','character_moodboard_items','rp_group_characters', // -> characters (rp_group_characters also -> rp_groups)
   'rp_groups','partners','tags','tumblr_connections','tumblr_oauth_states','starter_templates',
-  'activity_dismissals','activity_notification_deliveries',
+  'writing_goals','writing_sprint_goals',
   'character_plan_resources','character_plans','feature_suggestions',
   'characters',
   'push_subscriptions','notification_preferences', // -> memberships
@@ -46,7 +46,7 @@ const WORKSPACE_TABLES = [
 ] as const
 
 // Per-user rows inside a shared workspace that belong to the leaving member only.
-const USER_TABLES = ['memberships','notification_preferences','push_subscriptions'] as const
+const USER_TABLES = ['memberships','notification_preferences','push_subscriptions','writing_goals','writing_sprint_goals'] as const
 
 export function settingsRoutes() {
   const app = new Hono<{ Bindings: Env }>()
@@ -121,3 +121,4 @@ export function settingsRoutes() {
 
   return app
 }
+

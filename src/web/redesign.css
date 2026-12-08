@@ -329,6 +329,14 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-dashboard .reminder-summary{display:flex;gap:10px;font-size:13.5px;color:var(--muted)}
 .rd-dashboard .inbox-summary .text-action{margin-left:auto;font-weight:600}
 @media (max-width:760px){.rd-dashboard .inbox-summary .text-action{margin-left:0}}
+@media (max-width:760px){
+  /* Phone Dashboard toolbar: compact the summary into one stacked bar under the hero. */
+  .rd-dashboard .inbox-summary{flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:8px}
+  .rd-dashboard .inbox-summary > div:first-child{flex-wrap:wrap;gap:6px}
+  .rd-dashboard .do-next{min-height:32px;padding:5px 10px;font-size:12.5px}
+  .rd-dashboard .reminder-summary{gap:8px;font-size:12.5px}
+  .rd-dashboard .text-action{margin-left:0;padding:4px 10px;border-radius:var(--r-chip);background:var(--sheet-3);color:var(--text);text-decoration:none;font-size:12.5px}
+}
 
 @media (max-width:760px){
   .rd-dashboard .inbox-hero{grid-template-columns:1fr}
@@ -530,6 +538,16 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-characters .tcard-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 .rd-characters .tcard-actions button{min-height:38px;padding:6px 11px;font-size:12.5px}
 .rd-characters .tcard-note{min-height:1.3em;margin:0;text-align:center}
+/* Compact character cards on phones so more fit per row. */
+@media (max-width:760px){
+  .rd-characters .character-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}
+  .rd-characters .character-card{padding:10px 12px;gap:10px}
+  .rd-characters .character-avatar{width:48px;height:48px}
+  .rd-characters .character-card-top h3{font-size:18px}
+  .rd-characters .character-stats strong{font-size:17px}
+  .rd-characters .character-stats{font-size:10px}
+  .rd-characters .character-actions{padding-top:6px}
+}
 
 /* Card surface: the SVG stays the export source; tilt layers only affect the on-screen presentation. */
 .tcard{--shadow-x:0px;--shadow-y:18px;--shadow-blur:26px;isolation:isolate;transition:transform var(--motion-fast) var(--ease-out)}
@@ -1040,4 +1058,6 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .sprint-stats-widget.is-compact{padding:.9rem}
 @media(max-width:760px){.profile-studio-grid{grid-template-columns:1fr}.profile-studio-preview{position:static;grid-row:1}.profile-quiz-sources li,.activity-requirement-list li{align-items:flex-start;flex-direction:column}.profile-studio-actions>*{max-width:100%;white-space:normal}}
 @media(max-width:760px){.sprint-stats-widget.is-compact{display:none}}
+
+
 

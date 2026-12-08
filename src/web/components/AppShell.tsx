@@ -9,7 +9,7 @@ import DeskRail, { DeskBar } from './DeskRail'
 import OnboardingTour from './OnboardingTour'
 import SprintStats from './SprintStats'
 
-export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'parking-lot' | 'connections' | 'tools' | 'activity' | 'support' | 'roadmap' | 'starter'
+export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'parking-lot' | 'connections' | 'tools' | 'activity' | 'support' | 'roadmap' | 'starter' | 'goals'
 
 type NavItem = readonly [page: AppPage, label: string, icon: 'inbox' | 'parking' | 'characters' | 'activity' | 'tools' | 'planner' | 'connections' | 'settings' | 'roadmap' | 'support']
 // Desktop groups the pages into folder drawers; the phone tab bar shows `tabs`, the rest live in the More sheet.
@@ -17,10 +17,10 @@ const drawers: readonly { key: string; label: string; tint: string; items: reado
   { key: 'threads', label: 'Threads', tint: 'var(--turn-t)', items: [['dashboard', 'Dashboard', 'inbox'], ['parking-lot', 'Parking Lot', 'parking'], ['activity', 'Tumblr activity', 'activity']] },
   { key: 'cast', label: 'Cast', tint: 'var(--peach-t)', items: [['characters', 'Characters', 'characters'], ['planner', 'Character planner', 'planner']] },
   { key: 'desk', label: 'Desk', tint: 'var(--starter-t)', items: [['tools', 'Writing tools', 'tools']] },
-  { key: 'account', label: 'Account', tint: 'var(--wait-t)', items: [['connections', 'Connected accounts', 'connections'], ['settings', 'Settings', 'settings'], ['roadmap', 'Site roadmap', 'roadmap'], ['support', 'Support & feedback', 'support']] },
+  { key: 'account', label: 'Account', tint: 'var(--wait-t)', items: [['connections', 'Connected accounts', 'connections'], ['settings', 'Settings', 'settings'], ['roadmap', 'Site roadmap', 'roadmap'], ['support', 'Support & feedback', 'support'], ['goals', 'Writing goals', 'tools']] },
 ]
 const tabs: readonly NavItem[] = [['dashboard', 'Dashboard', 'inbox'], ['parking-lot', 'Parking', 'parking'], ['characters', 'Characters', 'characters'], ['tools', 'Tools', 'tools']]
-const moreLinks: readonly NavItem[] = [['activity', 'Tumblr activity', 'activity'], ['planner', 'Character planner', 'planner'], ['connections', 'Connected accounts', 'connections'], ['settings', 'Settings', 'settings'], ['roadmap', 'Site roadmap', 'roadmap'], ['support', 'Support & feedback', 'support']]
+const moreLinks: readonly NavItem[] = [['activity', 'Tumblr activity', 'activity'], ['planner', 'Character planner', 'planner'], ['connections', 'Connected accounts', 'connections'], ['settings', 'Settings', 'settings'], ['roadmap', 'Site roadmap', 'roadmap'], ['support', 'Support & feedback', 'support'], ['goals', 'Writing goals', 'tools']]
 const drawerKey = 'rptb-nav-drawers'
 function readDrawers(): Record<string, boolean> { try { return JSON.parse(localStorage.getItem(drawerKey) ?? '{}') as Record<string, boolean> } catch { return {} } }
 
@@ -182,8 +182,8 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
     <div className="rd-sheet-wrap">
       <main id="main-content" tabIndex={-1}>{offline && <p className="offline-banner" role="status">You're offline. Changes can't be saved until you're back online.</p>}{children}</main>
     </div>
-    {signedIn && <DeskRail />}
-    {signedIn && <DeskBar />}
+    {<DeskRail />}
+    {<DeskBar />}
     {signedIn && <nav className="rd-tabbar" aria-label="Primary (phone)">
       {tabs.map(([item, label, icon]) => <a key={item} className="rd-tab" href={`#${item}`} aria-current={page === item ? 'page' : undefined} onPointerEnter={navPrefetch(item)}><Icon name={icon} />{label}</a>)}
       <div className={`rd-more${menuOpen ? ' is-open' : ''}`} style={{ display: 'contents' }}>
@@ -211,3 +211,4 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
     <ConfirmHost />
   </div>
 }
+
