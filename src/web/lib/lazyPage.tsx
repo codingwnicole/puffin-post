@@ -1,10 +1,10 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ComponentType } from 'react'
 
-export const lazyPage = (importFn: () => Promise<{ default: JSX.Element | React.ComponentType<any> }>) => {
-  const Component = lazy(importFn);
-  return (props: any) => (
+export function lazyPage<Props extends object>(importFn: () => Promise<{ default: ComponentType<Props> }>) {
+  const Component = lazy(importFn)
+  return (props: Props) => (
     <Suspense fallback={null}>
       <Component {...props} />
     </Suspense>
-  );
-};
+  )
+}

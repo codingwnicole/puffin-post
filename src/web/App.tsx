@@ -1,5 +1,6 @@
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { flushSync } from 'react-dom'\nimport { lazyPage } from './lib/lazyPage'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { lazyPage } from './lib/lazyPage'
 import AppShell, { type AppPage } from './components/AppShell'
 import InboxPage from './pages/InboxPage'
 // Pages load on first visit so the first paint doesn't download every page; the Dashboard stays in the main bundle.
@@ -14,7 +15,7 @@ const CharacterPlannerPage = lazyPage(() => import('./pages/CharacterPlannerPage
 const CharacterShortcutPage = lazyPage(() => import('./pages/CharacterShortcutPage'))
 const CharacterProfilePage = lazyPage(() => import('./pages/CharacterProfilePage'))
 const SupportPage = lazyPage(() => import('./pages/SupportPage'))
-const LegalPage = lazyPage(() => import('./pages/LegalPage').then(m => ({ default: m.LegalPage })))
+const LegalPage = lazy(async () => ({ default: (await import('./pages/LegalPage')).LegalPage }))
 const RoadmapPage = lazyPage(() => import('./pages/RoadmapPage'))
 const WritingSprintsPage = lazyPage(() => import('./pages/WritingSprintsPage'))
 const FocusPage = lazyPage(() => import('./pages/FocusPage'))
