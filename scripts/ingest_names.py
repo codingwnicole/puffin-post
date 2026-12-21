@@ -75,12 +75,12 @@ def insee_names(blob):
     text = io.TextIOWrapper(archive.open(next(n for n in archive.namelist() if n.lower().endswith('.csv'))), 'utf-8')
     counts = {era: defaultdict(lambda: {'F': 0, 'M': 0}) for era in ('early-20th-century', 'modern')}
     for row in csv.DictReader(text, delimiter=';'):
-        year, name = row['PERIODE'], row['PRENOM']
+        year, name = row['periode'], row['prenom']
         if not year.isdigit() or name.startswith('_'):
             continue
         era = next((e for e in counts if ERAS[e][0] <= int(year) <= ERAS[e][1]), None)
         if era:
-            counts[era][name.title()]['F' if row['SEXE'] == '2' else 'M'] += int(row['VALEUR'])
+            counts[era][name.title()]['F' if row['sexe'] == '2' else 'M'] += int(row['valeur'])
     return top_by_era(counts, PER_SEX)
 
 
