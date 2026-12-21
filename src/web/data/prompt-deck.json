@@ -2,7 +2,7 @@
   "dataset": "rp-thread-buddy-prompt-deck",
   "version": "1.0.0",
   "counts": {
-    "general": 58,
+    "general": 114,
     "mature": 8
   },
   "defaultRating": "general",
@@ -1316,6 +1316,1070 @@
       "characterCount": "2",
       "characterCountMin": 2,
       "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-067",
+      "text": "The map is finished. The person who started it with them isn’t around to see the last coastline inked in, and the ink is the wrong blue.",
+      "category": "character-starter",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "adventure"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-068",
+      "text": "Halfway up the pass, the rope they’ve been following is still warm. Nobody has come down.",
+      "category": "plot-twist",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "adventure"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-069",
+      "text": "On day three of the canal trip, a duck moves onto the roof of the borrowed boat and refuses to leave. The only map is drawn on a café napkin.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "adventure"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-070",
+      "text": "The treasure chest opens on the first try. Inside is a second, smaller chest and a note that says “nearly.”",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "adventure"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-071",
+      "text": "They’ve told the same funny story at every family dinner for ten years. Tonight they get to the punchline and realise it was never funny to the person it was about.",
+      "category": "character-starter",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "comedy"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-072",
+      "text": "The office goldfish has died again. This is the fourth replacement, and the fourth one with the same name tag taped to the bowl.",
+      "category": "scene-starter",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "comedy"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-073",
+      "text": "Someone has left a thank-you card in the staff fridge addressed to “whoever keeps refilling the good biscuits.” They are the only one who does that, and they’ve never been thanked for anything.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "comedy"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-074",
+      "text": "The storm arrives an hour early, with the hens still out and the washing still on the line.",
+      "category": "scene-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "cottagecore"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-075",
+      "text": "The jam jars are labelled in two handwritings. This is the first summer only one of them gets used.",
+      "category": "mood-setting",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "cottagecore"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-076",
+      "text": "The prize marrow at the village show has grown in a perfect ring around something buried in the bed.",
+      "category": "plot-twist",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "cottagecore"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-077",
+      "text": "The bread is proving by the stove. The cat has claimed the flour sack and will not be moved.",
+      "category": "mood-setting",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "cottagecore"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-078",
+      "text": "The goat has learned to open the kitchen door. It now does this only when there is pie.",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "cottagecore"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-079",
+      "text": "Four minutes before curtain, the lead’s understudy is in the wrong costume, in the wrong building, running.",
+      "category": "scene-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "drama"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-080",
+      "text": "They kept every letter they never sent. Tonight the box is open on the kitchen table, and someone else’s fingerprints are in the dust on the lid.",
+      "category": "character-starter",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "drama"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-081",
+      "text": "After the worst year of their life, they open the front door to find their name chalked on the step in a child’s handwriting, with a sun drawn next to it.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "drama"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-082",
+      "text": "They rehearsed the resignation speech in the car. The boss quits first.",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "drama"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-083",
+      "text": "The bridge spell is failing stone by stone behind them, and the far bank is still a long sprint away.",
+      "category": "scene-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "fantasy"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-084",
+      "text": "The familiar bond broke at dawn. They can still feel the shape of where it was, like a missing tooth.",
+      "category": "character-starter",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "fantasy"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-085",
+      "text": "A small dragon has been sleeping in the bakery’s bread oven, which explains why every loaf this week came out perfect.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "fantasy"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-086",
+      "text": "The candles in the long gallery are going out one at a time, from the far end, getting closer.",
+      "category": "scene-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "gothic"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-087",
+      "text": "The portrait in the stairwell has been repainted. The face is the same, but the hands now hold something they lost last winter.",
+      "category": "mood-setting",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "gothic"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-088",
+      "text": "The house ghost has started leaving a lit lamp in the kitchen window for them on nights they come home late.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "gothic"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-089",
+      "text": "The family crypt has a guest book. Someone has left a one-star review.",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "gothic"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-090",
+      "text": "The printing press is mid-run when boots sound on the stairs. Two hundred pamphlets, one fireplace, maybe a minute.",
+      "category": "scene-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "historical"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-091",
+      "text": "The telegram has been in their coat pocket for a week. They know what it says. They haven’t opened it.",
+      "category": "character-starter",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "historical"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-092",
+      "text": "The parish register lists their own baptism twice, twelve years apart, in the same ink.",
+      "category": "plot-twist",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "historical"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-093",
+      "text": "A stranger’s dog followed them home from market day. It’s sitting at the door with a chestnut in its mouth, like it’s paying rent.",
+      "category": "mood-setting",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "historical"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-094",
+      "text": "They have been mistaken for the visiting dignitary. The real one is very late, and the banquet is very good.",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "historical"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-095",
+      "text": "Every clock in town has stopped except the one on their wrist, and it is counting down.",
+      "category": "scene-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "magical-realism"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-096",
+      "text": "Since the funeral, their shadow has been arriving a few seconds late, as if it keeps looking back.",
+      "category": "character-starter",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "magical-realism"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-097",
+      "text": "The river has started returning things people threw into it, neatly folded on the bank, in the order they were lost.",
+      "category": "mood-setting",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "magical-realism"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-098",
+      "text": "The vending machine on platform four only dispenses whatever you were too embarrassed to say out loud today.",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "magical-realism"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-099",
+      "text": "The archive lights cut out with the ledger half copied. Something heavy just closed the only door.",
+      "category": "scene-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "mystery"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-100",
+      "text": "They solved the case. The answer is a name they’ve known since childhood.",
+      "category": "character-starter",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "mystery"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-101",
+      "text": "Every morning this week, a crossword has been left on their doorstep with one clue already filled in. Today’s answer is their nickname.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "mystery"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-102",
+      "text": "The prize-winning cake was stolen from a locked room. The only witness is a parrot with strong opinions and a limited vocabulary.",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "mystery"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-103",
+      "text": "Headlights turn into the alley below. The briefcase chained to their wrist belongs to a dead man, and the fire escape is slick with rain.",
+      "category": "scene-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "noir"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-104",
+      "text": "The jazz club still keeps their old table reserved. The candle on it is lit every night. Nobody has told the owner they quit.",
+      "category": "mood-setting",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "noir"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-105",
+      "text": "The hardest-boiled detective in the precinct has been feeding a stray cat out of the evidence locker’s sardine budget. Somebody finally noticed the receipts.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "noir"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-106",
+      "text": "The tail they’ve been dodging for three blocks turns out to be a very determined pigeon.",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "noir"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-107",
+      "text": "The bouquet is in one hand, the train is pulling out, and the platform is longer than they remembered.",
+      "category": "scene-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "romance"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-108",
+      "text": "They finally write the confession. Then they find the same words in an old letter addressed to them, dated five years ago, never sent.",
+      "category": "character-starter",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "romance"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-109",
+      "text": "Every love letter in the drawer is in their handwriting. They don’t remember writing any of them.",
+      "category": "plot-twist",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "romance"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-110",
+      "text": "Their usual barista has started drawing tiny weather forecasts in the foam. Today’s is a sun with a heart where the middle should be.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "romance"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-111",
+      "text": "The blind date was cancelled by text forty minutes ago. The restaurant has already brought out the complimentary engagement cake.",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "romance"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-112",
+      "text": "Hull breach on deck nine, eleven minutes of air, and the only working suit is two sizes too big.",
+      "category": "scene-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "science-fiction"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-113",
+      "text": "The colony ship’s message from home finally arrives, eighty years late. It’s addressed to a grandparent they never met.",
+      "category": "character-starter",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "science-fiction"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-114",
+      "text": "The station’s maintenance drone has started following them around the corridor, beeping happily whenever they hum.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "science-fiction"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-115",
+      "text": "First contact goes well, right up until the translator decides the aliens’ greeting means “your shoes are untied.”",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "science-fiction"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-116",
+      "text": "Moving day. The lift is broken, and the sofa will not turn the corner on the third floor no matter which way they tilt it.",
+      "category": "scene-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-117",
+      "text": "The neighbour’s radio has played the same song at 3 a.m. every night this week. The neighbour moved out in spring.",
+      "category": "mood-setting",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-118",
+      "text": "The stagecoach has lost a wheel on the ridge road, and dust is rising on the horizon behind it.",
+      "category": "scene-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "western"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-119",
+      "text": "The ranch sold at auction this morning. They are still holding the key to the gate, and the new owner hasn’t asked for it.",
+      "category": "character-starter",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "western"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-120",
+      "text": "The wanted poster nailed to the saloon door has their face on it. The crime happened tomorrow.",
+      "category": "plot-twist",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "western"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-121",
+      "text": "The town’s newest resident is an orphaned foal who has decided the general store porch is home.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "western"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-122",
+      "text": "They rode into town to settle a score. The person they came for is now the mayor, and has scheduled them for a ribbon cutting.",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "western"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
       "rating": "general",
       "contentWarnings": [],
       "enabledByDefault": true,
