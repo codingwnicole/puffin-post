@@ -8,6 +8,8 @@ import { humanTag } from '../lib/tumblr-links'
 import { normalizeCard } from './TradingCard'
 import ColorSwatches from './ColorSwatches'
 import InitialsAvatar from './InitialsAvatar'
+import { formatTag, readTagFormat } from '../lib/tag-format'
+import { TagFormatSelect } from './TagFormatSelect'
 
 type Cast = { id: string; name: string; color: string | null }
 type Group = { id: string; name: string; characterIds: string[] }
@@ -44,7 +46,7 @@ export default function AddCharacterDialog({ cast, onClose, onCreated }: { cast:
     return () => { active = false }
   }, [])
   useEffect(() => () => { if (iconUrl) URL.revokeObjectURL(iconUrl) }, [iconUrl])
-  const suggestedTag = name.trim().toLocaleLowerCase()
+  const [tagFormat, setTagFormat] = useState(readTagFormat), suggestedTag = formatTag(name, tagFormat)
   const shownTag = humanTag(tagTouched ? tag : suggestedTag)
   const blogs = connections.flatMap(connection => connection.blogs.map(value => ({ connectionId: connection.id, value, shared: connection.assignments.filter(item => item.blogIdentifier === value).length })))
   const chosenBlog = blogs.find(item => item.value === blog)
@@ -91,6 +93,7 @@ export default function AddCharacterDialog({ cast, onClose, onCreated }: { cast:
             {blogs.length ? <label className="rd-field">Tumblr blog<select value={blog} onChange={event => setBlog(event.target.value)}><option value="">Not yet</option>{blogs.map(item => <option key={item.value} value={item.value}>{blogLabel(item.value)}{item.shared ? ` (shared with ${item.shared})` : ''}</option>)}</select></label>
               : <p className="field-help">No Tumblr connected yet. <a href="/api/tumblr/connect">Connect Tumblr</a> (you can come back and finish this character afterwards).</p>}
             {blog && <><p className="field-help">On a blog several characters share, Thread Buddy finds each one's posts by their tag.{chosenBlog?.shared ? ' This blog is shared, so a tag is needed.' : ' Leave it empty if they write every post on this blog.'}</p>
+              {!tagTouched && <TagFormatSelect value={tagFormat} onChange={setTagFormat} />}
               <label className="rd-field">Their tag<input value={tagTouched ? tag : suggestedTag} onChange={event => { setTagTouched(true); setTag(event.target.value) }} maxLength={200} required={Boolean(chosenBlog?.shared)} /></label>
               <p className="field-help">Tag on Tumblr: <code>#{shownTag}</code> <button type="button" className="text-button" onClick={() => void navigator.clipboard?.writeText(`#${shownTag}`).then(() => setCopied('Copied.'), () => setCopied('Copy it by hand; this browser blocked the clipboard.'))}>Copy</button> <span role="status">{copied}</span></p></>}
           </>}
