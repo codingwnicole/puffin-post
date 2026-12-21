@@ -1180,3 +1180,13 @@ body{background:radial-gradient(900px 520px at 8% -8%,var(--lamp),transparent 65
 .rd-shell main .rd-setup-compact.tracking-card{padding:4px 16px;min-height:0;margin-bottom:12px}
 @media (max-width:600px){.rd-dashboard .inbox-summary{flex-direction:row;align-items:center}.rd-dashboard .inbox-summary>div:empty{display:none}}
 .rd-recessed:empty{display:none}
+
+/* Planner fields: two-column grid, long answers span both columns. */
+.rd-plan-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;border:0;padding:0;margin:0}
+.rd-plan-fields>.rd-plan-wide,.rd-plan-progress{grid-column:1/-1}
+.rd-plan-progress{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:.875rem}
+.rd-plan-progress progress{flex:1;max-width:200px;accent-color:var(--accent)}
+.rd-plan-summary dl{display:grid;gap:8px;margin:8px 0 0}
+.rd-plan-summary dt{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rd-plan-summary dd{margin:0}
+@media (max-width:640px){.rd-plan-fields{grid-template-columns:1fr}}

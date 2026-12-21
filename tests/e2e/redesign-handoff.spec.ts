@@ -87,3 +87,30 @@ test('adding a second character to a blog adds tags without removing the first a
     expect.objectContaining({ characterId: 'c2', characterTag: '♡ bram' }),
   ])
 })
+
+test('planner fields show live progress and are sent with the idea', async ({ page }) => {
+  const posts: { path: string; body: unknown }[] = []
+  await mock(page, { '/character-planner': { plans: [], hasMore: false, nextCursor: null }, '/characters/archived': [] }, posts)
+  await page.goto('/#planner')
+  await page.getByRole('button', { name: 'New character idea' }).first().click()
+  await expect(page.getByText('0 of 12 filled')).toBeVisible()
+  await page.getByLabel('Working name').fill('Idea')
+  await page.getByLabel('Species').fill('fae')
+  await page.getByLabel('Backstory').fill('Raised by owls')
+  await expect(page.getByText('3 of 12 filled')).toBeVisible()
+  await page.getByRole('button', { name: 'Save to planner' }).click()
+  await expect.poll(() => posts.find(post => post.path === '/api/character-planner')?.body).toMatchObject({ name: 'Idea', details: { species: 'fae', backstory: 'Raised by owls', role: '' } })
+})
+
+test('tag style changes the suggested tag and is remembered', async ({ page }) => {
+  await mock(page, { '/characters': [], '/rp-groups': [], '/starters/options': { characters: [], partners: [], groups: [] }, '/connections': [{ id: 'k1', blogs: ['inkwell'], assignments: [] }] })
+  await page.goto('/#characters?add=1')
+  const dialog = page.getByRole('dialog', { name: 'Add a character' })
+  await dialog.getByLabel('Name').fill('Ada Quill')
+  await dialog.getByRole('button', { name: 'Next' }).click()
+  await dialog.getByLabel('Tumblr blog').selectOption('inkwell')
+  await expect(dialog.getByLabel('Their tag')).toHaveValue('ada quill')
+  await dialog.getByLabel('Tag style').selectOption('heart')
+  await expect(dialog.getByLabel('Their tag')).toHaveValue('♡ ada quill')
+  expect(await page.evaluate(() => localStorage.getItem('rptb-tag-format'))).toBe('heart')
+})
