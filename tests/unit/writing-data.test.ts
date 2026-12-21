@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { countNames, ERAS, generateNames, GENDERS, NAMES, ORIGINS, THEMES, type NameFilters, type NamePart } from '../../src/web/lib/name-generator'
+import { countNames, ERAS, FAMILY_FIRST, generateNames, GENDERS, NAMES, ORIGINS, THEMES, type NameFilters, type NamePart } from '../../src/web/lib/name-generator'
 import { inventedNames } from '../../src/web/lib/invented-names'
 import nameData from '../../src/web/data/name-generator.json'
+import sourceData from '../../src/web/data/sources.json'
 import { CATEGORIES, CHARACTER_COUNTS, drawCard, filterCards, GENRES, relax, TONES, type PromptFilters } from '../../src/web/lib/prompt-deck'
 
 const STYLES = nameData.fictionalStyles
@@ -24,12 +25,21 @@ describe('name generator', () => {
       const parts = result.parts.map(part => byId.get(part.id)!)
       expect(new Set(parts.map(part => part.fictionalStyle ?? part.origin)).size).toBe(1)
       const given = parts.find(part => part.part === 'first')!
-      if (given.origin === 'japanese' || given.origin === 'korean') expect(parts[0].part).toBe('last')
+      if (FAMILY_FIRST.has(given.origin)) expect(parts[0].part).toBe('last')
       else expect(parts[0].part).toBe('first')
     }
   })
   it('never filters family names by gender', () => {
     expect(generateNames({ ...any, part: 'last', origin: 'us', gender: 'masculine' }).length).toBeGreaterThan(0)
+  })
+  it('credits every name to a used source, never a pending or excluded one', () => {
+    const credits = sourceData.sources as Record<string, { status?: string }>
+    for (const name of NAMES) for (const { id } of name.sources) expect(credits[id] && !credits[id].status, `${name.id} -> ${id}`).toBe(true)
+  })
+  it('pairs a gendered family name (Kowalski, Kowalska) only with a given name of that gender', () => {
+    for (const gender of ['feminine', 'masculine']) for (const { parts } of generateNames({ ...any, part: 'full', origin: 'poland', gender }, 20)) {
+      expect([null, gender]).toContain(parts.find(part => part.part === 'last')!.gender)
+    }
   })
 })
 
@@ -66,8 +76,8 @@ describe('coverage matrix', () => {
       expect(generateNames(filters).length > 0, JSON.stringify(filters)).toBe(n > 0)
       if (!n) expect(countNames(relax(filters, 'theme', ['origin', 'era', 'gender', 'theme'], countNames).filters)).toBeGreaterThan(0)
     }
-    expect(combos).toBe(14112)
-  }, 120_000) // ponytail: full enumeration grows with every origin; ~20s locally
+    expect(combos).toBe(61824)
+  }, 120_000) // ponytail: full enumeration grows with every origin; ~45s locally for 61,824 combinations
   it('prompts: count matches drawing for all combinations, and zero combinations relax to a match', () => {
     let combos = 0
     const count = (f: PromptFilters) => filterCards(f).length
