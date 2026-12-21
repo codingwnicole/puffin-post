@@ -18,8 +18,8 @@ type DeskPrefs = { open: boolean; playlist: string }
 function readPrefs(): DeskPrefs {
   try {
     const value = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return { open: value?.open !== false, playlist: typeof value?.playlist === 'string' ? value.playlist.slice(0, 500) : '' }
-  } catch { return { open: true, playlist: '' } }
+    return { open: value?.open === true, playlist: typeof value?.playlist === 'string' ? value.playlist.slice(0, 500) : '' }
+  } catch { return { open: false, playlist: '' } }
 }
 function writePrefs(prefs: DeskPrefs) { try { localStorage.setItem(KEY, JSON.stringify(prefs)) } catch { /* per-browser convenience only */ } }
 
@@ -50,7 +50,12 @@ export default function DeskRail() {
       <h2>Your desk</h2>
       <button type="button" className="rd-desk-toggle" aria-expanded={prefs.open} aria-label={prefs.open ? 'Collapse desk' : 'Expand desk'} onClick={() => save({ ...prefs, open: !prefs.open })}><Icon name="chevron" /></button>
     </div>
-    {!prefs.open && <button type="button" className="rd-desk-mini" aria-label={`Open desk. Focus timer ${clock(timer.left)}, ${timer.label}`} onClick={() => save({ ...prefs, open: true })}>{clock(timer.left)}</button>}
+    {/* Collapsed by default: a slim bar that opens the rail; the choice is remembered in this browser. */}
+    {!prefs.open && <div className="rd-desk-minis">
+      <button type="button" className="rd-desk-mini" aria-label={`Open desk. Focus timer ${clock(timer.left)}, ${timer.label}`} onClick={() => save({ ...prefs, open: true })}>{clock(timer.left)}</button>
+      <button type="button" className="rd-desk-mini" aria-label="Open desk: playlist" title="Playlist" onClick={() => save({ ...prefs, open: true })}><Icon name="star" /></button>
+      <button type="button" className="rd-desk-mini" aria-label="Open desk: quick note" title="Quick note" onClick={() => save({ ...prefs, open: true })}><Icon name="parking" /></button>
+    </div>}
     {prefs.open && <div className="rd-desk-body">
       <section className="rd-desk-module" aria-labelledby="desk-focus">
         <h3 id="desk-focus">Focus</h3>

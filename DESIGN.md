@@ -213,9 +213,18 @@ Layered paper. Soft, offset shadows lift the sheet and cards off the paper; the 
 
 **The No Nested Cards Rule.** A card never sits inside another card. Group inner items with a tint or a hairline instead.
 
+### Depth and identity (approved by the owner in the 2026-12-20 redesign handoff)
+- **Character colours.** Eight identity colours live in `src/web/lib/character-colors.ts` as data (they are stored per character, like trading-card themes): Terracotta `#B4583A`, Ochre `#A8791F`, Olive `#6E7A2E`, Teal `#2E7D78`, Cornflower `#3F6FA8`, Violet `#7A5AA8`, Rose `#B0476E`, Slate `#5F6B73`. None is a turn colour. A new character is offered the first colour none of the writer's own characters uses; nothing is pre-assigned. The colour reaches the page as `--cc` on the element (avatar, cast chip, scene card edge, character card, swatch) and defaults to the accent.
+- **Scene card edge.** The one allowed side stripe: a 4px leading edge in the character's colour on scene cards (and a top edge on character cards), because the identity colour is data, not emphasis.
+- **Owed vs waiting.** `--e-owed` lifts your-turn scenes with a shadow tinted by `--cc`; `--e-inset` recesses the waiting section. Hover deepens the shadow only; cards never move under the pointer.
+- **Paper dots.** `--dots`: a 16px dot texture under the lamp glow on the page ground.
+- **Sticky notes.** Parking Lot notes tilt about 0.8° with a strip of tape and straighten on hover or focus. Nowhere else.
+- **Settings.** Motion: Full, Gentle (`data-motion="gentle"`: no stagger, tilt, wheel spin or overshoot) or Off (`data-motion="off"`, same as reduced motion). The OS reduced-motion setting always wins. Density: Cozy or Compact (`data-density="compact"` shrinks `--card-pad` and `--card-gap`).
+- **Terminology.** "RP" is the one word for a container of characters and threads: "An RP is the group, verse or fandom a character writes in." Threads in none are listed under "No RP yet". Retired: "RP section", "RP space", "Unsorted".
+
 ## Shapes
 
-Gently rounded and consistent: chips 6px, controls 10px, tabs 12px, sheets and cards 14px. Trading cards keep their own proportions (640×860) and corner ratio. No side stripes on rounded boxes: emphasis comes from a full hairline, a tint or a leading icon.
+Gently rounded and consistent: chips 6px, controls 10px, tabs 12px, sheets and cards 14px. Trading cards keep their own proportions (640×860) and corner ratio. No side stripes on rounded boxes: emphasis comes from a full hairline, a tint or a leading icon. The one exception is the character-colour edge on scene and character cards (see Depth and identity).
 
 Use the tokens (`--r-chip`, `--r-ctl`, `--r-tab`, `--r-sheet`), never a raw radius. There is no pill radius: count badges and key hints take the chip radius, buttons and toggles the control radius, dialogs and panels the sheet radius. Phone bottom sheets round only their top corners, at the sheet radius.
 

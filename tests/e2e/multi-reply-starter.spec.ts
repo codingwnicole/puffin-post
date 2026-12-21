@@ -15,7 +15,7 @@ async function signedIn(page: Page) {
 }
 
 // Branch cards are collapsed by default and remember being opened, so expand only a collapsed one.
-const card = (page: Page, partner: string) => page.locator('article.branch-card').filter({ has: page.locator('.branch-meta', { hasText: partner }) })
+const card = (page: Page, partner: string) => page.locator('article.branch-card').filter({ has: page.locator('.branch-title', { hasText: partner }) })
 const expand = async (page: Page, partner: string) => {
   const trigger = card(page, partner).locator('.scene-card-trigger')
   if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click()

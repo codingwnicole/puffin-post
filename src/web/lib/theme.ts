@@ -5,6 +5,10 @@ export type ThemePreference = {
   mode: 'light' | 'dark' | 'system'
   /** Accent family ("dashboard skins" on the roadmap). Absent means Meadow, the default. */
   desk?: DeskTheme
+  /** Absent means full motion. prefers-reduced-motion always wins over this. */
+  motion?: 'gentle' | 'off'
+  /** Absent means cozy. */
+  density?: 'compact'
 }
 
 const storageKey = 'puffin-post.theme'
@@ -18,6 +22,8 @@ export function readThemePreference(storage?: Pick<Storage, 'getItem'>): ThemePr
       && typeof value.mode === 'string' && ['light', 'dark', 'system'].includes(value.mode)) {
       const preference = { mode: value.mode } as ThemePreference
       if ('desk' in value && typeof value.desk === 'string' && value.desk !== 'meadow' && deskIds.includes(value.desk)) preference.desk = value.desk as DeskTheme
+      if ('motion' in value && (value.motion === 'gentle' || value.motion === 'off')) preference.motion = value.motion
+      if ('density' in value && value.density === 'compact') preference.density = 'compact'
       return preference
     }
   } catch { /* Storage can be blocked or contain stale data. */ }
@@ -39,6 +45,9 @@ export function applyThemePreference(preference: ThemePreference, systemIsDark =
   const root = document.documentElement, mode = resolveTheme(preference.mode, systemIsDark)
   root.dataset.theme = mode
   root.style.colorScheme = mode
-  if (preference.desk) root.dataset.desk = preference.desk
-  else delete root.dataset.desk
+  for (const key of ['desk', 'motion', 'density'] as const) {
+    const value = preference[key]
+    if (value) root.dataset[key] = value
+    else delete root.dataset[key]
+  }
 }

@@ -508,7 +508,7 @@ export default function WritingSprintsPage({ roomId = '', inviteToken = '' }: { 
         </div>
       </header>
       {!completed || !segment.collapsed ? <>
-        <label className="sprint-field">Reply title<input value={segment.title} maxLength={120} disabled={draftReadOnly} onChange={event => setSegment(segment.id, current => ({ ...current, title: event.target.value }))} placeholder="e.g. Rowan replies to the starter" /></label>
+        <label className="sprint-field">Reply title<input value={segment.title} maxLength={120} disabled={draftReadOnly} onChange={event => setSegment(segment.id, current => ({ ...current, title: event.target.value }))} placeholder="e.g. your character replies to the starter" /></label>
         {!completed && <div className="sprint-associations">
           <label className="sprint-field">Character<select value={segment.characterId ?? ''} disabled={draftReadOnly} onChange={event => setSegment(segment.id, current => ({ ...current, characterId: event.target.value || null }))}><option value="">No character</option>{options.characters.map(character => <option key={character.id} value={character.id}>{character.name}</option>)}</select></label>
           <label className="sprint-field">Tracked thread<select value={segment.starterId ?? ''} disabled={draftReadOnly} onChange={event => setSegment(segment.id, current => ({ ...current, starterId: event.target.value || null }))}><option value="">No thread</option>{threads.map(thread => <option key={thread.starterId} value={thread.starterId}>{[thread.characterName, thread.partnerName].filter(Boolean).join(' × ') || 'Tracked thread'} · {thread.title}</option>)}</select></label>

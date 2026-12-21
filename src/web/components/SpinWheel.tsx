@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNativeDialog } from '../lib/dialog'
 import { spinLanding } from '../lib/spin-wheel'
+import { motionLevel } from '../lib/motion'
 
 export type SpinItem = { id: string; label: string; context?: string; href?: string; actionLabel?: string; external?: boolean }
 const TINTS = ['var(--highlight)', 'var(--peach-t)', 'var(--lav-t)', 'var(--surface-muted)']
@@ -48,7 +49,7 @@ export default function SpinWheel({ items, empty, title = 'Pick your next reply'
     setChosen(null)
     setCopied('')
     setRotation(current => spinLanding(current, index, items.length))
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || items.length === 1) { reveal(); return }
+    if (motionLevel() !== 'full' || items.length === 1) { reveal(); return }
     setSpinning(true)
     // transitionend normally completes; timeout covers background tabs or interrupted transitions.
     done.current = setTimeout(reveal, SPIN_MS + 100)

@@ -1,7 +1,7 @@
 import { useRef, type FormEvent } from 'react'
 import type { TrackingOptions } from '../lib/api'
 import { useNativeDialog } from '../lib/dialog'
-import StarterFields from './StarterFields'
+import StarterFields, { LAST_THREAD_KEY } from './StarterFields'
 
 /** The one Add a thread form, as a dialog. Used by the Dashboard (#quick-add) and by Tumblr activity's "Add to
  * tracker", so tracking a scene is the same process everywhere. A post link prefills what Thread Buddy can read;
@@ -24,5 +24,6 @@ export function starterPayload(form: HTMLFormElement) {
   const payload: Record<string, FormDataEntryValue | null> = Object.fromEntries(new FormData(form))
   payload.groupId = payload.groupId || null
   payload.partnerBlogIdentifier = payload.partnerBlogIdentifier || null
+  try { localStorage.setItem(LAST_THREAD_KEY, JSON.stringify({ groupId: payload.groupId || undefined, characterId: payload.characterId || undefined })) } catch { /* convenience only */ }
   return payload
 }

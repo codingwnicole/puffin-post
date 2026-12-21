@@ -92,6 +92,7 @@ test.describe('T7d view transitions', () => {
     const errors: string[] = []
     page.on('pageerror', e => errors.push(e.message.slice(0, 120)))
     await signedIn(page)
+    await page.addInitScript(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }); await page.evaluate(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }) // these checks cover the Details view; Cards is the default
     await page.goto('/#characters', { waitUntil: 'networkidle' })
     await expect(page.locator('.character-card-top-link')).toBeVisible()
     if (errors.length) console.log('PAGEERRORS:', errors.join(' | '))

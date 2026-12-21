@@ -78,22 +78,21 @@ test.describe('inbox stale-while-revalidate (T4)', () => {
     await page.goto('/#/inbox')
     // The branch title renders inside the collapsed row (strong.branch-title); wait
     // for the first render.
-    await expect(page.locator('.branch-title strong', { hasText: 'The Long Scene' })).toBeVisible()
+    await expect(page.locator('.branch-title', { hasText: 'The Long Scene' })).toBeVisible()
     const firstRenderHits = inboxHits
 
     // Stale-while-revalidate contract: a FAILED background refresh (no fresh data to
     // swap in) keeps the already-loaded content and only surfaces the error — it never
     // blanks the rows. Trigger a refresh by toggling a filter back to its default.
     failInbox = true
-    await page.locator('.filter-panel summary').click() // the filter panel starts collapsed
     const show = page.locator('.filter-bar select').first()
     await show.selectOption('your_turn')
     await show.selectOption('')
 
     // Content is kept (not blanked) and the failure is surfaced as an alert.
     await expect(page.getByRole('alert').filter({ hasText: 'refresh failed' })).toBeVisible()
-    await expect(page.locator('.branch-title strong', { hasText: 'The Long Scene' })).toBeVisible()
-    await expect(page.locator('.branch-title strong', { hasText: 'A Second Scene' })).toBeVisible()
+    await expect(page.locator('.branch-title', { hasText: 'The Long Scene' })).toBeVisible()
+    await expect(page.locator('.branch-title', { hasText: 'A Second Scene' })).toBeVisible()
     // A refresh actually fired (proves this is a real revalidation, not the first load).
     expect(inboxHits).toBeGreaterThan(firstRenderHits)
   })
@@ -105,7 +104,6 @@ test.describe('inbox filter mirroring (T5)', () => {
     await page.route('**/api/inbox**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(inboxWith(['A Scene'])) }))
 
     await page.goto('/#/inbox')
-    await page.locator('.filter-panel summary').click() // the filter panel starts collapsed
     const search = page.locator('.filter-bar input[placeholder="Scene, character, partner"]')
     await expect(search).toBeVisible()
 

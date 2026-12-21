@@ -28,6 +28,11 @@ describe('theme preferences', () => {
     expect(readThemePreference({ getItem: () => '{"mode":"sepia","desk":"tidepool"}' })).toEqual({ mode: 'system' })
   })
 
+  it('keeps valid motion and density choices only', () => {
+    expect(readThemePreference({ getItem: () => '{"mode":"dark","motion":"gentle","density":"compact"}' })).toEqual({ mode: 'dark', motion: 'gentle', density: 'compact' })
+    expect(readThemePreference({ getItem: () => '{"mode":"dark","motion":"wild","density":"huge"}' })).toEqual({ mode: 'dark' })
+  })
+
   it('works when local storage is unavailable', () => {
     expect(readThemePreference({ getItem: () => { throw new Error('blocked') } })).toEqual({ mode: 'system' })
     expect(() => saveThemePreference({ mode: 'dark' }, { setItem: () => { throw new Error('full') } })).not.toThrow()

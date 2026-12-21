@@ -290,25 +290,20 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-dashboard .oldest-owed .branch-card{box-shadow:var(--e2),0 0 0 2px var(--turn)}
 .branch-card.is-picked{box-shadow:var(--e2),0 0 0 3px var(--accent);animation:rd-settle var(--motion-long) var(--ease-settle)}
 @keyframes rd-settle{0%{transform:scale(.97) rotate(-.6deg)}60%{transform:scale(1.015) rotate(.2deg)}100%{transform:none}}
-.scene-card-trigger{display:grid;gap:8px;width:100%;padding:0;border:0;background:none;text-align:left;color:inherit;cursor:pointer}
 .branch-heading{display:flex;gap:10px;align-items:flex-start}
 .branch-title{display:grid;gap:2px;flex:1;min-width:0}
 .branch-meta{font:600 11px/1.3 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--subtle)}
 .branch-title strong{font:600 15px/1.35 var(--f-ui);color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.branch-premise{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:400 15px/1.5 var(--f-read);color:var(--muted)}
-.scene-card-hint{font-size:13px;font-weight:600;color:var(--muted)}
 .turn-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border:0;border-radius:var(--r-chip);font:600 12px/1.5 var(--f-ui);white-space:nowrap;background:var(--wait-t);color:var(--wait)}
 .turn-badge.turn-your_turn{background:var(--turn-t);color:var(--turn)}
 .turn-badge.turn-archived{background:var(--dorm-t);color:var(--dorm)}
 .turn-badge .icon{--icon-size:.95rem}
-.branch-turn-actions{display:inline-grid;grid-template-columns:1fr 1fr;margin-top:8px;padding:2px;border-radius:var(--r-ctl);background:var(--sheet-3)}
 .scene-card-expanded{margin-top:12px;padding-top:12px;border-top:1px dashed var(--border)}
 .branch-excerpt{font:400 16px/1.6 var(--f-read);color:var(--text)}
 
 
 /* legacy button and card defaults still reach these; pin them */
 .branch-card.tracking-card{margin:0;padding:12px 14px;border:0}
-.branch-card .scene-card-trigger{grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:start;min-height:0;padding:0;border:0;border-radius:var(--r-ctl);background:none;box-shadow:none;font:inherit}
 .rd-dashboard .reply-run > div:last-child{flex:1;min-width:0}
 .spin-wheel{flex-wrap:wrap}
 .spin-wheel>button{min-height:44px;padding:8px 14px;font:600 14px/1.3 var(--f-ui)}
@@ -409,9 +404,6 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 
 /* filter tray, empty states, skeletons, load more (Dashboard) */
 .rd-dashboard .filter-panel{margin:0 0 16px;border:0;background:none;box-shadow:none}
-.rd-dashboard .filter-panel > summary{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--surface);color:var(--muted);font:600 13.5px/1 var(--f-ui);cursor:pointer;list-style:none}
-.rd-dashboard .filter-panel > summary::-webkit-details-marker{display:none}
-.rd-dashboard .filter-panel[open] > summary{background:var(--sheet-3);color:var(--text);border-color:transparent}
 .rd-dashboard .filter-bar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:12px;margin-top:10px;padding:14px;border:0;border-radius:var(--r-sheet);background:var(--surface-muted);box-shadow:inset 0 0 0 1px var(--border);animation:rd-tray var(--motion-med) var(--ease-out)}
 @keyframes rd-tray{from{opacity:0;transform:translateY(-6px)}}
 .rd-dashboard .filter-bar label{display:grid;gap:6px;font:500 13.5px var(--f-ui);color:var(--text)}
@@ -798,13 +790,8 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 /* readable sizes: nothing people read below 12px */
 .rd-beta{font-size:12px}
 .rd-dashboard .summary-card .reply-donut span{font-size:12px!important;letter-spacing:.04em}
-/* the filter toggle keeps its arrow at every width (a phone rule had dropped the marker) */
-.rd-dashboard .filter-panel>details>summary{display:inline-flex;align-items:center;gap:8px;min-height:40px;list-style:none;cursor:pointer;font-weight:600}
-.rd-dashboard .filter-panel>details>summary::-webkit-details-marker{display:none}
-.rd-dashboard .filter-panel>details>summary::before{content:"";width:0;height:0;border-left:6px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform var(--motion-fast) var(--ease-out)}
-.rd-dashboard .filter-panel>details[open]>summary::before{transform:rotate(90deg)}
 /* touch: 44px targets for the Dashboard's controls */
-@media (pointer:coarse){.rd-shell .turn-action,.rd-dashboard .do-next,.rd-dashboard .inbox-summary button,.rd-dashboard .filter-panel>details>summary,.rd-dashboard .inbox-hero .quick-add-link{min-height:44px}}
+@media (pointer:coarse){.rd-shell .turn-action,.rd-dashboard .do-next,.rd-dashboard .inbox-summary button,.rd-dashboard .inbox-hero .quick-add-link{min-height:44px}}
 /* phone: content sooner. Compact Reply run and no card-in-card around scenes */
 @media (max-width:600px){
   .rd-dashboard .inbox-hero{gap:12px;margin-bottom:12px}
@@ -815,15 +802,10 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 }
 
 /* ======================= scene cards: less repetition (critique P3, 2026-11-24) =======================
-   No avatar inside a character stack (BranchRow showAvatar=false), the pairing line only when the title differs,
-   and a quiet "Details ›" hint that sits beside the turn action instead of taking its own row. */
+   No avatar inside a character stack (BranchRow showAvatar=false). */
 .branch-card{position:relative}
 .branch-meta{font:500 12.5px/1.3 var(--f-ui);letter-spacing:0;text-transform:none;color:var(--muted)}
-.branch-card .scene-card-hint{position:absolute;right:14px;bottom:22px;display:inline-flex;align-items:center;gap:4px;font:600 13px/1 var(--f-ui);color:var(--muted)}
 .branch-card .scene-card-hint::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg)}
-.branch-card .scene-card-trigger:hover .scene-card-hint,.branch-card .scene-card-trigger:focus-visible .scene-card-hint{color:var(--text)}
-.branch-card .branch-turn-actions{padding-right:84px}
-.branch-card:not(:has(.branch-turn-actions)) .scene-card-hint{position:static;justify-self:end}
 
 /* ======================= phase 5: the desk rail (DeskRail.tsx) =======================
    A third column at 1280px and wider: focus timer, music, quick note. Collapses to a slim strip with the time.
@@ -995,14 +977,10 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 ::view-transition-group(.scene){animation-duration:var(--motion-long);animation-timing-function:var(--ease-settle)}
 ::view-transition-old(.scene),::view-transition-new(.scene){animation-duration:var(--motion-med)}
 
-/* Stationary scene targets. The legacy hover brightness filter and press transform create a new
-   containing block, relocating the absolute Details hint from the card into its summary button. */
 .branch-card .scene-card-trigger,.branch-card .scene-card-trigger:is(:hover,:focus-visible,:active){transform:none;filter:none;transition:color var(--motion-fast) var(--ease-out)}
-.branch-card .scene-card-hint{min-width:64px;min-height:44px;justify-content:center;bottom:10px;right:10px;color:var(--focus)}
 .branch-card:focus-within{outline:2px solid var(--focus);outline-offset:3px}
 .branch-card .branch-heading{flex-wrap:wrap}
 .branch-card .branch-title{flex-basis:120px;overflow-wrap:anywhere}
-.branch-card .branch-premise{overflow-wrap:anywhere}
 
 /* Targeted sizing repairs: let content wrap and fields remain readable, rather than shrinking the page. */
 .plotting-pulse>div:last-child{min-width:0;flex:1}
@@ -1061,3 +1039,144 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 
 
 
+
+/* ======================= 2026-12 redesign handoff: depth, identity, settings (DESIGN.md "Depth and identity") ======================= */
+/* Motion choice from Settings (lib/theme.ts). Off matches the reduced-motion block; Gentle drops cascades, tilt,
+   the wheel spin and the settle overshoot but keeps short fades. The OS setting still wins (block at the top). */
+:root[data-motion="off"]{--motion-fast:0s;--motion-med:0s;--motion-exit:0s;--motion-slow:0s;--motion-long:0s;--motion-stagger:0s;--motion-wheel:0ms}
+:root[data-motion="off"] *,:root[data-motion="off"] *::before,:root[data-motion="off"] *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+:root[data-motion="gentle"]{--motion-stagger:0s;--motion-wheel:0ms;--ease-settle:var(--ease-out)}
+:root[data-motion] .tcard{transform:none}
+
+/* Elevation: owed scenes sit highest with a shadow tinted by the character's colour (--cc), waiting ones are
+   recessed into the sheet, the page itself carries a faint paper-dot texture. */
+:root{--cc:var(--accent);--e-owed:0 1px 2px rgb(45 41 37/.06),0 14px 28px -14px color-mix(in srgb,var(--cc) 55%,transparent);--e-inset:inset 0 1px 3px rgb(45 41 37/.08),inset 0 0 0 1px var(--border-soft);--dots:rgb(45 41 37/.045);--card-pad:14px 16px;--card-gap:14px}
+:root[data-theme="dark"]{--e-owed:0 1px 2px rgb(0 0 0/.3),0 14px 28px -14px color-mix(in srgb,var(--cc) 45%,black);--e-inset:inset 0 1px 3px rgb(0 0 0/.35),inset 0 0 0 1px var(--border-soft);--dots:rgb(255 240 220/.03)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--e-owed:0 1px 2px rgb(0 0 0/.3),0 14px 28px -14px color-mix(in srgb,var(--cc) 45%,black);--e-inset:inset 0 1px 3px rgb(0 0 0/.35),inset 0 0 0 1px var(--border-soft);--dots:rgb(255 240 220/.03)}}
+:root[data-density="compact"]{--card-pad:9px 12px;--card-gap:8px}
+body{background:radial-gradient(900px 520px at 8% -8%,var(--lamp),transparent 65%) no-repeat,radial-gradient(var(--dots) 1px,transparent 1.4px) 0 0/16px 16px,var(--canvas)}
+
+/* Scene cards: character colour on the edge, excerpt, days waiting, actions in one row. */
+.branch-card,.branch-card.tracking-card{padding:var(--card-pad);border-left:4px solid var(--cc)}
+.branch-card.status-your_turn{box-shadow:var(--e-owed);background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 7%,var(--surface)),var(--surface) 55%)}
+/* Lift by shadow only: moving the card would move the buttons under the pointer. */
+.branch-card.status-your_turn:hover:not(:has(dialog[open])){box-shadow:var(--e-owed),var(--e2)}
+.rd-recessed .branch-card{background:var(--surface-muted);box-shadow:var(--e-inset)}
+.rd-dashboard .branch-list,.rd-dashboard .owed-lane .branch-list{gap:var(--card-gap)}
+.branch-title strong{-webkit-line-clamp:2}
+.rd-excerpt{margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font:400 15px/1.5 var(--f-read);color:var(--muted)}
+.rd-wait{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:var(--r-chip);background:var(--sheet-3);color:var(--muted);font:600 12px/1.5 var(--f-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rd-wait .icon{--icon-size:.9rem}
+.rd-wait[data-stale]{background:var(--danger-t);color:var(--danger)}
+.branch-turn-actions{align-items:center}
+.branch-turn-actions .button.secondary-button{min-height:40px;padding:8px 14px;border-radius:var(--r-ctl);font:600 14px/1.2 var(--f-ui);text-decoration:none}
+.branch-card .scene-card-trigger{display:inline-flex;align-items:center;margin-left:auto;min-height:40px;padding:0 6px;border:0;background:none;color:var(--focus);font:600 13.5px/1 var(--f-ui);cursor:pointer}
+.branch-card .scene-card-hint{display:inline-flex;align-items:center;gap:5px}
+@media (pointer:coarse){.branch-card .scene-card-trigger,.branch-turn-actions .button.secondary-button{min-height:44px}}
+
+/* Cast strip and partner chips: always visible, counts on each. */
+.rd-dash-filters{display:grid;gap:12px;margin:0 0 16px}
+.rd-cast{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.rd-cast-chip{display:flex;flex:none;align-items:center;gap:8px;min-height:48px;padding:5px 12px 5px 5px;border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--surface);color:var(--text);text-align:left;cursor:pointer;box-shadow:inset 0 -3px 0 var(--cc);transition:transform var(--motion-fast) var(--ease-settle),box-shadow var(--motion-fast) var(--ease-out)}
+.rd-cast-chip:hover{transform:translateY(-1px);box-shadow:inset 0 -3px 0 var(--cc),var(--e1)}
+.rd-cast-chip[aria-pressed="true"]{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,var(--surface));box-shadow:0 0 0 1px var(--cc)}
+.rd-cast-chip .initials-avatar{width:36px;height:36px;flex:none}
+.rd-cast-chip span{display:grid;line-height:1.25}
+.rd-cast-chip strong{font:600 14px var(--f-ui);white-space:nowrap}
+.rd-cast-chip small{font:500 12px var(--f-ui);color:var(--muted);white-space:nowrap}
+.rd-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rd-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;max-width:100%;padding:4px 10px;border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--surface);color:var(--text);font:500 13.5px var(--f-ui);overflow-wrap:anywhere;cursor:pointer}
+.rd-chip[aria-pressed="true"]{border-color:var(--focus);background:var(--wait-t)}
+.rd-chip-count{padding:0 6px;border-radius:var(--r-chip);background:var(--sheet-3);color:var(--muted);font:700 12px/1.5 var(--f-ui)}
+@media (pointer:coarse){.rd-chip{min-height:44px}}
+.rd-dashboard .filter-bar{margin-top:0}
+
+/* Waiting on partners: summarised in one line, recessed below the owed queue. */
+.rd-rest-head{margin:0 0 14px}
+.rd-rest-head .rest-heading{margin:0}
+.rd-rest-head p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.rd-recessed{padding:14px;border-radius:var(--r-sheet);background:color-mix(in srgb,var(--sheet-3) 45%,transparent)}
+
+/* Desk rail: collapsed to a slim bar by default (three shortcuts that open it). */
+.rd-desk-minis{display:grid;gap:8px}
+.rd-desk-mini .icon{--icon-size:18px}
+
+/* Character colour swatches and RP placement (Characters page). */
+.rd-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:0;border:0}
+.rd-swatches legend{float:left;margin-right:6px;font:600 13px/2 var(--f-ui);color:var(--text)}
+.rd-swatch{position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--cc);box-shadow:inset 0 0 0 2px rgb(255 255 255/.35);cursor:pointer;transition:transform var(--motion-fast) var(--ease-settle)}
+.rd-swatch:hover{transform:scale(1.08)}
+.rd-swatch input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.rd-swatch:has(input:checked){box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--text)}
+.rd-swatch:has(input:checked)::after{content:"";width:8px;height:14px;margin-top:-3px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.rd-swatch:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:4px}
+@media (pointer:coarse){.rd-swatch{width:40px;height:40px}}
+.rd-rp-placement{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rd-rp-placement ul{margin:0;padding:0;list-style:none}
+.rd-rp-placement .rd-chip .text-button{min-width:28px;min-height:28px;padding:0;text-decoration:none}
+.rd-rp-placement label{display:grid;gap:4px;font:500 13px var(--f-ui)}
+.character-card.tracking-card{border-top:4px solid var(--cc,var(--border))}
+.rd-tile-setup{margin-top:8px}
+.rd-tile-setup summary{min-height:40px;display:flex;align-items:center;cursor:pointer;font:600 14px var(--f-ui);color:var(--focus)}
+.rd-tile-setup[open]{display:grid;gap:10px}
+
+/* Add a character: Who → Home → Look, form beside a live preview. */
+.rd-add-character .rd-dialog-card{max-width:760px}
+.rd-steps{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;padding:0;list-style:none}
+.rd-steps .text-button{min-height:36px;padding:0;color:var(--muted);text-decoration:none}
+.rd-steps [aria-current="step"] .text-button{color:var(--text);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.rd-add-grid{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;align-items:start}
+.rd-add-form{display:grid;gap:14px}
+.rd-add-form code{overflow-wrap:anywhere}
+.rd-add-preview{position:sticky;top:0;display:grid;justify-items:center;gap:8px;padding:22px 16px;border-radius:var(--r-sheet);background:linear-gradient(170deg,color-mix(in srgb,var(--cc) 18%,var(--surface)),var(--surface) 70%);box-shadow:var(--e-owed);text-align:center;transform:rotate(-1deg);transition:transform var(--motion-med) var(--ease-settle)}
+.rd-add-preview:hover{transform:none}
+.rd-add-preview .initials-avatar{width:72px;height:72px;font-size:24px}
+.rd-add-preview strong{font:400 22px/1.2 var(--f-display);overflow-wrap:anywhere}
+.rd-add-preview q{font:italic 400 15px/1.45 var(--f-read);color:var(--muted);overflow-wrap:anywhere}
+.rd-add-preview small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+@media (max-width:640px){.rd-add-grid{grid-template-columns:1fr}.rd-add-preview{position:static;order:-1;transform:none}}
+
+/* First-time setup and "just added" finishing touches. */
+.rd-setup,.rd-next-steps{display:grid;gap:12px;margin:0 0 18px}
+.rd-setup-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.rd-setup-head p{margin:2px 0 0;color:var(--muted)}
+.rd-setup progress{width:160px;height:8px;accent-color:var(--accent)}
+.rd-setup ol,.rd-next-steps ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px;margin:0;padding:0;list-style:none}
+.rd-setup li{display:grid;gap:4px;padding:12px;border-radius:var(--r-ctl);background:var(--surface-muted);box-shadow:var(--e-inset)}
+.rd-setup li a{font-weight:600}
+.rd-setup li small{color:var(--muted);font-size:13px}
+.rd-setup li[data-done]{opacity:.75}
+.rd-setup-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.rd-next-steps{border-top:4px solid var(--cc,var(--accent))}
+.rd-next-steps li[data-done]{color:var(--muted)}
+.rd-plain-list{display:grid;gap:10px;margin:0 0 14px;padding:0;list-style:none}
+.rd-plain-list li{overflow-wrap:anywhere}
+.rd-plain-list span,.rd-plain-list time{color:var(--muted);font-size:14px}
+.rd-activity-known h3{margin:14px 0 8px;font:600 15px var(--f-ui)}
+
+/* Parking Lot: notes are sticky notes, a little crooked, taped down; they straighten when you reach for one. */
+.rd-shell main .parking-lane{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px 18px;align-items:start}
+.rd-shell main .parking-lane>h2{grid-column:1/-1;margin-bottom:0}
+.rd-shell main .parking-lane>.tracking-card{position:relative;margin:0;background:linear-gradient(180deg,color-mix(in srgb,var(--peach-t) 70%,var(--surface)),var(--surface) 85%);box-shadow:var(--e2);transform:rotate(-.8deg);transition:transform var(--motion-med) var(--ease-settle),box-shadow var(--motion-med) var(--ease-out)}
+.rd-shell main .parking-lane>.tracking-card:nth-of-type(even){transform:rotate(.7deg);background:linear-gradient(180deg,color-mix(in srgb,var(--lav-t) 70%,var(--surface)),var(--surface) 85%)}
+.rd-shell main .parking-lane>.tracking-card:nth-of-type(3n){background:linear-gradient(180deg,color-mix(in srgb,var(--starter-t) 70%,var(--surface)),var(--surface) 85%)}
+.rd-shell main .parking-lane>.tracking-card::before{content:"";position:absolute;top:-9px;left:50%;width:74px;height:20px;margin-left:-37px;background:color-mix(in srgb,var(--sheet-3) 80%,transparent);box-shadow:0 1px 2px rgb(45 41 37/.08);transform:rotate(-2deg);pointer-events:none}
+.rd-shell main .parking-lane>.tracking-card:is(:hover,:focus-within){transform:none;box-shadow:var(--e3)}
+.rd-empty-note{max-width:62ch;color:var(--muted)}
+.rd-roll{min-height:1.6em;margin:8px 0 0;font:400 28px/1.2 var(--f-display);color:var(--text)}
+.rd-setup-compact{padding:10px 16px}
+.rd-setup-compact summary{min-height:40px;display:flex;align-items:center;cursor:pointer;font:600 14px var(--f-ui);color:var(--muted)}
+.rd-setup-compact[open]{display:grid;gap:12px}
+@media (max-width:600px){
+  .rd-chips:not(ul){flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+  .rd-chip{flex:none}
+  .rd-dashboard .filter-bar{grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+  .rd-dashboard .filter-bar label:last-child{grid-column:1/-1}
+  .rd-dash-filters{gap:8px}
+}
+.rd-cast-chip{max-width:240px}
+.rd-cast-chip span{min-width:0}
+.rd-cast-chip strong,.rd-cast-chip small{overflow:hidden;text-overflow:ellipsis}
+.rd-shell main .rd-setup-compact.tracking-card{padding:4px 16px;min-height:0;margin-bottom:12px}
+@media (max-width:600px){.rd-dashboard .inbox-summary{flex-direction:row;align-items:center}.rd-dashboard .inbox-summary>div:empty{display:none}}
+.rd-recessed:empty{display:none}
