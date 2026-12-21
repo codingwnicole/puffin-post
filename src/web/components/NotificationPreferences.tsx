@@ -7,7 +7,7 @@ type Preferences = {
   timezone: string; quietStartLocal: number | null; quietEndLocal: number | null; emailAvailable: boolean
 }
 
-const DEFAULTS: Preferences = { inAppEnabled: true, pushEnabled: false, pushDevices: 0, globalMuted: false, notifyReplies: true, notifyReminders: true, notifyPossibleThreads: true, notifyActivityRequirements: true, timezone: 'UTC', quietStartLocal: null, quietEndLocal: null, emailAvailable: false }
+const DEFAULTS: Preferences = { inAppEnabled: true, pushEnabled: false, pushDevices: 0, globalMuted: false, notifyReplies: true, notifyReminders: true, notifyPossibleThreads: true, notifyActivityRequirements: true, timezone: '', quietStartLocal: null, quietEndLocal: null, emailAvailable: false }
 
 function waitForActive(registration: ServiceWorkerRegistration): Promise<ServiceWorker> {
   if (registration.active?.state === 'activated') return Promise.resolve(registration.active)
@@ -52,7 +52,7 @@ export default function NotificationPreferences() {
 
   async function save() {
     setBusy(true); setStatus(''); setError('')
-    try { await api('/notifications/preferences', 'PUT', prefs); setSaveNeeded(false); setStatus('Notification preferences saved.') }
+    try { await api('/notifications/preferences', 'PUT', { ...prefs, timezone: prefs.timezone || browserTimezone }); setSaveNeeded(false); setStatus('Notification preferences saved.') }
     catch (problem) { setError((problem as Error).message) }
     finally { setBusy(false) }
   }
@@ -66,7 +66,7 @@ export default function NotificationPreferences() {
         subscription = await registration?.pushManager.getSubscription() ?? null
         await api('/push/subscription', 'DELETE')
         if (subscription) await subscription.unsubscribe()
-        const next = { ...prefs, pushEnabled: false, pushDevices: 0 }
+        const next = { ...prefs, timezone: prefs.timezone || browserTimezone, pushEnabled: false, pushDevices: 0 }
         setPrefs(next); await api('/notifications/preferences', 'PUT', next); setStatus('Browser push is off for this account.')
         return
       }
@@ -86,7 +86,7 @@ export default function NotificationPreferences() {
       subscription = await activeRegistration.pushManager.getSubscription()
       if (!subscription) subscription = await activeRegistration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes })
       await api('/push/subscription', 'POST', { endpoint: subscription.endpoint })
-      const next = { ...prefs, pushEnabled: true, pushDevices: Math.max(1, prefs.pushDevices) }
+      const next = { ...prefs, timezone: prefs.timezone || browserTimezone, pushEnabled: true, pushDevices: Math.max(1, prefs.pushDevices) }
       setPrefs(next); await api('/notifications/preferences', 'PUT', next); setStatus('Browser push is connected. Send a test to check this device.')
     } catch (problem) {
       if (subscription) await subscription.unsubscribe().catch(() => undefined)

@@ -4,8 +4,9 @@ import type { Env } from '../worker'
 import { requireWorkspace } from '../auth/sessions'
 
 const encode=(value:Uint8Array|string)=>btoa(typeof value==='string'?value:String.fromCharCode(...value)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
-const decode=(value:string)=>Uint8Array.from(atob(value.replaceAll('-','+').replaceAll('_','/')).padEnd(Math.ceil(value.length/4)*4,'=').split(''),x=>x.charCodeAt(0))
-function publicKey(secret:string){const key=JSON.parse(secret) as JsonWebKey;return encode(Uint8Array.from([4,...decode(key.x!),...decode(key.y!)]))}
+// Pad the base64 text before atob: padding the decoded bytes appended '=' bytes and made the public key 89 bytes, which browsers reject.
+const decode=(value:string)=>Uint8Array.from(atob(value.replaceAll('-','+').replaceAll('_','/').padEnd(Math.ceil(value.length/4)*4,'=')),x=>x.charCodeAt(0))
+export function publicKey(secret:string){const key=JSON.parse(secret) as JsonWebKey;return encode(Uint8Array.from([4,...decode(key.x!),...decode(key.y!)]))}
 async function vapid(endpoint:string,secret:string){const header=encode(JSON.stringify({typ:'JWT',alg:'ES256'})),payload=encode(JSON.stringify({aud:new URL(endpoint).origin,exp:Math.floor(Date.now()/1000)+3600,sub:'mailto:notifications@rpthreadbuddy.app'})),key=await crypto.subtle.importKey('jwk',JSON.parse(secret),{name:'ECDSA',namedCurve:'P-256'},false,['sign']),signature=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,new TextEncoder().encode(`${header}.${payload}`)));return `vapid t=${header}.${payload}.${encode(signature)}, k=${publicKey(secret)}`}
 // ponytail: pushes carry no body, so no payload encryption (RFC 8291) is needed; the service worker shows
 // generic text. Store the subscription's p256dh/auth keys and encrypt if per-push text ever matters.

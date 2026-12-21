@@ -150,6 +150,7 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
   app.route('/api/title-styles',titleStyleRoutes())
   app.route('/api/tumblr-activity',tumblrActivityRoutes())
   app.route('/api/character-planner',characterPlannerRoutes())
+  app.route('/api/goals',goalRoutes())
   app.route('/api/feature-suggestions',featureSuggestionRoutes())
   app.route('/api/support',supportRoutes())
   app.route('/api/roadmap',roadmapRoutes())

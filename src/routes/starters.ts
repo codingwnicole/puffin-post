@@ -87,7 +87,7 @@ export function starterRoutes() {
       : clickedPost
     const post = rootPost ?? clickedPost
     const tags = new Set([...clickedPost.tags, ...post.tags].map(normalizeTumblrTag))
-    const candidates = rules.results.filter(rule => !rule.characterTag || tags.has(rule.characterTag)).map(rule => ({ characterId:rule.characterId, characterName:rule.characterName, characterTag:rule.characterTag }))
+    const candidates = rules.results.filter(rule => !rule.characterTag || tags.has(normalizeTumblrTag(rule.characterTag))).map(rule => ({ characterId:rule.characterId, characterName:rule.characterName, characterTag:rule.characterTag }))
     const assignedBlogs = characterId ? await characterBlogIdentifiers(scope, characterId) : new Set<string>()
     const connectedAccounts = await scope.db.prepare("SELECT account_metadata_json AS metadata FROM tumblr_connections WHERE workspace_id=? AND status='active'").bind(scope.workspaceId).all<{metadata:string}>()
     const ownedBlogs = ownedTumblrBlogs(connectedAccounts.results.map(account => account.metadata))
