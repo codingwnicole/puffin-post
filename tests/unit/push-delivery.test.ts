@@ -42,3 +42,15 @@ it('continues immediate notifications after one device throws', async () => {
   // Push services reject unencrypted bodies; we send none.
   expect(fetcher.mock.calls[1][1].body).toBeUndefined()
 })
+
+it('serves a 65-byte uncompressed P-256 public key that browsers accept as applicationServerKey', async () => {
+  const { publicKey: vapidPublicKey } = await import('../../src/routes/push')
+  const key = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
+  const jwk = await crypto.subtle.exportKey('jwk', key.privateKey)
+  const encoded = vapidPublicKey(JSON.stringify(jwk))
+  const bytes = Uint8Array.from(atob(encoded.replaceAll('-', '+').replaceAll('_', '/').padEnd(Math.ceil(encoded.length / 4) * 4, '=')), c => c.charCodeAt(0))
+  expect(bytes.length).toBe(65)
+  expect(bytes[0]).toBe(4)
+  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', key.publicKey))
+  expect([...bytes]).toEqual([...raw])
+})

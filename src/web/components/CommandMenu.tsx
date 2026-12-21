@@ -28,8 +28,11 @@ export default function CommandMenu({ open, onClose }: { open: boolean; onClose:
     { kind: 'route', id: 'archived', label: 'Archived threads', route: 'dashboard?archivedOnly=true' },
     { kind: 'route', id: 'planner', label: 'Character ideas', route: 'planner' },
     { kind: 'route', id: 'tools', label: 'Writing tools', route: 'tools' },
+    { kind: 'route', id: 'goals', label: 'Writing goals', route: 'goals' },
     { kind: 'route', id: 'connections', label: 'Connected accounts', route: 'connections' },
     { kind: 'route', id: 'settings', label: 'Settings', route: 'settings' },
+    { kind: 'route', id: 'roadmap', label: "What's coming", route: 'roadmap' },
+    { kind: 'route', id: 'support', label: 'Help & feedback', route: 'support' },
   ], [])
 
   const filtered = useMemo(() => {

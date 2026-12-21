@@ -48,16 +48,19 @@ export default function ConnectionsPage(){
   const untagged=sharing.filter(item=>!item.characterTag)
   const [tagFormat,setTagFormat]=useState(readTagFormat),suggestTag=(name:string)=>formatTag(name,tagFormat)
   const characterName=options.characters.find(character=>character.id===characterId)?.name??''
+  // The chosen character may already be on this blog: start from their saved tag so one click can't overwrite it.
+  const current=(active?.assignments??[]).find(item=>item.blogIdentifier===blog&&item.characterId===characterId)
+  const fallbackTag=current?.characterTag?humanTag(current.characterTag):characterName?suggestTag(characterName):''
   async function assign(event:FormEvent<HTMLFormElement>){event.preventDefault();setError('');setNotice('');setSaving(true)
     try{
       for(const item of untagged)await api(`/connections/${connectionId}/blogs`,'POST',{characterId:item.characterId,blogIdentifier:blog,displayLabel:blog,characterTag:humanTag(otherTags[item.id]??suggestTag(item.characterName))})
-      await api(`/connections/${connectionId}/blogs`,'POST',{characterId,blogIdentifier:blog,displayLabel:blog,characterTag:sharing.length||tag.trim()?humanTag(tag||suggestTag(characterName)):''})
+      await api(`/connections/${connectionId}/blogs`,'POST',{characterId,blogIdentifier:blog,displayLabel:blog,characterTag:sharing.length||tag.trim()||current?.characterTag?humanTag(tag||fallbackTag):''})
       setAssigning(false);setTag('');setOtherTags({});setNotice(`${characterName} now writes on ${blogLabel(blog)}. Existing threads and history are unchanged.`);await load()
     }catch(problem){setError((problem as Error).message)}finally{setSaving(false)}}
   const assignForm=<form onSubmit={assign} className="assignment-form"><label>Character<select value={characterId} onChange={event=>setCharacterId(event.target.value)}>{options.characters.map(character=><option key={character.id} value={character.id}>{character.name}{assignedIds.has(character.id)?' (has a blog)':''}</option>)}</select></label><label>Account<select value={connectionId} onChange={event=>chooseConnection(event.target.value)}>{connections.map((connection,index)=><option key={connection.id} value={connection.id}>Tumblr account {index+1}</option>)}</select></label><label>Blog<select value={blog} onChange={event=>setBlog(event.target.value)}>{active?.blogs.map(value=><option key={value} value={value}>{blogLabel(value)}</option>)}</select></label>
     <p className="field-help rd-span">On a blog several characters share, each one's posts are found by the tag you already put on them.{sharing.length?` ${sharing.map(item=>item.characterName).join(', ')} already ${sharing.length===1?'writes':'write'} here.`:' Leave the tag empty if this character writes every post on the blog.'}</p>
     <TagFormatSelect value={tagFormat} onChange={setTagFormat}/>
-    <label>{characterName||'Character'}’s tag<input value={tag} onChange={event=>setTag(event.target.value)} maxLength={200} required={sharing.length>0} placeholder={characterName?suggestTag(characterName):'tag'}/><span className="field-help">Saved as #{humanTag(tag||(characterName?suggestTag(characterName):'tag'))}</span></label>
+    <label>{characterName||'Character'}’s tag<input value={tag} onChange={event=>setTag(event.target.value)} maxLength={200} required={sharing.length>0} placeholder={fallbackTag||'tag'}/><span className="field-help">{current?`${characterName} is already on this blog. `:''}Saved as #{humanTag(tag||fallbackTag||'tag')}</span></label>
     {untagged.map(item=><label key={item.id}>{item.characterName}’s tag<input value={otherTags[item.id]??suggestTag(item.characterName)} onChange={event=>setOtherTags(current=>({...current,[item.id]:event.target.value}))} maxLength={200} required/><span className="field-help">{item.characterName} keeps their threads; from now on only posts tagged #{humanTag(otherTags[item.id]??suggestTag(item.characterName))} count as theirs.</span></label>)}
     <button className="button" disabled={!characterId||!blog||saving}>{saving?'Saving…':'Assign blog'}</button></form>
   const hasAccounts=connections.length>0, everyoneAssigned=options.characters.length>0&&availableCharacters.length===0

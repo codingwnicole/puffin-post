@@ -1,7 +1,15 @@
 export interface TumblrPostReference { blogIdentifier: string; postId: string }
 
+// People paste a tag page link (tumblr.com/tagged/x, blog.tumblr.com/tagged/x) where a tag belongs: keep only the tag.
+export function tagFromTagPage(value: string): string {
+  const tagged = /^https?:\/\/\S*\/tagged\/([^/?#]+)/i.exec(value.trim())
+  if (!tagged) return value
+  const plain = tagged[1].replace(/\+/g, ' ')
+  try { return decodeURIComponent(plain) } catch { return plain }
+}
+
 export function normalizeTumblrTag(value: string): string {
-  return value.trim().replace(/^#/, '').toLocaleLowerCase()
+  return tagFromTagPage(value).trim().replace(/^#/, '').toLocaleLowerCase()
 }
 
 export function canonicalBlogIdentifier(value: string): string {

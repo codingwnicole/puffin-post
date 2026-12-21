@@ -43,6 +43,9 @@ const PAGES: Partial<Record<AppPage, () => ReactNode>> = {
   goals: () => <WritingGoalsPage />,
 }
 
+// Shown while a page's code chunk downloads; before, the main area sat blank.
+const pageLoading = <div className="skeletons" role="status" aria-label="Loading page"><div className="skeleton-row"><div className="skeleton-line skeleton-line-avatar" /><div className="skeleton-lines"><div className="skeleton-line" /><div className="skeleton-line skeleton-line-short" /></div></div></div>
+
 function routeFor(hash: string): { page: AppPage; render: () => ReactNode } {
   const [path, query = ''] = hash.split('?')
   const param = (prefix: string) => path.startsWith(prefix) ? path.slice(prefix.length) : null
@@ -90,7 +93,7 @@ export default function App() {
 
   // Legal routes are full-page documents, not app navigation: render them standalone, outside AppShell.
   const legalRoute = legalRouteFor(route)
-  if (legalRoute) return <Suspense fallback={null}><LegalPage doc={legalRoute} /></Suspense>
+  if (legalRoute) return <Suspense fallback={pageLoading}><LegalPage doc={legalRoute} /></Suspense>
   const { page, render } = routeFor(route)
-  return <AppShell page={page}><Suspense fallback={null}>{render()}</Suspense></AppShell>
+  return <AppShell page={page}><Suspense fallback={pageLoading}>{render()}</Suspense></AppShell>
 }
