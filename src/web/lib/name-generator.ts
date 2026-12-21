@@ -41,16 +41,23 @@ function fullNames(given: NameRecord, family: NameRecord[]) {
   return second.length ? [given, first, pick(second)] : [given, first]
 }
 
-export function generateNames(filters: NameFilters, count = 8): NameResult[] {
+// Pools of candidates by naming tradition, so a big pool can't crowd out small ones. Full names keep only given names that can pair.
+function namePools(filters: NameFilters) {
   const firsts = NAMES.filter(name => matches(name, filters, 'first', false))
   const lasts = NAMES.filter(name => matches(name, filters, 'last', filters.part === 'full'))
-  const candidates = filters.part === 'last' ? lasts : firsts
-  // Group by pool so a big pool can't crowd out small ones: pick a pool, then a name inside it.
   const pools = new Map<string, NameRecord[]>()
-  for (const name of candidates) {
+  for (const name of filters.part === 'last' ? lasts : firsts) {
     if (filters.part === 'full' && !lasts.some(last => poolOf(last) === poolOf(name) && last.eras.some(era => name.eras.includes(era)))) continue
     pools.set(poolOf(name), [...(pools.get(poolOf(name)) ?? []), name])
   }
+  return { pools, lasts }
+}
+
+export const countNames = (filters: NameFilters) => [...namePools(filters).pools.values()].reduce((n, pool) => n + pool.length, 0)
+
+// `avoid` holds the previous batch; it's skipped while there's room, so a small pool still fills a batch.
+export function generateNames(filters: NameFilters, count = 8, avoid = new Set<string>()): NameResult[] {
+  const { pools, lasts } = namePools(filters)
   const results = new Map<string, NameResult>()
   const poolKeys = [...pools.keys()]
   for (let tries = 0; tries < count * 12 && results.size < count && poolKeys.length; tries++) {
@@ -58,8 +65,8 @@ export function generateNames(filters: NameFilters, count = 8): NameResult[] {
     const parts = filters.part === 'full' ? fullNames(record, lasts) : [record]
     if (!parts) continue
     const text = parts.map(part => part.name).join(' ')
+    if (avoid.has(text) && tries < count * 8) continue
     results.set(text, { key: parts.map(part => part.id).join('+'), text, parts })
   }
   return [...results.values()]
 }
-

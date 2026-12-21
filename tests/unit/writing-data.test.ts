@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { generateNames, NAMES, type NameFilters } from '../../src/web/lib/name-generator'
-import { drawCard, filterCards } from '../../src/web/lib/prompt-deck'
+import { countNames, ERAS, generateNames, GENDERS, NAMES, ORIGINS, THEMES, type NameFilters, type NamePart } from '../../src/web/lib/name-generator'
+import { CATEGORIES, CHARACTER_COUNTS, drawCard, filterCards, GENRES, relax, TONES, type PromptFilters } from '../../src/web/lib/prompt-deck'
 
 const any: NameFilters = { part: 'first', origin: '', era: '', gender: '', theme: '' }
 const byId = new Map(NAMES.map(name => [name.id, name]))
@@ -47,5 +47,37 @@ describe('prompt deck', () => {
   })
   it('returns no card for an empty intersection', () => {
     expect(drawCard({ category: 'dialogue', tone: '', genre: 'western', characters: '3+', mature: false }, new Set()).card).toBeNull()
+  })
+})
+
+// Coverage matrix: every filter combination, against shipped data. An option is disabled exactly when its count is 0,
+// so the checks are that the count agrees with what Generate/Draw returns, and that relaxing always finds a match.
+const withAny = (values: string[]) => ['', ...values]
+describe('coverage matrix', () => {
+  it('names: count matches generation for all combinations, and zero combinations relax to a match', () => {
+    let combos = 0
+    for (const part of ['first', 'last', 'full'] as NamePart[]) for (const origin of withAny(ORIGINS.map(o => o.id))) for (const era of withAny(ERAS)) for (const gender of withAny(GENDERS)) for (const theme of withAny(THEMES)) {
+      const filters = { part, origin, era, gender, theme }
+      const n = countNames(filters)
+      combos++
+      expect(generateNames(filters).length > 0, JSON.stringify(filters)).toBe(n > 0)
+      if (!n) expect(countNames(relax(filters, 'theme', ['origin', 'era', 'gender', 'theme'], countNames).filters)).toBeGreaterThan(0)
+    }
+    expect(combos).toBe(8736)
+  })
+  it('prompts: count matches drawing for all combinations, and zero combinations relax to a match', () => {
+    let combos = 0
+    const count = (f: PromptFilters) => filterCards(f).length
+    for (const mature of [false, true]) for (const category of withAny(CATEGORIES)) for (const tone of withAny(TONES)) for (const genre of withAny(GENRES)) for (const characters of withAny(CHARACTER_COUNTS)) {
+      const filters = { category, tone, genre, characters, mature }
+      combos++
+      expect(drawCard(filters, new Set()).card !== null).toBe(count(filters) > 0)
+      if (!count(filters)) expect(count(relax(filters, 'mature', ['category', 'tone', 'genre', 'characters'], count).filters)).toBeGreaterThan(0)
+    }
+    expect(combos).toBe(5040)
+  })
+  it('the two reported dead ends are now disabled options, not draws', () => {
+    expect(countNames({ part: 'first', origin: 'korean', era: 'futuristic', gender: '', theme: '' })).toBe(0)
+    expect(filterCards({ category: '', tone: 'angst', genre: 'magical-realism', characters: '1', mature: false })).toEqual([])
   })
 })
