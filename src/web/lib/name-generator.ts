@@ -3,13 +3,23 @@
 // (invented names: the same style); gender applies to given names only; never mix pools to reach the count;
 // return fewer, or none, rather than invent.
 import data from '../data/name-generator.json'
+import ingest from '../data/name-ingest.json'
+import { inventedNames } from './invented-names'
 
 export type NameRecord = { id: string; name: string; part: 'first' | 'last'; gender: string | null; origin: string; originLabel: string; eras: string[]; themeTags: string[]; meaning: string | null; nativeScript: string | null; fictionalStyle: string | null; sources: { id: string; url?: string }[] }
 export type NamePart = 'first' | 'last' | 'full'
 export type NameFilters = { part: NamePart; origin: string; era: string; gender: string; theme: string }
 export type NameResult = { key: string; text: string; parts: NameRecord[] }
 
-export const NAMES = data.names as NameRecord[]
+// The hand-curated pack wins over a deeper ingested slice (scripts/ingest_names.py) when both have a name.
+const curated = data.names as NameRecord[]
+const known = new Set(curated.map(name => `${name.origin}|${name.part}|${name.name}`))
+const SHIPPED = [...curated, ...(ingest.names as NameRecord[]).filter(name => !known.has(`${name.origin}|${name.part}|${name.name}`))]
+export const NAMES = [...SHIPPED, ...inventedNames(SHIPPED, data.fictionalStyles)]
+// Settings a name works in without being attested there (editorial): today's names suit a near future.
+// The chip says "works for …" so it never reads as attested.
+const USABLE: Record<string, string[]> = { modern: ['futuristic'] }
+export const usableIn = (name: NameRecord, era: string) => name.eras.includes(era) || !name.fictionalStyle && name.eras.some(attested => USABLE[attested]?.includes(era))
 export const ORIGINS = Object.entries(data.origins as Record<string, string[]>).map(([id, [label]]) => ({ id, label }))
 const uniq = (values: string[]) => [...new Set(values)].sort()
 export const ERAS = uniq(NAMES.flatMap(name => name.eras))
@@ -26,7 +36,7 @@ const poolOf = (name: NameRecord) => name.fictionalStyle ? 'invented:' + name.fi
 function matches(name: NameRecord, filters: NameFilters, part: 'first' | 'last', lenientTheme: boolean) {
   if (name.part !== part) return false
   if (filters.origin && name.origin !== filters.origin) return false
-  if (filters.era && !name.eras.includes(filters.era)) return false
+  if (filters.era && !usableIn(name, filters.era)) return false
   if (part === 'first' && filters.gender && name.gender !== filters.gender) return false
   if (filters.theme && !name.themeTags.includes(filters.theme) && !(lenientTheme && name.themeTags.length === 0)) return false
   return true
@@ -41,16 +51,23 @@ function fullNames(given: NameRecord, family: NameRecord[]) {
   return second.length ? [given, first, pick(second)] : [given, first]
 }
 
-export function generateNames(filters: NameFilters, count = 8): NameResult[] {
+// Pools of candidates by naming tradition, so a big pool can't crowd out small ones. Full names keep only given names that can pair.
+function namePools(filters: NameFilters) {
   const firsts = NAMES.filter(name => matches(name, filters, 'first', false))
   const lasts = NAMES.filter(name => matches(name, filters, 'last', filters.part === 'full'))
-  const candidates = filters.part === 'last' ? lasts : firsts
-  // Group by pool so a big pool can't crowd out small ones: pick a pool, then a name inside it.
   const pools = new Map<string, NameRecord[]>()
-  for (const name of candidates) {
+  for (const name of filters.part === 'last' ? lasts : firsts) {
     if (filters.part === 'full' && !lasts.some(last => poolOf(last) === poolOf(name) && last.eras.some(era => name.eras.includes(era)))) continue
     pools.set(poolOf(name), [...(pools.get(poolOf(name)) ?? []), name])
   }
+  return { pools, lasts }
+}
+
+export const countNames = (filters: NameFilters) => [...namePools(filters).pools.values()].reduce((n, pool) => n + pool.length, 0)
+
+// `avoid` holds the previous batch; it's skipped while there's room, so a small pool still fills a batch.
+export function generateNames(filters: NameFilters, count = 8, avoid = new Set<string>()): NameResult[] {
+  const { pools, lasts } = namePools(filters)
   const results = new Map<string, NameResult>()
   const poolKeys = [...pools.keys()]
   for (let tries = 0; tries < count * 12 && results.size < count && poolKeys.length; tries++) {
@@ -58,8 +75,8 @@ export function generateNames(filters: NameFilters, count = 8): NameResult[] {
     const parts = filters.part === 'full' ? fullNames(record, lasts) : [record]
     if (!parts) continue
     const text = parts.map(part => part.name).join(' ')
+    if (avoid.has(text) && tries < count * 8) continue
     results.set(text, { key: parts.map(part => part.id).join('+'), text, parts })
   }
   return [...results.values()]
 }
-
