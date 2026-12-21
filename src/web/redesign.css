@@ -1201,3 +1201,19 @@ body{background:radial-gradient(900px 520px at 8% -8%,var(--lamp),transparent 65
 .rd-prompt-warning{margin:0;font-size:.875rem;color:var(--muted)}
 .rd-credits{font-size:.8125rem;color:var(--muted)}
 .rd-credits ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px}
+
+/* Connected accounts: the legacy .blog-list li flex row also hit the nested assignment rows, and its
+   no-shrink spans truncated the blog name and pushed Unassign out of the card. */
+.rd-shell .blog-list>li{flex-direction:column;align-items:stretch}
+.rd-shell .connected-blog-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem 1rem}
+.rd-shell .blog-list code{white-space:normal;overflow-wrap:anywhere}
+.rd-shell .connection-assignment-list{display:grid;gap:.5rem;margin:0;padding:0;list-style:none}
+.rd-shell .connection-assignment-list li{flex-wrap:wrap;padding:0;background:none}
+.rd-shell .connection-assignment-list li>span{flex:1 1 12rem;min-width:0;color:var(--text);font-size:.86rem;overflow-wrap:anywhere}
+/* Disabled buttons (e.g. Save preferences before any change) looked clickable. */
+.rd-shell :is(main,dialog) button:disabled{opacity:.55;cursor:not-allowed}
+/* Terms/Privacy headings carry their own numbers; the list's numbers doubled them. */
+.legal-toc ol{padding-left:0;list-style:none}
+/* Add character step 3: the file input's intrinsic width pushed the Icon row and the first colour swatch under the preview. */
+.rd-add-form>*{min-width:0}
+.rd-add-form input[type=file]{width:100%;min-width:0}

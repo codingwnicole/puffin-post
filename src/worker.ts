@@ -150,6 +150,7 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
   app.route('/api/title-styles',titleStyleRoutes())
   app.route('/api/tumblr-activity',tumblrActivityRoutes())
   app.route('/api/character-planner',characterPlannerRoutes())
+  app.route('/api/goals',goalRoutes())
   app.route('/api/feature-suggestions',featureSuggestionRoutes())
   app.route('/api/support',supportRoutes())
   app.route('/api/roadmap',roadmapRoutes())
@@ -164,7 +165,9 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
 export default {
   fetch(request, env, ctx) {
     const url = new URL(request.url)
-    if (url.hostname === 'puffinpost.app') {
+    // One host only: the session cookie is per host, and the Tumblr callback returns to APP_ORIGIN,
+    // so a writer who started on www. would come back signed out and fail to connect.
+    if (url.hostname === 'puffinpost.app' || url.hostname.startsWith('www.')) {
       const canonicalOrigin = new URL(env.APP_ORIGIN)
       url.protocol = canonicalOrigin.protocol
       url.host = canonicalOrigin.host

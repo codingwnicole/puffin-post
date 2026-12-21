@@ -24,10 +24,10 @@ it('rate limits Tumblr OAuth request-token calls per workspace', async () => {
   const requestToken = vi.fn(async () => new Response('oauth_token=temporary&oauth_token_secret=temporary-secret', { status: 200 }))
   vi.stubGlobal('fetch', requestToken)
   const app = createApp(env)
-  const statuses: number[] = []
-  for (let index = 0; index < 6; index += 1) statuses.push((await app.request('/api/tumblr/connect', { headers: { cookie } }, env)).status)
-  expect(statuses.slice(0, 5)).toEqual([302, 302, 302, 302, 302])
-  expect(statuses[5]).toBe(429)
+  const locations: (string | null)[] = []
+  for (let index = 0; index < 6; index += 1) locations.push((await app.request('/api/tumblr/connect', { headers: { cookie } }, env)).headers.get('location'))
+  expect(locations.slice(0, 5).every(location => location?.startsWith('https://www.tumblr.com/oauth/authorize?'))).toBe(true)
+  expect(locations[5]).toBe('/#connections?tumblr_error=429')
   expect(requestToken).toHaveBeenCalledTimes(5)
 })
 afterEach(async()=> { vi.unstubAllGlobals(); await dispose() })
@@ -37,6 +37,6 @@ it('encrypts connection tokens and consumes OAuth state once', async () => {
   expect(encrypted).not.toContain('access-secret'); expect(await decryptToken(encrypted,env.TOKEN_ENCRYPTION_KEY)).toBe('access-secret')
   // A malformed/replayed callback is rejected before any token exchange or storage.
   const app=createApp(env)
-  expect((await app.request('/api/tumblr/callback?state='+'a'.repeat(64)+'&oauth_token=x&oauth_verifier=y',{},env)).status).toBe(400)
+  expect((await app.request('/api/tumblr/callback?state='+'a'.repeat(64)+'&oauth_token=x&oauth_verifier=y',{},env)).headers.get('location')).toBe('/#connections?tumblr_error=400')
   expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM tumblr_connections').first<{n:number}>())!.n).toBe(0)
 })

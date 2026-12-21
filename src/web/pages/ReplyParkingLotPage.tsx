@@ -179,7 +179,7 @@ export default function ReplyParkingLotPage() {
         <label>Or type a new partner<input name="partnerText" maxLength={200} placeholder="name or Tumblr blog" /></label>
         <label>Source URL<input type="url" name="sourceUrl" maxLength={2000} /></label>
         <label>Reminder date (optional)<input type="date" name="reminder" /><span className="field-help">Shows as overdue here once the day passes.</span></label>
-        <button disabled={busy}>{KIND_SAVE_LABEL[newPurpose]}</button>
+        <div className="actions"><button disabled={busy}>{KIND_SAVE_LABEL[newPurpose]}</button><button type="button" className="secondary-button" onClick={() => { if (addRef.current) addRef.current.open = false }}>Cancel</button></div>
       </form>
     </details>
   </section>

@@ -64,6 +64,18 @@ describe('support board moderation is admin-only', () => {
       method: 'PATCH', headers: { cookie, origin: env.APP_ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify({ status: 'fixed' }),
     }, env)
     expect(patch.status).toBe(200)
+
+    // (a) The admin can reply, and the board tells only the admin's client to show the controls.
+    const as = (c: string, path: string, init: RequestInit = {}) => createApp(env).request(path, { ...init, headers: { cookie: c, origin: env.APP_ORIGIN, 'content-type': 'application/json' } }, env)
+    const reply = await as(cookie, `/api/support/${id}/comments`, { method: 'POST', body: JSON.stringify({ body: 'Thanks, looking into it.' }) })
+    expect(reply.status).toBe(201)
+    expect((await (await as(cookie, '/api/support')).json() as any).canManage).toBe(true)
+    // (b) A non-admin crafting the same request is refused and is not shown controls.
+    expect((await as(spoofCookie, `/api/support/${id}/comments`, { method: 'POST', body: JSON.stringify({ body: 'fake staff reply' }) })).status).toBe(403)
+    expect((await (await as(spoofCookie, '/api/support')).json() as any).canManage).toBe(false)
+    // (c) A workspace owner role grants nothing: moderation comes only from server config.
+    await env.DB.prepare("UPDATE memberships SET role='owner' WHERE workspace_id='a' AND user_id='spoof-user'").run()
+    expect((await as(spoofCookie, `/api/support/${id}/comments`, { method: 'POST', body: JSON.stringify({ body: 'owner reply' }) })).status).toBe(403)
     const shareResponse = await request('/api/characters/character-a/share', 'PUT', { style: 'card', showMoodboard: false, showPlaylist: false, showStats: false, indexable: false }, 'a')
     const { slug } = await shareResponse.json() as { slug: string }
     const spoofDisable = await createApp(env).request(`/api/share-admin/${slug}/disable`, { method: 'POST', headers: { cookie: spoofCookie, origin: env.APP_ORIGIN } }, env)

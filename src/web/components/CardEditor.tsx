@@ -68,7 +68,7 @@ function CardEditor({ row, stats, portrait, upload, close, saved }: { row: Chara
         {error && <p role="alert">{error}</p>}
         <div className="rd-editor-actions"><button className="rd-button-primary" disabled={saving}>{saving ? 'Saving.' : 'Save card'}</button><button type="button" className="secondary-button" onClick={requestClose}>Cancel</button><button type="button" className="text-button danger-text" disabled={saving} onClick={async () => { if (!await confirmAction('Delete this card? The character stays, only the card is removed.')) return; try { setSaving(true); await api('/characters/' + row.id + '/card', 'DELETE'); clearDraftLocal(draftKey); await saved(); finishClose() } catch (problem) { setError((problem as Error).message) } finally { setSaving(false) } }}>Delete card</button></div>
       </div>
-      <aside className="rd-editor-preview"><TradingCard name={row.name} profile={draft} stats={stats} portrait={portrait} moodboard={moodUrls} initialSide="back" /><p className="field-help">Tap the card to flip it. Thread stats fill in on their own.</p></aside>
+      <aside className="rd-editor-preview"><TradingCard name={row.name} profile={draft} stats={stats} portrait={portrait} moodboard={moodUrls} key={tab === 'back' ? 'back' : 'front'} initialSide={tab === 'back' ? 'back' : 'front'} />{/* the preview shows the side being edited */}<p className="field-help">Tap the card to flip it. Thread stats fill in on their own.</p></aside>
     </form>
   </dialog>
 }

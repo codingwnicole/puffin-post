@@ -15,20 +15,26 @@ const parseForm = (text: string) => Object.fromEntries(new URLSearchParams(text)
 
 export function tumblrRoutes() {
   const app = new Hono<{ Bindings: Env }>()
+  // Both routes are browser navigations, not fetches: a JSON error here is a dead-end page.
+  // Send the writer back to Connections, which says what went wrong and how to retry.
+  app.onError((error, c) => {
+    const status = error instanceof HTTPException ? error.status : 500
+    console.warn('Tumblr connection failed', { path: c.req.path, status, reason: error instanceof HTTPException ? error.message : error.name })
+    return c.redirect(`/#connections?tumblr_error=${status}`)
+  })
   app.get('/connect', async c => {
     const scope = await requireWorkspace(c)
     const requestLimit = await checkRateLimit(scope.db, `tumblr_oauth_connect:${scope.workspaceId}`, 5, 60_000)
-    if (!requestLimit.allowed) {
-      c.header('Retry-After', String(requestLimit.retryAfterSeconds))
-      return c.json({ error: 'Too many Tumblr connection attempts. Wait a minute and try again.' }, 429)
-    }
+    if (!requestLimit.allowed) throw new HTTPException(429, { message: 'Too many Tumblr connection attempts' })
     const state = await createOauthState()
     // OAuth 1 providers return the registered callback unchanged, so state lives in
     // the signed callback itself rather than an OAuth 2-only authorization parameter.
     const callback = `${c.env.APP_ORIGIN}/api/tumblr/callback?state=${encodeURIComponent(state.value)}`
     const response = await fetch(REQUEST_TOKEN_URL, { method:'POST', redirect:'manual', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { Authorization: await oauthAuthorizationHeader('POST', REQUEST_TOKEN_URL, c.env.TUMBLR_CONSUMER_KEY, c.env.TUMBLR_CONSUMER_SECRET, '', '', { oauth_callback: callback }) } })
-    if (!response.ok) throw new HTTPException(502, { message:'Tumblr connection unavailable' })
-    const token = parseForm(await response.text())
+    const body = await response.text()
+    // Tumblr's refusal says why (e.g. oauth_problem=...). It holds no secrets of ours, so log it for the Worker logs.
+    if (!response.ok) { console.warn('Tumblr refused the request token', { status: response.status, location: response.headers.get('location'), body: body.slice(0, 300) }); throw new HTTPException(502, { message:'Tumblr connection unavailable' }) }
+    const token = parseForm(body)
     if (!token.oauth_token || !token.oauth_token_secret) throw new HTTPException(502, { message:'Tumblr connection unavailable' })
     await c.env.DB.prepare('INSERT INTO tumblr_oauth_states (state_hash,workspace_id,request_token_encrypted,request_secret_encrypted,expires_at) VALUES (?,?,?,?,?)')
       .bind(state.hash, scope.workspaceId, await encryptToken(token.oauth_token, c.env.TOKEN_ENCRYPTION_KEY), await encryptToken(token.oauth_token_secret, c.env.TOKEN_ENCRYPTION_KEY), new Date(Date.now() + 10 * 60_000).toISOString()).run()
@@ -67,7 +73,7 @@ export function tumblrRoutes() {
       c.env.DB.prepare("DELETE FROM tumblr_connections WHERE workspace_id=? AND status='disconnected' AND id NOT IN (SELECT tumblr_connection_id FROM character_blogs WHERE workspace_id=?)")
         .bind(row.workspace_id, row.workspace_id),
     ])
-    return c.redirect('/#/connections?connected=1')
+    return c.redirect('/#connections?connected=1')
   })
   return app
 }

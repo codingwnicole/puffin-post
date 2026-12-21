@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import { requireWorkspace } from '../auth/sessions'
-import { isModerator } from '../auth/moderator'
+import { auditModerator, isModerator } from '../auth/moderator'
 import { checkRateLimit } from '../auth/rate-limits'
 import type { Env } from '../worker'
 import { SUPPORT_EMAIL, sendEmail } from '../mail'
@@ -55,6 +55,7 @@ export function supportRoutes() {
     const body = z.object({ status: statusSchema }).strict().parse(await c.req.json())
     const result = await scope.db.prepare('UPDATE support_items SET status=?,updated_at=? WHERE id=?').bind(body.status, new Date().toISOString(), c.req.param('id')).run()
     if (!result.meta.changes) throw new HTTPException(404, { message: 'Support item not found' })
+    auditModerator(scope.userId, `support.status:${body.status}`, c.req.param('id'))
     return c.json({ ok: true })
   })
   app.post('/:id/comments',async c=>{
@@ -64,6 +65,7 @@ export function supportRoutes() {
     if(!await scope.db.prepare('SELECT id FROM support_items WHERE id=?').bind(id).first())throw new HTTPException(404,{message:'Support item not found'})
     const comment={id:crypto.randomUUID(),supportItemId:id,body:body.body,createdAt:new Date().toISOString()}
     await scope.db.prepare('INSERT INTO support_comments (id,support_item_id,user_id,body,created_at) VALUES (?,?,?,?,?)').bind(comment.id,id,scope.userId,comment.body,comment.createdAt).run()
+    auditModerator(scope.userId,'support.reply',id)
     return c.json(comment,201)
   })
   app.delete('/:id',async c=>{
@@ -71,6 +73,7 @@ export function supportRoutes() {
     if(!isModerator(scope.userId, c.env.MODERATOR_USER_ID))throw new HTTPException(403,{message:'Only the RP Thread Buddy admin can delete support items'})
     const result=await scope.db.prepare('DELETE FROM support_items WHERE id=?').bind(c.req.param('id')).run()
     if(!result.meta.changes)throw new HTTPException(404,{message:'Support item not found'})
+    auditModerator(scope.userId,'support.delete',c.req.param('id'))
     return c.body(null,204)
   })
   return app

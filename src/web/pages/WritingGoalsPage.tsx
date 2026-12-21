@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
+import { confirmAction } from '../lib/confirm'
+
+// <input type=date> gives YYYY-MM-DD; the API wants full ISO times. Start at local midnight, end at the last second of the end day.
+const localDay = (offsetDays = 0) => { const d = new Date(); d.setDate(d.getDate() + offsetDays); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 type Goal = {
   id: string; targetWords: number; window: 'day' | 'week' | 'month'; startsAt: string; endsAt: string
@@ -48,13 +52,13 @@ export default function WritingGoalsPage() {
     if (!targetWords || !window || !startsAt || !endsAt) { setError('Fill in every field.'); return }
     setSaving(true); setError('')
     try {
-      await api('/goals', 'POST', { targetWords, window, startsAt, endsAt })
+      await api('/goals', 'POST', { targetWords, window, startsAt: new Date(`${startsAt}T00:00:00`).toISOString(), endsAt: new Date(`${endsAt}T23:59:59`).toISOString() })
       setAdding(false); form.reset(); void load()
     } catch (problem) { setError((problem as Error).message || 'Could not save the goal.') } finally { setSaving(false) }
   }
 
   const removeGoal = async (id: string) => {
-    if (!window.confirm(`Delete this writing goal? Its progress stays in your sprint history.`)) return
+    if (!await confirmAction('Delete this writing goal? Your timed writing history stays.')) return
     setDeletingId(id); setError('')
     try {
       await api(`/goals/${id}`, 'DELETE')
@@ -66,10 +70,11 @@ export default function WritingGoalsPage() {
     <section className="rd-goals" aria-labelledby="goals-title">
       <div className="goals-page-heading">
         <h1 id="goals-title" className="page-heading">Writing goals</h1>
-        <p className="page-description">Set a word goal for a rolling window. Saved timed writing sessions count toward it, and the desk rail shows your progress while you write.</p>
+        <p className="page-description">Set a word goal for a day, week or month. You can have one goal per window; a new one replaces the old.</p>
       </div>
       {error && <p role="alert">{error}</p>}
-      {!loading && goals.length === 0 && <div className="empty-state"><h3>No writing goals yet</h3><p>Add one to track words across your saved sessions.</p><button type="button" className="secondary-button" onClick={beginAdd}>Add a goal</button></div>}
+      {loading && <p role="status">Loading writing goals…</p>}
+      {!loading && !error && goals.length === 0 && !adding && <div className="empty-state"><h3>No writing goals yet</h3><p>Add one to track words across your saved sessions.</p><button type="button" className="secondary-button" onClick={beginAdd}>Add a goal</button></div>}
       {!loading && goals.length > 0 && (
         <div className="goal-list">
           {goals.map(goal => (
@@ -87,8 +92,8 @@ export default function WritingGoalsPage() {
         </div>
       )}
       {adding && (
-        <form className="goal-form tracking-card" onSubmit={submit}>
-          <label>Target words<input name="targetWords" type="number" min="1" max="1000000" required placeholder="e.g. 1000" /></label>
+        <form className="goal-form tracking-card tracking-form" onSubmit={submit}>
+          <label>Target words<input name="targetWords" type="number" min="1" max="1000000" required placeholder="1000" /></label>
           <label>
             Window
             <select name="window" required>
@@ -97,10 +102,10 @@ export default function WritingGoalsPage() {
               <option value="month">Monthly</option>
             </select>
           </label>
-          <label>Starts<input name="startsAt" type="date" required /></label>
-          <label>Ends<input name="endsAt" type="date" required /></label>
+          <label>Starts<input name="startsAt" type="date" required defaultValue={localDay()} /></label>
+          <label>Ends<input name="endsAt" type="date" required defaultValue={localDay(6)} /></label>
           <div className="goal-form-actions">
-            <button type="button" className="secondary-button" disabled={saving} onClick={cancelAdd}>{saving ? 'Saving…' : 'Cancel'}</button>
+            <button type="button" className="secondary-button" disabled={saving} onClick={cancelAdd}>Cancel</button>
             <button type="submit" className="button" disabled={saving}>{saving ? 'Saving…' : 'Add goal'}</button>
           </div>
         </form>

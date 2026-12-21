@@ -32,7 +32,7 @@ export function notificationPreferenceRoutes() {
       notifyReminders: Boolean(row.notifyReminders), notifyPossibleThreads: Boolean(row.notifyPossibleThreads),
       notifyActivityRequirements: Boolean(row.notifyActivityRequirements), timezone: String(row.timezone || 'UTC'),
       quietStartLocal: row.quietStartLocal === null ? null : Number(row.quietStartLocal), quietEndLocal: row.quietEndLocal === null ? null : Number(row.quietEndLocal),
-    } : { ...DEFAULTS }
+    } : { ...DEFAULTS, timezone: '' } // Never saved: '' lets the page use the browser's zone instead of showing UTC.
     return c.json({ ...value, pushEnabled: (subscriptions?.count ?? 0) > 0, pushDevices: subscriptions?.count ?? 0, emailAvailable: false })
   })
   app.put('/', async c => {
