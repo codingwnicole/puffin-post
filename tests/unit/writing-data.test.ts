@@ -99,9 +99,13 @@ describe('phase 3 prompts', () => {
   it('every genre, tone and cast size has at least one prompt with mature off', () => {
     for (const characters of CHARACTER_COUNTS) for (const genre of GENRES) for (const tone of TONES) expect(filterCards({ category: '', tone, genre, characters, mature: false }).length, `${genre}/${tone}/${characters}`).toBeGreaterThan(0)
   })
-  it('has no duplicate prompt text', () => {
-    const texts = filterCards({ category: '', tone: '', genre: '', characters: '', mature: true }).map(card => card.text.toLowerCase())
-    expect(new Set(texts).size).toBe(texts.length)
+  it('has no duplicate or near-duplicate prompt text', () => {
+    // Near-duplicate: more than 60% of the longer prompt's words shared, in any order.
+    const words = filterCards({ category: '', tone: '', genre: '', characters: '', mature: true }).map(card => new Set(card.text.toLowerCase().match(/[a-z’']+/g)))
+    for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) {
+      const shared = [...words[i]].filter(word => words[j].has(word)).length
+      expect(shared / Math.max(words[i].size, words[j].size), `prompts ${i} and ${j}`).toBeLessThan(0.6)
+    }
   })
 })
 

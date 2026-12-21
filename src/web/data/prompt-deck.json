@@ -419,7 +419,7 @@
     },
     {
       "id": "prompt-022",
-      "text": "A character who just moved into a quiet neighborhood learns the sunset whistle doesn’t summon anyone. It’s how the town counts the houses that are still there.",
+      "text": "A character who just moved into a quiet neighborhood learns what the sunset whistle is for: the town uses it to count the houses that are still there.",
       "category": "plot-twist",
       "tone": [
         "dark"
@@ -865,7 +865,7 @@
     },
     {
       "id": "prompt-045",
-      "text": "A group arrives early to choose its favorite seats at an observatory. Start when they notice the usher is assigning seats based on the things people say they came to see.",
+      "text": "A group arrives early to grab the best seats at an observatory and finds the usher assigning seats by what each person says they came to see.",
       "category": "character-starter",
       "tone": [
         "fluff"
@@ -903,7 +903,7 @@
     },
     {
       "id": "prompt-047",
-      "text": "Two characters just caught the same tiny mistake in a public announcement. Start at the moment they realize each other noticed, and disagree on whether to say anything.",
+      "text": "Two characters both catch the same tiny mistake in a public announcement, see each other notice, and disagree on whether to say anything.",
       "category": "character-starter",
       "tone": [
         "action",
@@ -962,7 +962,7 @@
     },
     {
       "id": "prompt-050",
-      "text": "In the middle of a grand opening, a volunteer must choose between rescuing a runaway sign and quietly pretending the wind is part of the show.",
+      "text": "In the middle of a grand opening, a volunteer has to choose between chasing a runaway sign and pretending the wind is part of the show.",
       "category": "scene-starter",
       "tone": [
         "action",
@@ -1419,7 +1419,7 @@
     },
     {
       "id": "prompt-072",
-      "text": "Fourth goldfish this year. Same name tag taped to the bowl, same blank look from whoever brought it in, and this one is already floating.",
+      "text": "The office is on its fourth goldfish this year, each one with the same name tag taped to the bowl. This one is already floating.",
       "category": "scene-starter",
       "tone": [
         "dark"
@@ -1552,7 +1552,7 @@
     },
     {
       "id": "prompt-079",
-      "text": "Four minutes before curtain, the lead’s understudy is in the wrong costume, in the wrong building, running.",
+      "text": "Four minutes before curtain, the understudy is still running between buildings in the wrong costume.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -1628,7 +1628,7 @@
     },
     {
       "id": "prompt-083",
-      "text": "Stone by stone, the bridge spell is giving out behind them. Far bank: a long sprint away.",
+      "text": "Stone by stone, the bridge spell is giving out behind them, and the far bank is still a long sprint away.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -1761,7 +1761,7 @@
     },
     {
       "id": "prompt-090",
-      "text": "The printing press is mid-run when boots sound on the stairs. Two hundred pamphlets, one fireplace, maybe a minute.",
+      "text": "The printing press is mid-run when boots sound on the stairs. They have maybe a minute to get two hundred pamphlets into one fireplace.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -1799,7 +1799,7 @@
     },
     {
       "id": "prompt-092",
-      "text": "Twice. The parish register lists their baptism twice, twelve years apart, in the same ink.",
+      "text": "The parish register lists their baptism twice, twelve years apart, in the same ink.",
       "category": "plot-twist",
       "tone": [
         "dark"
@@ -1913,7 +1913,7 @@
     },
     {
       "id": "prompt-098",
-      "text": "On platform four there’s a vending machine that only dispenses whatever the buyer was too embarrassed to say out loud today. Their turn.",
+      "text": "On platform four there’s a vending machine that only dispenses whatever the buyer was too embarrassed to say out loud today, and they’re next in the queue.",
       "category": "scene-starter",
       "tone": [
         "humor"
@@ -2179,7 +2179,7 @@
     },
     {
       "id": "prompt-112",
-      "text": "Hull breach on deck nine, eleven minutes of air, and the only working suit is two sizes too big.",
+      "text": "The hull is breached on deck nine and there are eleven minutes of air left. The only working suit is two sizes too big.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -2255,7 +2255,7 @@
     },
     {
       "id": "prompt-116",
-      "text": "Hull breach on deck nine. Eleven minutes of air. The only working suit is two sizes too big.",
+      "text": "Moving day. The lift is broken, and the sofa will not turn the corner on the third floor no matter which way they tilt it.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -2540,7 +2540,7 @@
     },
     {
       "id": "prompt-131",
-      "text": "The harvest supper needs one more pie than anyone baked. Three neighbours, one kitchen, forty minutes.",
+      "text": "The harvest supper needs one more pie than anyone baked, and three neighbours have one kitchen and forty minutes to fix it.",
       "category": "scene-starter",
       "tone": [
         "fluff"
@@ -2787,7 +2787,7 @@
     },
     {
       "id": "prompt-144",
-      "text": "Excise cutter closing fast, boat riding low. Somebody on board has to decide what goes over the side first.",
+      "text": "The excise cutter is closing fast and the boat is riding low. Somebody on board has to decide what goes over the side first.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -3015,7 +3015,7 @@
     },
     {
       "id": "prompt-156",
-      "text": "Four names on the witness list. The detectives can only find three, and the fourth is in the room with them.",
+      "text": "There are four names on the witness list. The detectives can only find three, and the fourth is in the room with them.",
       "category": "plot-twist",
       "tone": [
         "dark"
@@ -3433,7 +3433,7 @@
     },
     {
       "id": "prompt-178",
-      "text": "Same cab, same second, pouring rain. Neither will get out, and the driver has started the meter.",
+      "text": "They flag down the same cab at the same second, in pouring rain. Neither will get out, and the driver has started the meter.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -3509,7 +3509,7 @@
     },
     {
       "id": "prompt-182",
-      "text": "Bees have swarmed into the neighbour’s chimney. Between the two of them there’s one veil, one ladder and no experience whatsoever.",
+      "text": "Bees have swarmed into the neighbour’s chimney. There’s one veil between the two of them, and neither has done this before.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -4003,7 +4003,7 @@
     },
     {
       "id": "prompt-208",
-      "text": "They were set up on a blind date. They’ve already met. They used to be sworn enemies on rival debate teams.",
+      "text": "Their blind date turns out to be the person they spent three years losing to on a rival debate team.",
       "category": "scene-starter",
       "tone": [
         "humor"
@@ -4060,7 +4060,7 @@
     },
     {
       "id": "prompt-211",
-      "text": "Two survivors on the research station keep finding signs of a third: a warm mug, a smell of smoke, wet footprints by the airlock.",
+      "text": "The two survivors on the research station keep finding signs of a third person. This morning it was a warm mug by the airlock.",
       "category": "plot-twist",
       "tone": [
         "dark"
@@ -4136,7 +4136,7 @@
     },
     {
       "id": "prompt-215",
-      "text": "Last waterhole on the trail, two riders arriving from opposite sides. Only one of them is wearing a badge.",
+      "text": "Two riders reach the last waterhole on the trail from opposite sides. Only one of them is wearing a badge.",
       "category": "scene-starter",
       "tone": [
         "action"
