@@ -96,8 +96,8 @@ describe('coverage matrix', () => {
 })
 
 describe('phase 3 prompts', () => {
-  it('every genre and tone has at least one solo prompt with mature off', () => {
-    for (const genre of GENRES) for (const tone of TONES) expect(filterCards({ category: '', tone, genre, characters: '1', mature: false }).length, `${genre}/${tone}`).toBeGreaterThan(0)
+  it('every genre, tone and cast size has at least one prompt with mature off', () => {
+    for (const characters of CHARACTER_COUNTS) for (const genre of GENRES) for (const tone of TONES) expect(filterCards({ category: '', tone, genre, characters, mature: false }).length, `${genre}/${tone}/${characters}`).toBeGreaterThan(0)
   })
   it('has no duplicate prompt text', () => {
     const texts = filterCards({ category: '', tone: '', genre: '', characters: '', mature: true }).map(card => card.text.toLowerCase())
