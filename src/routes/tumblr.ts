@@ -31,8 +31,10 @@ export function tumblrRoutes() {
     // the signed callback itself rather than an OAuth 2-only authorization parameter.
     const callback = `${c.env.APP_ORIGIN}/api/tumblr/callback?state=${encodeURIComponent(state.value)}`
     const response = await fetch(REQUEST_TOKEN_URL, { method:'POST', redirect:'manual', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { Authorization: await oauthAuthorizationHeader('POST', REQUEST_TOKEN_URL, c.env.TUMBLR_CONSUMER_KEY, c.env.TUMBLR_CONSUMER_SECRET, '', '', { oauth_callback: callback }) } })
-    if (!response.ok) throw new HTTPException(502, { message:'Tumblr connection unavailable' })
-    const token = parseForm(await response.text())
+    const body = await response.text()
+    // Tumblr's refusal says why (e.g. oauth_problem=...). It holds no secrets of ours, so log it for the Worker logs.
+    if (!response.ok) { console.warn('Tumblr refused the request token', { status: response.status, location: response.headers.get('location'), body: body.slice(0, 300) }); throw new HTTPException(502, { message:'Tumblr connection unavailable' }) }
+    const token = parseForm(body)
     if (!token.oauth_token || !token.oauth_token_secret) throw new HTTPException(502, { message:'Tumblr connection unavailable' })
     await c.env.DB.prepare('INSERT INTO tumblr_oauth_states (state_hash,workspace_id,request_token_encrypted,request_secret_encrypted,expires_at) VALUES (?,?,?,?,?)')
       .bind(state.hash, scope.workspaceId, await encryptToken(token.oauth_token, c.env.TOKEN_ENCRYPTION_KEY), await encryptToken(token.oauth_token_secret, c.env.TOKEN_ENCRYPTION_KEY), new Date(Date.now() + 10 * 60_000).toISOString()).run()
