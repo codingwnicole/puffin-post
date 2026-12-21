@@ -51,6 +51,10 @@ test('system preference follows changes until the user chooses a mode', async ({
 })
 
 test('390px layout uses bottom navigation without horizontal scrolling', async ({ page }) => {
+  const warnings: string[] = []
+  page.on('console', message => {
+    if (message.text().includes('A component is changing a controlled input to be uncontrolled')) warnings.push(message.text())
+  })
   await signIn(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
@@ -71,6 +75,7 @@ test('390px layout uses bottom navigation without horizontal scrolling', async (
   const sidebar = page.getByRole('navigation', { name: 'Primary', exact: true })
   expect((await sidebar.boundingBox())!.x).toBe(0)
   expect((await sidebar.boundingBox())!.width).toBeLessThan(300)
+  expect(warnings).toEqual([])
 })
 
 for (const mode of ['light', 'dark'] as const) {

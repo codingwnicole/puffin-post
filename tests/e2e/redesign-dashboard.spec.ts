@@ -33,7 +33,7 @@ test('scene details open in a drawer that closes on Escape, asks before deleting
   await trigger.click()
   const drawer = page.getByRole('dialog', { name: 'Harbor at dusk' })
   await expect(drawer).toBeVisible()
-  await expect(drawer.getByLabel('Scene premise')).toHaveValue('Rain on the docks, a lamp left burning.')
+  await expect(drawer.getByLabel('Scene summary')).toHaveValue('Rain on the docks, a lamp left burning.')
   await drawer.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)))
   await page.screenshot({ path: 'test-results/redesign-drawer-1440.png' })
 
@@ -74,7 +74,7 @@ test('Add a thread opens as a dialog from the header link and closes on Escape',
   await page.getByRole('link', { name: '+ Add a thread' }).click()
   const dialog = page.getByRole('dialog', { name: 'Add a thread' })
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByLabel('Scene premise')).toHaveValue('')
+  await expect(dialog.getByLabel('Scene summary')).toHaveValue('')
   await expect(dialog.getByText('Paste a link to see the post here for reference.')).toBeVisible()
   await dialog.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)))
   await page.screenshot({ path: 'test-results/redesign-add-thread-1440.png' })
@@ -107,7 +107,7 @@ test('Tumblr activity: Add to tracker opens the same full form, prefilled, and s
   await expect(dialog.getByLabel('Post or message link')).toHaveValue('https://www.tumblr.com/ash/777')
   await expect(dialog.getByLabel('Character', { exact: true })).toHaveValue('c1')
   await expect(dialog.getByLabel(/Scene label/)).toHaveValue('Wren × Ash')
-  await expect(dialog.getByLabel('Scene premise')).toHaveValue('')
+  await expect(dialog.getByLabel('Scene summary')).toHaveValue('')
   await dialog.getByText('Show the linked post').click()
   await expect(dialog.locator('.source-preview blockquote')).toContainText('the frost market')
   await dialog.getByRole('button', { name: 'Add thread', exact: true }).click()
@@ -116,7 +116,7 @@ test('Tumblr activity: Add to tracker opens the same full form, prefilled, and s
   expect(created).toMatchObject({ characterId: 'c1', postUrl: 'https://www.tumblr.com/ash/777', description: '' })
 })
 
-test('owed scenes come first, oldest first, and the Reply run counts queued separately and uses the server total', async ({ page }) => {
+test('owed scenes come first, oldest first, and the Your replies summary counts next-up scenes separately and uses the server total', async ({ page }) => {
   const day = 86_400_000
   const scene = (id: string, title: string, status: string, daysAgo: number, groupName: string | null = null) => ({ ...BRANCH, id, starterId: 's' + id, title, status, groupName, lastActivityAt: new Date(Date.now() - daysAgo * day).toISOString() })
   const branches = [
@@ -138,9 +138,9 @@ test('owed scenes come first, oldest first, and the Reply run counts queued sepa
   const run = page.locator('.reply-run')
   await expect(run).toContainText('120 scenes on your desk')
   await expect(run).toContainText('2+ waiting on a partner')
-  await expect(run).toContainText('1+ queued')
+  await expect(run).toContainText('1+ next up')
   await expect(page.getByText('You owe 120 replies.')).toBeVisible()
-  const lane = page.getByRole('region', { name: 'Owed now' })
+  const lane = page.getByRole('region', { name: 'Replies you owe now' })
   const laneTitles = await lane.locator('article.branch-card').evaluateAll(cards => cards.map(card => card.textContent ?? ''))
   expect(laneTitles).toHaveLength(2)
   expect(laneTitles[0]).toContain('Oldest owed')
@@ -151,8 +151,7 @@ test('owed scenes come first, oldest first, and the Reply run counts queued sepa
   await expect(groups).toContainText('Tortuga Harbor')
   await expect(groups).toContainText('Ledger of debts')
   await expect(groups).not.toContainText('Oldest owed')
-  await expect(page.getByRole('heading', { level: 2, name: 'Waiting on partners' })).toBeVisible()
-  await expect(page.locator('.rd-rest-head')).toContainText('2 waiting · 1 queued')
+  await expect(page.getByRole('heading', { level: 2, name: 'Waiting on partners, by RP section' })).toBeVisible()
 })
 
 test('"I replied" moves a scene to waiting with an undo, and queued scenes offer both turns', async ({ page }) => {
@@ -179,14 +178,14 @@ test('"I replied" moves a scene to waiting with an undo, and queued scenes offer
   })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#dashboard')
-  const lane = page.getByRole('region', { name: 'Owed now' })
+  const lane = page.getByRole('region', { name: 'Replies you owe now' })
   await lane.getByRole('button', { name: 'I replied' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Harbor at dusk moved to waiting.' })).toBeVisible()
   await expect(lane).toHaveCount(0) // nothing owed: the lane goes away
   const groups = page.locator('.rp-groups')
   await expect(groups.locator('article', { hasText: 'Harbor at dusk' }).getByRole('button', { name: 'Their reply came in' })).toBeVisible()
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(page.getByRole('region', { name: 'Owed now' }).getByText('Harbor at dusk')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Replies you owe now' }).getByText('Harbor at dusk')).toBeVisible()
   expect(patches).toEqual([{ id: 'b1', status: 'their_turn' }, { id: 'b1', status: 'your_turn' }])
   // the scene-move transition names are temporary: none may stay on a card (they would clash with page transitions)
   await expect.poll(() => page.locator('article.branch-card').evaluateAll(cards => cards.filter(card => (card as HTMLElement).style.viewTransitionName).length), { timeout: 3000 }).toBe(0)
@@ -229,8 +228,8 @@ test('desk rail: the focus timer keeps running across pages, music checks the li
   await expect(desk.locator('iframe')).toHaveAttribute('src', 'https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M')
 
   await desk.getByRole('textbox', { name: 'Quick note' }).fill('She keeps the lamp lit for him.')
-  await desk.getByRole('button', { name: 'Save to Parking Lot' }).click()
-  await expect(desk.getByRole('status')).toHaveText('Saved to your Parking Lot.')
+  await desk.getByRole('button', { name: 'Save to Notebook' }).click()
+  await expect(desk.getByRole('status')).toHaveText('Saved to your Notebook.')
   expect(posted).toEqual([{ title: 'She keeps the lamp lit for him.', notes: 'She keeps the lamp lit for him.', purpose: 'note' }])
   await expect(desk.getByRole('textbox', { name: 'Quick note' })).toHaveValue('')
 

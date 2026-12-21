@@ -23,7 +23,7 @@ export function useEntered(ready = true, delay = 700) {
   return entered
 }
 
-// Scene moves: when a scene's turn changes it leaves one section and lands in another (Owed now <-> the RP groups).
+// Scene moves: when a scene's turn changes it leaves one section and lands in another (Replies you owe now <-> the RP groups).
 // While a move runs, every scene card carries a view-transition name so the browser glides the moved card to its new
 // place and the others close the gap. Same View Transitions API as page swaps in App.tsx; no animation library.
 // The update must commit its DOM change before its promise resolves (InboxPage's reload uses flushSync), or the

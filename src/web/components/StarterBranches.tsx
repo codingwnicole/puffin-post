@@ -16,7 +16,7 @@ export default function StarterBranches({ starterId,branches,options,reload }: {
     }}>
       <h3>Add a writing partner</h3>
       <label>Partner<select name="partnerId"><option value="">No partner yet</option>{options.partners.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-      <label>Branch notes<textarea name="notes" maxLength={20000} /></label>
+      <label>Notes for this reply<textarea name="notes" maxLength={20000} /></label>
       <button disabled={busy}>Add partner</button>{error && <p role="alert">{error}</p>}
     </form>
   </>

@@ -60,9 +60,9 @@ async function mock(page: Page, branches = [scene, { ...scene, id: 'b2', title: 
 }
 async function openWheel(page: Page, route = 'dashboard') {
   await page.goto('/#' + route)
-  await expect(page.locator('main h1')).toHaveText(route === 'dashboard' ? 'Your turn' : 'Parking Lot')
+  await expect(page.locator('main h1')).toHaveText(route === 'dashboard' ? 'Your turn' : 'Notebook')
   await page.getByRole('button', { name: 'Spin the wheel', exact: true }).click()
-  return page.getByRole('dialog', { name: route === 'dashboard' ? 'Pick your next reply' : 'Pick something from the Parking Lot' })
+  return page.getByRole('dialog', { name: route === 'dashboard' ? 'Pick your next reply' : 'Pick something from the Notebook' })
 }
 
 test('Details stays still through hover, pointer press and keyboard focus', async ({ page }) => {
@@ -140,13 +140,13 @@ test('animation cannot double-spin, matches the visible winner, and cancels clea
 })
 
 for (const purpose of ['reply', 'starter_idea', 'plotting', 'note']) {
-  test(`Parking Lot ${purpose} opens its own editor without a Tumblr detour`, async ({ page }) => {
+  test(`Notebook ${purpose} opens its own editor without a Tumblr detour`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await mock(page, [scene], [{ ...draft, purpose }])
     const dialog = await openWheel(page, 'parking-lot')
     await dialog.getByRole('button', { name: 'Spin', exact: true }).click()
     await expect(dialog.getByRole('link', { name: 'Open on Tumblr' })).toHaveCount(0)
-    const action = { reply: 'Open Draft', starter_idea: 'View Idea', plotting: 'Open Plot', note: 'Open Note' }[purpose]
+    const action = 'Open'
     await dialog.getByRole('button', { name: action, exact: true }).click()
     await expect(dialog).toBeHidden()
     await expect(page.locator('[data-pick-id="d1"]').getByLabel('Draft title', { exact: true })).toHaveValue(draft.title)
@@ -175,7 +175,7 @@ test('archiving an edited draft saves its current writing before clearing the lo
   })
   const dialog = await openWheel(page, 'parking-lot')
   await dialog.getByRole('button', {name:'Spin',exact:true}).click()
-  await dialog.getByRole('button', {name:'Open Draft',exact:true}).click()
+  await dialog.getByRole('button', {name:'Open',exact:true}).click()
   const card = page.locator('[data-pick-id="d1"]')
   await card.locator('textarea[name=notes]').fill('New writing that has not been saved yet.')
   await card.getByRole('button', {name:'Archive draft',exact:true}).click()
@@ -191,7 +191,7 @@ test('saving a wheel-selected draft closes the editor after the refreshed item r
   await page.route('**/api/reply-drafts/d1', route => { saved = true; return route.fulfill({ status: 204, body: '' }) })
   const dialog = await openWheel(page, 'parking-lot')
   await dialog.getByRole('button', { name: 'Spin', exact: true }).click()
-  await dialog.getByRole('button', { name: 'Open Draft', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Open', exact: true }).click()
   const card = page.locator('[data-pick-id="d1"]')
   await expect(card.getByLabel('Draft title', { exact: true })).toBeFocused()
   await card.getByRole('button', { name: 'Save draft', exact: true }).click()
@@ -227,7 +227,7 @@ for (const width of [320, 375, 430, 768, 1024, 1440, 1920]) {
     await page.route('**/api/character-planner', route => route.fulfill({ json: { plans: [{ id: 'p1', name: 'Aurelius-Vermeer-von-Blackwood-III'.repeat(3), state: 'idea', resources: [], notes: 'An idea waiting to find its home.', faceclaim: 'An unusually long faceclaim and concept description for the character planner.' }], hasMore: false, nextCursor: null } }))
     for (const route of ['dashboard', 'characters', 'parking-lot', 'tools', 'planner']) {
       await page.goto('/#' + route)
-      await expect(page.locator('main h1').first()).toHaveText({dashboard:'Your turn',characters:'Characters','parking-lot':'Parking Lot',tools:'Writing tools',planner:'Character planner'}[route]!)
+      await expect(page.locator('main h1').first()).toHaveText({dashboard:'Your turn',characters:'Characters','parking-lot':'Notebook',tools:'Writing tools',planner:'Character ideas'}[route]!)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     }
     for (const route of ['dashboard', 'parking-lot']) {
@@ -329,7 +329,7 @@ test('profile uses the shared card editor and exports under the production image
   })
   await page.goto('/#character/c1')
   await page.getByRole('button', { name: 'Edit card', exact: true }).click()
-  const editor = page.getByRole('dialog', { name: "Wren's trading card" })
+  const editor = page.getByRole('dialog', { name: "Wren's character card" })
   await expect(editor).toBeVisible()
   await editor.getByRole('tab', { name: 'Playlist & board' }).click()
   await expect(editor.locator('form form')).toHaveCount(0)
@@ -405,7 +405,7 @@ test('usability walkthrough: all main pages fit desktop and phone with named con
     await page.setViewportSize({ width, height: 900 })
     for (const route of pages) {
       await page.goto('/#' + route)
-      const names: Record<string, RegExp> = { dashboard: /^Your turn$/, characters: /Characters/, 'character/c1': /^Wren$/, 'parking-lot': /Parking Lot/, planner: /Character planner/, activity: /Tumblr activity/, connections: /Connected accounts/, tools: /Writing tools/, 'tools\/focus': /^Focus$/, 'tools/sprints': /Writing sprints/, settings: /Settings/, roadmap: /Site roadmap/, support: /Support/, terms: /Terms/, privacy: /Privacy/, cookies: /Cookie/ }
+      const names: Record<string, RegExp> = { dashboard: /^Your turn$/, characters: /Characters/, 'character/c1': /^Wren$/, 'parking-lot': /Notebook/, planner: /Character ideas/, activity: /Tumblr activity/, connections: /Connected accounts/, tools: /Writing tools/, 'tools\/focus': /^Focus$/, 'tools/sprints': /Timed writing/, settings: /Settings/, roadmap: /What's coming/, support: /Help & feedback/, terms: /Terms/, privacy: /Privacy/, cookies: /Cookie/ }
       await expect(page.getByRole('heading', { level: 1, name: names[route] }).first(), route).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} at ${width}`).toBe(true)
       const unnamed = await page.getByRole('button', { name: '', exact: true }).evaluateAll(buttons => buttons.filter(button => button.getBoundingClientRect().width > 0).length)

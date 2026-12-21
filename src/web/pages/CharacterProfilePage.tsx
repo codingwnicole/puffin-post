@@ -243,13 +243,13 @@ export default function CharacterProfilePage({ id }: { id: string }) {
         <section className="profile-section rd-profile-threads" aria-labelledby="profile-threads-title">
           <div className="profile-section-head rd-profile-threads-head">
             <div><h2 id="profile-threads-title">Tracked threads</h2></div>
-            <a className="text-button" href={'#dashboard?characterId=' + encodeURIComponent(row.id)}>Open in dashboard</a>
+            <a className="text-button" href={'#dashboard?characterId=' + encodeURIComponent(row.id)}>Open in Home</a>
           </div>
           {threadLoadError
-            ? <p role="alert" className="profile-empty">Could not load this character's threads. <a href={'#dashboard?characterId=' + encodeURIComponent(row.id)}>Open the filtered dashboard.</a></p>
+            ? <p role="alert" className="profile-empty">Could not load this character's threads. <a href={'#dashboard?characterId=' + encodeURIComponent(row.id)}>Open the filtered list.</a></p>
             : branches.length
             ? <div className="rd-profile-thread-list">{branches.map(branch => <BranchRow key={branch.id} branch={branch} options={trackingOptions} onChange={reload} />)}</div>
-            : <p className="profile-empty">No active threads for {row.name} yet. <a href={'#dashboard?characterId=' + encodeURIComponent(row.id)}>Add one from the dashboard.</a></p>}
+            : <p className="profile-empty">No active threads for {row.name} yet. <a href={'#dashboard?characterId=' + encodeURIComponent(row.id)}>Add one from Home.</a></p>}
         </section>
 
         {profile.boardUrl && <a className="profile-board rd-profile-board" href={profile.boardUrl} target="_blank" rel="noopener noreferrer" style={{ '--board-a': theme.bg[0], '--board-b': theme.bg[1] } as CSSProperties}><Icon name="pin" /><span className="profile-board-text"><strong>Full moodboard on Pinterest</strong><small>{boardName.replace(/-/g, ' ')} · by {new URL(profile.boardUrl).hostname}</small></span></a>}

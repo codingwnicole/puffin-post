@@ -8,9 +8,9 @@ test.use({ baseURL: APP })
 test.setTimeout(180_000)
 
 const PAGES: [route: string, heading: RegExp][] = [
-  ['parking-lot', /Parking Lot/i], ['activity', /Tumblr activity/i], ['planner', /Character planner/i], ['tools', /Writing tools/i],
-  ['tools/sprints', /Writing sprints/i], ['connections', /Connected accounts/i], ['settings', /^Settings$/], ['roadmap', /Site roadmap/i],
-  ['support', /Support/i], ['terms', /Terms/i],
+  ['parking-lot', /Notebook/i], ['activity', /Tumblr activity/i], ['planner', /Character ideas/i], ['tools', /Writing tools/i],
+  ['tools/sprints', /Timed writing/i], ['connections', /Connected accounts/i], ['settings', /^Settings$/], ['roadmap', /What's coming/i],
+  ['support', /Help & feedback/i], ['terms', /Terms/i],
 ]
 
 test('remaining pages render on the redesign at 1440 and 390 without sideways scroll', async ({ browser }) => {
@@ -73,7 +73,7 @@ test('deeper states render on the redesign: support board, solo sprint, private 
 
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#tools/sprints'); await page.reload()
-  await page.getByRole('button', { name: 'Set up a solo sprint' }).click()
+  await page.getByRole('button', { name: 'Set up a solo timer' }).click()
   await shoot('sprint-solo-setup-1440')
   await page.getByLabel('Custom minutes').fill('1')
   await page.getByRole('button', { name: 'Start solo sprint' }).click()

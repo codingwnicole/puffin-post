@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-// Focus cycles: the solo-sprint timer plus breaks (5 minutes, 15 after every fourth session) and a linked scene.
+// Focus timer: the solo-sprint timer plus breaks (5 minutes, 15 after every fourth session) and a linked scene.
 // State lives in this browser only (like sprint drafts); nothing is uploaded. Time is kept as an end timestamp,
 // so the cycle keeps running while you are on other pages or the tab sleeps. One store, shared by the Focus page
 // and the desk rail (same useSyncExternalStore pattern as lib/toast.ts).

@@ -131,14 +131,14 @@ export default function SharePanel({ character, counts, stats, cardRef, close, o
         {share && <>
           <fieldset className="share-style">
             <legend>Style</legend>
-            <label><input type="radio" name="share-style" value="card" checked={style === 'card'} onChange={() => setStyle('card')} /> Trading card</label>
+            <label><input type="radio" name="share-style" value="card" checked={style === 'card'} onChange={() => setStyle('card')} /> Character card</label>
             <label><input type="radio" name="share-style" value="stats" checked={style === 'stats'} onChange={() => setStyle('stats')} /> Simple card (icon, name, stats)</label>
           </fieldset>
 
           <fieldset className="share-options">
             <legend>Options</legend>
             {share.moodboardManagedByProfile
-              ? <a className="rd-studio-moodboard-link" href={`#character-profile/${character.id}`}>Manage moodboard in Profile Studio</a>
+              ? <a className="rd-studio-moodboard-link" href={`#character-profile/${character.id}`}>Manage pictures on your public page</a>
               : <label><input type="checkbox" checked={showMoodboard} onChange={e => setShowMoodboard(e.target.checked)} disabled={saving} /> Show moodboard</label>}
             <label><input type="checkbox" checked={showPlaylist} onChange={e => setShowPlaylist(e.target.checked)} disabled={saving} /> Show playlist</label>
             <label><input type="checkbox" checked={showStats} onChange={e => setShowStats(e.target.checked)} disabled={saving} /> Show thread stats</label>
