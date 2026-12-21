@@ -4,6 +4,8 @@
 // return fewer, or none, rather than invent.
 import data from '../data/name-generator.json'
 import ingest from '../data/name-ingest.json'
+import gaps from '../data/name-gaps.json'
+import gapsWiktionary from '../data/name-gaps-wiktionary.json'
 import { inventedNames } from './invented-names'
 
 export type NameRecord = { id: string; name: string; part: 'first' | 'last'; gender: string | null; origin: string; originLabel: string; eras: string[]; themeTags: string[]; meaning: string | null; nativeScript: string | null; fictionalStyle: string | null; sources: { id: string; url?: string }[] }
@@ -11,16 +13,20 @@ export type NamePart = 'first' | 'last' | 'full'
 export type NameFilters = { part: NamePart; origin: string; era: string; gender: string; theme: string }
 export type NameResult = { key: string; text: string; parts: NameRecord[] }
 
-// The hand-curated pack wins over a deeper ingested slice (scripts/ingest_names.py) when both have a name.
+// The hand-curated pack wins over the ingested slices (scripts/ingest_names.py) and the owner's gap packs
+// when both have a name; later packs only add names the earlier ones lack.
 const curated = data.names as NameRecord[]
-const known = new Set(curated.map(name => `${name.origin}|${name.part}|${name.name}`))
-const SHIPPED = [...curated, ...(ingest.names as NameRecord[]).filter(name => !known.has(`${name.origin}|${name.part}|${name.name}`))]
+const nameKey = (name: NameRecord) => `${name.origin}|${name.part}|${name.name.normalize('NFC')}`
+const known = new Set(curated.map(nameKey))
+const extra = [ingest, gaps, gapsWiktionary].flatMap(pack => pack.names as NameRecord[])
+  .filter(name => !known.has(nameKey(name)) && !!known.add(nameKey(name)))
+const SHIPPED = [...curated, ...extra]
 export const NAMES = [...SHIPPED, ...inventedNames(SHIPPED, data.fictionalStyles)]
 // Settings a name works in without being attested there (editorial): today's names suit a near future.
 // The chip says "works for …" so it never reads as attested.
 const USABLE: Record<string, string[]> = { modern: ['futuristic'] }
 export const usableIn = (name: NameRecord, era: string) => name.eras.includes(era) || !name.fictionalStyle && name.eras.some(attested => USABLE[attested]?.includes(era))
-export const ORIGINS = Object.entries(data.origins as Record<string, string[]>).map(([id, [label]]) => ({ id, label }))
+export const ORIGINS = Object.entries({ ...gapsWiktionary.origins, ...gaps.origins, ...data.origins } as Record<string, string[]>).map(([id, [label]]) => ({ id, label }))
 const uniq = (values: string[]) => [...new Set(values)].sort()
 export const ERAS = uniq(NAMES.flatMap(name => name.eras))
 export const THEMES = uniq(NAMES.flatMap(name => name.themeTags))

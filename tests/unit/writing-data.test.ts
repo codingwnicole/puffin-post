@@ -66,8 +66,8 @@ describe('coverage matrix', () => {
       expect(generateNames(filters).length > 0, JSON.stringify(filters)).toBe(n > 0)
       if (!n) expect(countNames(relax(filters, 'theme', ['origin', 'era', 'gender', 'theme'], countNames).filters)).toBeGreaterThan(0)
     }
-    expect(combos).toBe(8736)
-  })
+    expect(combos).toBe(14112)
+  }, 120_000) // ponytail: full enumeration grows with every origin; ~20s locally
   it('prompts: count matches drawing for all combinations, and zero combinations relax to a match', () => {
     let combos = 0
     const count = (f: PromptFilters) => filterCards(f).length
