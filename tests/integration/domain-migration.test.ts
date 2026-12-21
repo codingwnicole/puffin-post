@@ -13,6 +13,11 @@ describe('domain migration routing', () => {
     expect(response.headers.get('location')).toBe('https://rpthreadbuddy.app/api/auth/verify?token=abc123&next=%2Finbox')
   })
 
+  it('sends www. to the canonical host, where the session cookie and the Tumblr callback live', async () => {
+    const response = await worker.fetch(new Request('https://www.rpthreadbuddy.app/api/tumblr/connect') as Parameters<typeof worker.fetch>[0], { APP_ORIGIN: 'https://rpthreadbuddy.app' } as Env, {} as ExecutionContext)
+    expect(response.headers.get('location')).toBe('https://rpthreadbuddy.app/api/tumblr/connect')
+  })
+
   it('serves canonical-domain static assets through the configured binding', async () => {
     const assetResponse = new Response('app shell')
     const fetchAsset = vi.fn(async () => assetResponse)

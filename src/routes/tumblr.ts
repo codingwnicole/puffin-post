@@ -15,13 +15,17 @@ const parseForm = (text: string) => Object.fromEntries(new URLSearchParams(text)
 
 export function tumblrRoutes() {
   const app = new Hono<{ Bindings: Env }>()
+  // Both routes are browser navigations, not fetches: a JSON error here is a dead-end page.
+  // Send the writer back to Connections, which says what went wrong and how to retry.
+  app.onError((error, c) => {
+    const status = error instanceof HTTPException ? error.status : 500
+    console.warn('Tumblr connection failed', { path: c.req.path, status, reason: error instanceof HTTPException ? error.message : error.name })
+    return c.redirect(`/#connections?tumblr_error=${status}`)
+  })
   app.get('/connect', async c => {
     const scope = await requireWorkspace(c)
     const requestLimit = await checkRateLimit(scope.db, `tumblr_oauth_connect:${scope.workspaceId}`, 5, 60_000)
-    if (!requestLimit.allowed) {
-      c.header('Retry-After', String(requestLimit.retryAfterSeconds))
-      return c.json({ error: 'Too many Tumblr connection attempts. Wait a minute and try again.' }, 429)
-    }
+    if (!requestLimit.allowed) throw new HTTPException(429, { message: 'Too many Tumblr connection attempts' })
     const state = await createOauthState()
     // OAuth 1 providers return the registered callback unchanged, so state lives in
     // the signed callback itself rather than an OAuth 2-only authorization parameter.
@@ -67,7 +71,7 @@ export function tumblrRoutes() {
       c.env.DB.prepare("DELETE FROM tumblr_connections WHERE workspace_id=? AND status='disconnected' AND id NOT IN (SELECT tumblr_connection_id FROM character_blogs WHERE workspace_id=?)")
         .bind(row.workspace_id, row.workspace_id),
     ])
-    return c.redirect('/#/connections?connected=1')
+    return c.redirect('/#connections?connected=1')
   })
   return app
 }
