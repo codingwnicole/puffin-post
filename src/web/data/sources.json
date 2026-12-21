@@ -103,7 +103,7 @@
       "title": "Original invented name bank",
       "license": "Original material supplied for reuse in RP Thread Buddy; no third-party source",
       "credit": "Original for RP Thread Buddy",
-      "changes": "Editorial styles only; not claims of linguistic origin or guaranteed uniqueness."
+      "changes": "Editorial styles only; not claims of linguistic origin or guaranteed uniqueness. Extended in the app by a seeded generator (src/web/lib/invented-names.ts) trained only on these names; its output is labeled invented."
     },
     "original-prompts": {
       "title": "Original RP writing prompts",

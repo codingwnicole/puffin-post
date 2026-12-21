@@ -77,7 +77,24 @@ describe('coverage matrix', () => {
     expect(combos).toBe(5040)
   })
   it('the two reported dead ends are now disabled options, not draws', () => {
-    expect(countNames({ part: 'first', origin: 'korean', era: 'futuristic', gender: '', theme: '' })).toBe(0)
+    expect(countNames({ part: 'first', origin: 'korean', era: 'futuristic', gender: 'unisex-neutral', theme: 'fantasy' })).toBe(0)
     expect(filterCards({ category: '', tone: 'angst', genre: 'magical-realism', characters: '1', mature: false })).toEqual([])
+  })
+})
+
+describe('phase 2 names', () => {
+  it('modern names work for futuristic settings without claiming attestation', () => {
+    const results = generateNames({ ...any, part: 'full', origin: 'korean', era: 'futuristic' })
+    expect(results.length).toBeGreaterThan(0)
+    for (const { parts } of results) for (const part of parts) expect(part.eras).toEqual(['modern'])
+  })
+  it('the invented engine is seeded, never repeats an existing name, and stays labeled invented', () => {
+    const generated = NAMES.filter(name => name.id.startsWith('gen-'))
+    expect(generated.length).toBeGreaterThan(200)
+    const shipped = new Set(NAMES.filter(name => !name.id.startsWith('gen-')).map(name => name.name))
+    expect(new Set(generated.map(name => name.name)).size).toBe(generated.length)
+    expect(generated.some(name => shipped.has(name.name))).toBe(false)
+    expect(generated.every(name => name.fictionalStyle && name.origin === 'invented' && name.sources[0].id === 'original-names')).toBe(true)
+    expect(generated.slice(0, 3).map(name => name.name)).toEqual(['Caldrovar', 'Ossara', 'Verenavic'])
   })
 })

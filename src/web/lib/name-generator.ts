@@ -3,13 +3,19 @@
 // (invented names: the same style); gender applies to given names only; never mix pools to reach the count;
 // return fewer, or none, rather than invent.
 import data from '../data/name-generator.json'
+import { inventedNames } from './invented-names'
 
 export type NameRecord = { id: string; name: string; part: 'first' | 'last'; gender: string | null; origin: string; originLabel: string; eras: string[]; themeTags: string[]; meaning: string | null; nativeScript: string | null; fictionalStyle: string | null; sources: { id: string; url?: string }[] }
 export type NamePart = 'first' | 'last' | 'full'
 export type NameFilters = { part: NamePart; origin: string; era: string; gender: string; theme: string }
 export type NameResult = { key: string; text: string; parts: NameRecord[] }
 
-export const NAMES = data.names as NameRecord[]
+const SHIPPED = data.names as NameRecord[]
+export const NAMES = [...SHIPPED, ...inventedNames(SHIPPED, data.fictionalStyles)]
+// Settings a name works in without being attested there (editorial): today's names suit a near future.
+// The chip says "works for …" so it never reads as attested.
+const USABLE: Record<string, string[]> = { modern: ['futuristic'] }
+export const usableIn = (name: NameRecord, era: string) => name.eras.includes(era) || !name.fictionalStyle && name.eras.some(attested => USABLE[attested]?.includes(era))
 export const ORIGINS = Object.entries(data.origins as Record<string, string[]>).map(([id, [label]]) => ({ id, label }))
 const uniq = (values: string[]) => [...new Set(values)].sort()
 export const ERAS = uniq(NAMES.flatMap(name => name.eras))
@@ -26,7 +32,7 @@ const poolOf = (name: NameRecord) => name.fictionalStyle ? 'invented:' + name.fi
 function matches(name: NameRecord, filters: NameFilters, part: 'first' | 'last', lenientTheme: boolean) {
   if (name.part !== part) return false
   if (filters.origin && name.origin !== filters.origin) return false
-  if (filters.era && !name.eras.includes(filters.era)) return false
+  if (filters.era && !usableIn(name, filters.era)) return false
   if (part === 'first' && filters.gender && name.gender !== filters.gender) return false
   if (filters.theme && !name.themeTags.includes(filters.theme) && !(lenientTheme && name.themeTags.length === 0)) return false
   return true
