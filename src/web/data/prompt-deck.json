@@ -1419,7 +1419,7 @@
     },
     {
       "id": "prompt-072",
-      "text": "The office goldfish has died again. This is the fourth replacement, and the fourth one with the same name tag taped to the bowl.",
+      "text": "Fourth goldfish this year. Same name tag taped to the bowl, same blank look from whoever brought it in, and this one is already floating.",
       "category": "scene-starter",
       "tone": [
         "dark"
@@ -1476,7 +1476,7 @@
     },
     {
       "id": "prompt-075",
-      "text": "The jam jars are labelled in two handwritings. This is the first summer only one of them gets used.",
+      "text": "Two handwritings on the jam jar labels, one of them shakier every year. This summer there’s only one.",
       "category": "mood-setting",
       "tone": [
         "angst"
@@ -1495,7 +1495,7 @@
     },
     {
       "id": "prompt-076",
-      "text": "The prize marrow at the village show has grown in a perfect ring around something buried in the bed.",
+      "text": "Something is buried under the prize marrow bed at the village show. The marrow grew around it in a perfect ring.",
       "category": "plot-twist",
       "tone": [
         "dark"
@@ -1533,7 +1533,7 @@
     },
     {
       "id": "prompt-078",
-      "text": "The goat has learned to open the kitchen door. It now does this only when there is pie.",
+      "text": "A goat that can open the kitchen door is bad enough. This one only bothers when there’s pie.",
       "category": "scene-starter",
       "tone": [
         "humor"
@@ -1628,7 +1628,7 @@
     },
     {
       "id": "prompt-083",
-      "text": "The bridge spell is failing stone by stone behind them, and the far bank is still a long sprint away.",
+      "text": "Stone by stone, the bridge spell is giving out behind them. Far bank: a long sprint away.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -1647,7 +1647,7 @@
     },
     {
       "id": "prompt-084",
-      "text": "The familiar bond broke at dawn. They can still feel the shape of where it was, like a missing tooth.",
+      "text": "The familiar bond broke at dawn. By lunch they’ve set out two bowls twice, out of habit.",
       "category": "character-starter",
       "tone": [
         "angst"
@@ -1685,7 +1685,7 @@
     },
     {
       "id": "prompt-086",
-      "text": "The candles in the long gallery are going out one at a time, from the far end, getting closer.",
+      "text": "Someone, or something, is putting out the candles in the long gallery one at a time, starting from the far end.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -1742,7 +1742,7 @@
     },
     {
       "id": "prompt-089",
-      "text": "The family crypt has a guest book. Someone has left a one-star review.",
+      "text": "There’s a guest book in the family crypt. Someone has left a one-star review, dated last Tuesday.",
       "category": "scene-starter",
       "tone": [
         "humor"
@@ -1799,7 +1799,7 @@
     },
     {
       "id": "prompt-092",
-      "text": "The parish register lists their own baptism twice, twelve years apart, in the same ink.",
+      "text": "Twice. The parish register lists their baptism twice, twelve years apart, in the same ink.",
       "category": "plot-twist",
       "tone": [
         "dark"
@@ -1894,7 +1894,7 @@
     },
     {
       "id": "prompt-097",
-      "text": "The river has started returning things people threw into it, neatly folded on the bank, in the order they were lost.",
+      "text": "Things thrown in the river have started coming back, folded on the bank in the order they were lost. This morning it’s a ring they don’t remember throwing.",
       "category": "mood-setting",
       "tone": [
         "dark"
@@ -1913,7 +1913,7 @@
     },
     {
       "id": "prompt-098",
-      "text": "The vending machine on platform four only dispenses whatever you were too embarrassed to say out loud today.",
+      "text": "On platform four there’s a vending machine that only dispenses whatever the buyer was too embarrassed to say out loud today. Their turn.",
       "category": "scene-starter",
       "tone": [
         "humor"
@@ -1989,7 +1989,7 @@
     },
     {
       "id": "prompt-102",
-      "text": "The prize-winning cake was stolen from a locked room. The only witness is a parrot with strong opinions and a limited vocabulary.",
+      "text": "Someone stole the prize-winning cake from a locked room. The only witness is a parrot with strong opinions and about eleven words.",
       "category": "scene-starter",
       "tone": [
         "humor"
@@ -2027,7 +2027,7 @@
     },
     {
       "id": "prompt-104",
-      "text": "The jazz club still keeps their old table reserved. The candle on it is lit every night. Nobody has told the owner they quit.",
+      "text": "Their old table at the jazz club is still reserved, candle lit every night. Nobody has told the owner they quit.",
       "category": "mood-setting",
       "tone": [
         "angst"
@@ -2046,7 +2046,7 @@
     },
     {
       "id": "prompt-105",
-      "text": "The hardest-boiled detective in the precinct has been feeding a stray cat out of the evidence locker’s sardine budget. Somebody finally noticed the receipts.",
+      "text": "For months, the hardest-boiled detective in the precinct has been feeding a stray cat out of the evidence locker’s sardine budget. Accounting just found the receipts.",
       "category": "scene-starter",
       "tone": [
         "fluff"
@@ -2084,7 +2084,7 @@
     },
     {
       "id": "prompt-107",
-      "text": "The bouquet is in one hand, the train is pulling out, and the platform is longer than they remembered.",
+      "text": "Bouquet in hand, they reach the platform as the train starts to move. It’s a longer platform than they remembered.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -2160,7 +2160,7 @@
     },
     {
       "id": "prompt-111",
-      "text": "The blind date was cancelled by text forty minutes ago. The restaurant has already brought out the complimentary engagement cake.",
+      "text": "The blind date cancelled by text forty minutes ago. The restaurant didn’t get the message and is bringing out the complimentary engagement cake.",
       "category": "scene-starter",
       "tone": [
         "humor"
@@ -2217,7 +2217,7 @@
     },
     {
       "id": "prompt-114",
-      "text": "The station’s maintenance drone has started following them around the corridor, beeping happily whenever they hum.",
+      "text": "A maintenance drone on the station has started following them down the corridor. It beeps along when they hum, slightly off key.",
       "category": "scene-starter",
       "tone": [
         "fluff"
@@ -2255,7 +2255,7 @@
     },
     {
       "id": "prompt-116",
-      "text": "Moving day. The lift is broken, and the sofa will not turn the corner on the third floor no matter which way they tilt it.",
+      "text": "Hull breach on deck nine. Eleven minutes of air. The only working suit is two sizes too big.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -2293,7 +2293,7 @@
     },
     {
       "id": "prompt-118",
-      "text": "The stagecoach has lost a wheel on the ridge road, and dust is rising on the horizon behind it.",
+      "text": "A wheel comes off the stagecoach on the ridge road. Behind it, dust is rising on the horizon, and it’s getting closer.",
       "category": "scene-starter",
       "tone": [
         "action"
@@ -2350,7 +2350,7 @@
     },
     {
       "id": "prompt-121",
-      "text": "The town’s newest resident is an orphaned foal who has decided the general store porch is home.",
+      "text": "An orphaned foal has decided the general store porch is home, and the storekeeper has stopped pretending to mind.",
       "category": "scene-starter",
       "tone": [
         "fluff"
