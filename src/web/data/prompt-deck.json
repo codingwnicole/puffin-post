@@ -1,0 +1,1326 @@
+{
+  "dataset": "rp-thread-buddy-prompt-deck",
+  "version": "1.0.0",
+  "counts": {
+    "general": 58,
+    "mature": 8
+  },
+  "defaultRating": "general",
+  "cards": [
+    {
+      "id": "prompt-001",
+      "text": "“I only came back for the kettle.” “Then why did you bring two cups?”",
+      "category": "dialogue",
+      "tone": [
+        "fluff",
+        "angst"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-002",
+      "text": "“If I win, you tell me your real name. If you win, I stop asking.”",
+      "category": "dialogue",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "mystery"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-003",
+      "text": "“Before we panic, is there any reason the moon should be doing that?”",
+      "category": "dialogue",
+      "tone": [
+        "humor",
+        "action"
+      ],
+      "genre": [
+        "science-fiction"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-004",
+      "text": "“I know how this looks. Unfortunately, it looks exactly like what I did.”",
+      "category": "dialogue",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "comedy"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-005",
+      "text": "“You can keep the house. I want the sound the stairs make.”",
+      "category": "dialogue",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "magical-realism"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-006",
+      "text": "“I brought a peace offering. You’ll need to feed it twice a day.”",
+      "category": "dialogue",
+      "tone": [
+        "fluff",
+        "humor"
+      ],
+      "genre": [
+        "fantasy"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-007",
+      "text": "“Please don’t make me explain to the museum why we have two of the same moon rock.”",
+      "category": "dialogue",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "science-fiction"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-008",
+      "text": "“Leave the porch light on. Not for me. For the next person who gets lost.”",
+      "category": "dialogue",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-009",
+      "text": "“You can all stop guessing who sent the invitation. I want to know who accepted it first.”",
+      "category": "dialogue",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "gothic",
+        "mystery"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-010",
+      "text": "A character closing a repair shop finds a radio that picks up the sounds of the shop exactly one hour from now.",
+      "category": "scene-starter",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "science-fiction",
+        "mystery"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-011",
+      "text": "Two strangers duck into the same tiny bakery during a rainstorm. They ordered the last pastry at exactly the same time.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff",
+        "humor"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-012",
+      "text": "At a rehearsal dinner, a harmless seating-chart mix-up puts three people at a table meant for one guest who never RSVP’d.",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "comedy"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-013",
+      "text": "The city’s first snowfall leaves tiny paper cranes instead of flakes. One lands in a character’s hand and refuses to unfold.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "magical-realism"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-014",
+      "text": "Two rivals show up for the last ferry and discover the ticket clerk is accepting riddles instead of money.",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "fantasy"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-015",
+      "text": "Everyone volunteering at a little museum gets one object to carry outside before the ceiling sprinkler test. One person recognizes an exhibit as something from their kitchen.",
+      "category": "scene-starter",
+      "tone": [
+        "humor",
+        "action"
+      ],
+      "genre": [
+        "comedy",
+        "mystery"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-016",
+      "text": "A character checking into a station motel finds their own note under the lamp: “Don’t take the room with a window.” Their room doesn’t have any windows.",
+      "category": "scene-starter",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "science-fiction",
+        "mystery"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-017",
+      "text": "Two archivists on closing duty notice a handwritten recipe where a weather report should be. The substitution happens on the same summer date every year.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "historical",
+        "mystery"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-018",
+      "text": "A tinkerer discovers the supposedly broken clock is keeping perfect time for the shop across the street, where afternoons run backwards.",
+      "category": "plot-twist",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "fantasy"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-019",
+      "text": "The keepsake two people spent a week tracking wasn’t stolen. Its owner lends it out every year to a stranger who can describe where it came from.",
+      "category": "plot-twist",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "mystery"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-020",
+      "text": "The whole team practiced bypassing a locked gate. It swings open before they touch it, and the person who taught them the route asks to stay behind.",
+      "category": "plot-twist",
+      "tone": [
+        "action",
+        "angst"
+      ],
+      "genre": [
+        "adventure"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-021",
+      "text": "An inventor finally gets a message through to an uninhabited planet. The reply is a weather report in the inventor’s voice, signed with someone else’s name.",
+      "category": "plot-twist",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "science-fiction"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-022",
+      "text": "A character who just moved into a quiet neighborhood learns the sunset whistle doesn’t summon anyone. It’s how the town counts the houses that are still there.",
+      "category": "plot-twist",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "gothic"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-023",
+      "text": "Two correspondents meet after years of letters. Each had been writing from the return address the other put on the envelope.",
+      "category": "plot-twist",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "magical-realism"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-024",
+      "text": "The prize for winning the neighborhood scavenger hunt is an invitation to design next year’s clues. All three finalists need the job for different reasons.",
+      "category": "plot-twist",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "comedy"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-025",
+      "text": "One character remembers every promise. The other remembers exactly why each promise was made. Write the first time those memories pull them in opposite directions.",
+      "category": "relationship-dynamic",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "drama"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-026",
+      "text": "Two characters start leaving each other notes on a community chalkboard. One day a third person replies with a useful correction. None of them knows the others by sight.",
+      "category": "relationship-dynamic",
+      "tone": [
+        "fluff",
+        "humor"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-027",
+      "text": "One character is embarrassed to ask for help with an ordinary task. The other has been hoping for a chance to teach it without making a fuss.",
+      "category": "relationship-dynamic",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-028",
+      "text": "There’s one spot left in a shared studio. Three people have promised it to three different friends and must decide how to admit it.",
+      "category": "relationship-dynamic",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "comedy"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-029",
+      "text": "A hero asks a long-time rival for a favor they could have asked anyone. The rival is the only person who notices the favor is an excuse to spend an afternoon together.",
+      "category": "relationship-dynamic",
+      "tone": [
+        "fluff",
+        "angst"
+      ],
+      "genre": [
+        "adventure"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-030",
+      "text": "Two people share a tiny kitchen. One cooks to fill the silence; the other washes dishes when they need time to think. Tonight both start at once.",
+      "category": "relationship-dynamic",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-031",
+      "text": "Three longtime friends realize each has been rescheduling the same annual outing to spare someone else a difficult day. This is the first year anyone asks what the others actually want.",
+      "category": "relationship-dynamic",
+      "tone": [
+        "angst",
+        "fluff"
+      ],
+      "genre": [
+        "drama"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-032",
+      "text": "Write in an after-hours laundromat where the only running machine has no clothes in it, just one shoe that knocks in an irregular rhythm.",
+      "category": "mood-setting",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "gothic"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-033",
+      "text": "A pair of travelers wait out the heat in an orchard. Every fallen fruit has warmed through except the one they’re going to share.",
+      "category": "mood-setting",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "cottagecore"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-034",
+      "text": "Everyone hears the first note of a town bell, then the sound never finishes. At the market, the scales keep tipping toward whatever weighs less.",
+      "category": "mood-setting",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "fantasy"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-035",
+      "text": "Two people take shelter in a greenhouse after closing. Condensation runs down the glass in neat columns like train times, and the last column is about to reach the floor.",
+      "category": "mood-setting",
+      "tone": [
+        "dark",
+        "action"
+      ],
+      "genre": [
+        "magical-realism"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-036",
+      "text": "A character visits a rooftop garden at shift change. Below, the streetlights wink out in sequence; someone has tied fresh ribbons to the railing overnight.",
+      "category": "mood-setting",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-037",
+      "text": "A ferry glides into a patch of fog that smells like fresh paint. The passengers notice their reflections crossing to the opposite side before the ferry turns.",
+      "category": "mood-setting",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "mystery"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-038",
+      "text": "In a desert mail depot, the sun makes the wax seals soft enough to leave prints. Two workers find a different thumbprint on every envelope but their own.",
+      "category": "mood-setting",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "western",
+        "mystery"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-039",
+      "text": "Write a station platform five minutes after the last train. The vending machine has given a group of stranded passengers exactly three hot drinks and one toy compass.",
+      "category": "mood-setting",
+      "tone": [
+        "humor",
+        "fluff"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-040",
+      "text": "A character is given a free day by mistake. They decide not to correct the error, then try to remember the last thing they wanted to do just for themselves.",
+      "category": "character-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-041",
+      "text": "Two characters have agreed to fake a disagreement for cover. Start where one uses a complaint that sounds a little too real.",
+      "category": "character-starter",
+      "tone": [
+        "angst",
+        "humor"
+      ],
+      "genre": [
+        "mystery"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-042",
+      "text": "Give each member of a traveling group a different reason to return a borrowed horse before sunrise. The horse has its own ideas about leaving.",
+      "category": "character-starter",
+      "tone": [
+        "humor",
+        "action"
+      ],
+      "genre": [
+        "adventure"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-043",
+      "text": "Start with a character realizing they packed for the wrong season. They have the afternoon to prepare for an event they can’t miss.",
+      "category": "character-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-044",
+      "text": "Two characters trade jobs for an hour. Start when they realize the most useful thing the other does was nowhere on the list of instructions.",
+      "category": "character-starter",
+      "tone": [
+        "fluff",
+        "humor"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-045",
+      "text": "A group arrives early to choose its favorite seats at an observatory. Start when they notice the usher is assigning seats based on the things people say they came to see.",
+      "category": "character-starter",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "magical-realism"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-046",
+      "text": "A character makes a practice recording for a speech. They hear themselves say one true thing they hadn’t planned to tell anyone.",
+      "category": "character-starter",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "drama"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-047",
+      "text": "Two characters just caught the same tiny mistake in a public announcement. Start at the moment they realize each other noticed, and disagree on whether to say anything.",
+      "category": "character-starter",
+      "tone": [
+        "action",
+        "humor"
+      ],
+      "genre": [
+        "mystery"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-048",
+      "text": "A character who makes counterfeit maps finds a customer following one precisely. Write the moment the character has to explain why the route ends at a well.",
+      "category": "character-starter",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "adventure"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-049",
+      "text": "Three neighbors share the same front step after a power cut. None of them expected to meet like this, and one brought a whole birthday cake.",
+      "category": "character-starter",
+      "tone": [
+        "fluff",
+        "humor"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-050",
+      "text": "In the middle of a grand opening, a volunteer must choose between rescuing a runaway sign and quietly pretending the wind is part of the show.",
+      "category": "scene-starter",
+      "tone": [
+        "action",
+        "humor"
+      ],
+      "genre": [
+        "comedy"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-051",
+      "text": "Two adults competing for the same antique lamp both know it goes with the other person’s furniture. They’re bidding for different reasons.",
+      "category": "scene-starter",
+      "tone": [
+        "humor"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-052",
+      "text": "“Why did you leave the key under the wrong rock?” “To see who knew the right one.”",
+      "category": "dialogue",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "mystery"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-053",
+      "text": "A community garden opens for the spring. A character finds a fresh label for a plant grown from a cutting they gave away years ago.",
+      "category": "mood-setting",
+      "tone": [
+        "fluff",
+        "angst"
+      ],
+      "genre": [
+        "slice-of-life"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-054",
+      "text": "An adult character sorts through a dead sibling’s belongings and finds an ordinary shopping list. Focus on what they decide to buy from it, if anything.",
+      "category": "character-starter",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "drama"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "mature",
+      "contentWarnings": [
+        "bereavement",
+        "death-of-family-member"
+      ],
+      "enabledByDefault": false,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-055",
+      "text": "Two adult characters want to spend the night together. Write the conversation where one changes their mind about what they’re comfortable with and the other asks what they’d like instead. Fade to black.",
+      "category": "relationship-dynamic",
+      "tone": [
+        "fluff"
+      ],
+      "genre": [
+        "romance"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "mature",
+      "contentWarnings": [
+        "sexual-themes",
+        "consent-discussion"
+      ],
+      "enabledByDefault": false,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-056",
+      "text": "An adult character finally finds a durable distraction from the sound of their old apartment building’s fire alarm. Their new neighbor is setting off a kitchen timer just like it.",
+      "category": "mood-setting",
+      "tone": [
+        "angst",
+        "dark"
+      ],
+      "genre": [
+        "drama"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "mature",
+      "contentWarnings": [
+        "fire-aftermath",
+        "trauma-reminders"
+      ],
+      "enabledByDefault": false,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-057",
+      "text": "After a ceasefire, three adults return to a shuttered theater where they once took shelter. Each remembers a different person making the call to leave. Keep violence off-page.",
+      "category": "scene-starter",
+      "tone": [
+        "angst",
+        "dark"
+      ],
+      "genre": [
+        "drama",
+        "historical"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "mature",
+      "contentWarnings": [
+        "war-aftermath",
+        "displacement"
+      ],
+      "enabledByDefault": false,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-058",
+      "text": "“I can give the money back. I can’t make you feel safe leaving it here.” Two adults decide whether this is the start of rebuilding trust or the last honest conversation they’ll have.",
+      "category": "dialogue",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "drama"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "mature",
+      "contentWarnings": [
+        "gambling-harm",
+        "financial-betrayal"
+      ],
+      "enabledByDefault": false,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-059",
+      "text": "An adult character discovers the anonymously paid storage bill they inherited comes from a relative they’ve gone no-contact with. They must decide what to do with the unit, without making contact a condition of closure.",
+      "category": "plot-twist",
+      "tone": [
+        "angst",
+        "dark"
+      ],
+      "genre": [
+        "drama",
+        "mystery"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "mature",
+      "contentWarnings": [
+        "family-estrangement",
+        "coercive-control-themes"
+      ],
+      "enabledByDefault": false,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-060",
+      "text": "A community center asks three adult volunteers to decide what should be done with an unsigned letter about a trusted organizer’s harassment. Write the discussion about privacy and next steps, not the harassment itself.",
+      "category": "scene-starter",
+      "tone": [
+        "angst",
+        "dark"
+      ],
+      "genre": [
+        "drama"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "mature",
+      "contentWarnings": [
+        "harassment",
+        "abuse-of-power"
+      ],
+      "enabledByDefault": false,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-061",
+      "text": "Two adult characters wait in the same hospital corridor after an off-page accident. One remembers the argument just before it; the other remembers the apology they never got to make.",
+      "category": "scene-starter",
+      "tone": [
+        "angst"
+      ],
+      "genre": [
+        "drama"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "mature",
+      "contentWarnings": [
+        "accident-aftermath",
+        "medical-setting"
+      ],
+      "enabledByDefault": false,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-062",
+      "text": "“I can tell you who bought the shoes. The receipt says who returned them. Those are different questions.”",
+      "category": "dialogue",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "noir",
+        "mystery"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-063",
+      "text": "The only café open after midnight takes payment in lost property. A character has nothing to offer except a bus ticket they still need.",
+      "category": "scene-starter",
+      "tone": [
+        "dark"
+      ],
+      "genre": [
+        "noir",
+        "fantasy"
+      ],
+      "characterCount": "1",
+      "characterCountMin": 1,
+      "characterCountMax": 1,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-064",
+      "text": "Three couriers are told to deliver the very same package by three different routes. They meet at the first crossing and realize it’s lighter than it was when they left.",
+      "category": "plot-twist",
+      "tone": [
+        "action"
+      ],
+      "genre": [
+        "noir",
+        "adventure"
+      ],
+      "characterCount": "3+",
+      "characterCountMin": 3,
+      "characterCountMax": null,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-065",
+      "text": "When the town’s seed library doubles as a lost-and-found, two neighbors try to return the same unclaimed watering can. Each says it was left at the other’s door.",
+      "category": "scene-starter",
+      "tone": [
+        "fluff",
+        "humor"
+      ],
+      "genre": [
+        "cottagecore",
+        "slice-of-life"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    },
+    {
+      "id": "prompt-066",
+      "text": "Two former dance partners are the only ones who notice the empty place in the evening’s program. They can fill it, but neither has practiced their old part in years.",
+      "category": "relationship-dynamic",
+      "tone": [
+        "fluff",
+        "angst"
+      ],
+      "genre": [
+        "romance",
+        "drama"
+      ],
+      "characterCount": "2",
+      "characterCountMin": 2,
+      "characterCountMax": 2,
+      "rating": "general",
+      "contentWarnings": [],
+      "enabledByDefault": true,
+      "source": "original-prompts",
+      "credit": "Original for RP Thread Buddy; no third-party text."
+    }
+  ]
+}

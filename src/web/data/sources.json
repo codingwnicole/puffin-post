@@ -1,0 +1,124 @@
+{
+  "version": "1.0.0",
+  "checkedOn": "2026-12-20",
+  "sources": {
+    "ssa-1880": {
+      "title": "Top names of the 1880s",
+      "url": "https://www.ssa.gov/oact/babynames/decades/names1880s.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "policyUrl": "https://catalog.data.gov/dataset/baby-names-from-social-security-card-applications-national-data",
+      "credit": "U.S. Social Security Administration, national baby-name data",
+      "changes": "Selected spellings; era and theme tags editorial."
+    },
+    "ssa-1900": {
+      "title": "Top names of the 1900s",
+      "url": "https://www.ssa.gov/oact/babynames/decades/names1900s.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "policyUrl": "https://catalog.data.gov/dataset/baby-names-from-social-security-card-applications-national-data",
+      "credit": "U.S. Social Security Administration, national baby-name data",
+      "changes": "Selected spellings; era and theme tags editorial."
+    },
+    "ssa-2010": {
+      "title": "Top names of the 2010s",
+      "url": "https://www.ssa.gov/oact/babynames/decades/names2010s.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "policyUrl": "https://catalog.data.gov/dataset/baby-names-from-social-security-card-applications-national-data",
+      "credit": "U.S. Social Security Administration, national baby-name data",
+      "changes": "Selected names appearing in both published sex categories; this supports a usage tag, not a gender rule."
+    },
+    "ssa-2025": {
+      "title": "Top 10 Baby Names of 2025",
+      "url": "https://www.ssa.gov/oact/babynames/index.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "policyUrl": "https://catalog.data.gov/dataset/baby-names-from-social-security-card-applications-national-data",
+      "credit": "U.S. Social Security Administration, national baby-name data",
+      "changes": "2025 snapshot selected; homepage will roll to later years."
+    },
+    "census-2010": {
+      "title": "Frequently Occurring Surnames from the 2010 Census",
+      "url": "https://www.census.gov/topics/population/genealogy/data/2010_surnames.html",
+      "license": "U.S. federal-government public-domain data",
+      "policyUrl": "https://www.census.gov/about/policies/citation.html",
+      "credit": "U.S. Census Bureau, Frequently Occurring Surnames from the 2010 Census",
+      "changes": "Only names retained; no counts, demographic inference, or individual records."
+    },
+    "cso-ireland": {
+      "title": "Irish Babies’ Names 2024",
+      "url": "https://www.cso.ie/en/releasesandpublications/ep/p-ibn/irishbabiesnames2024/data/",
+      "attestationUrl": "https://www.cso.ie/en/releasesandpublications/ep/p-ibn/irishbabiesnames2024/keyfindings/",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "policyUrl": "https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/",
+      "credit": "Central Statistics Office, Ireland, Irish Babies’ Names 2024",
+      "changes": "Selected given names and surnames; normalized display typography and added editorial tags."
+    },
+    "inegi-mexico": {
+      "title": "Estadísticas de Natalidad (ENR), 2024, illustrated names table",
+      "url": "https://cuentame.inegi.org.mx/poblacion/natalidad.aspx",
+      "license": "INEGI Terms of Free Use of Information",
+      "licenseUrl": "https://inegi.org.mx/inegi/terminos.html",
+      "credit": "Fuente: INEGI, Estadísticas de Natalidad (ENR), 2024.",
+      "changes": "Selected names; standardized display case/accents, omitted counts, added editorial tags; not adapted by or endorsed by INEGI."
+    },
+    "insee-france": {
+      "title": "Top 10 des prénoms en France en 2024",
+      "url": "https://www.insee.fr/fr/statistiques/8894967?sommaire=8894974",
+      "license": "Licence Ouverte / Open Licence 2.0 (Etalab)",
+      "licenseUrl": "https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "policyUrl": "https://www.insee.fr/en/information/2409130",
+      "credit": "Source: Insee, fichier des prénoms 2024, published July 9, 2025",
+      "changes": "Selected name strings only; changed display case and added editorial tags. No frequency estimates included."
+    },
+    "chaucer": {
+      "title": "The Canterbury Tales, Skeat edition, Project Gutenberg eBook #22120",
+      "url": "https://www.gutenberg.org/ebooks/22120",
+      "attestationUrl": "https://www.gutenberg.org/files/22120/22120-h/22120-h.htm",
+      "license": "Public domain in the United States",
+      "credit": "Geoffrey Chaucer, The Canterbury Tales, ed. Walter W. Skeat (1900); digitized by Project Gutenberg",
+      "changes": "Selected standalone name spellings from a medieval literary source, not modern text or proof of frequency, actual bearers or setting."
+    },
+    "lgpn": {
+      "title": "Lexicon of Greek Personal Names",
+      "url": "https://search.lgpn.ox.ac.uk/index.html",
+      "attestationUrl": "https://www.lgpn.ox.ac.uk/greek-names-english",
+      "license": "CC-BY-4.0 (LGPN database data)",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "policyUrl": "https://search.lgpn.ox.ac.uk/about.html",
+      "credit": "Lexicon of Greek Personal Names, University of Oxford",
+      "changes": "Selected attested forms; original English glosses of short meanings, Romanized display forms and editorial tags. No page prose or imagery reused."
+    },
+    "wikidata": {
+      "title": "Wikidata structured items and lexemes",
+      "url": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Wikidata contributors",
+      "changes": "Selected structured name forms and usage/orthography facts; not Wikipedia prose or images. Item links accompany rows. Where evidence is thin, treat tags as editorial and have examples spot-checked by a language reviewer. Mexican surname usage is cross-checked against aggregate INE figures; no INE table, counts or full-name records reproduced."
+    },
+    "original-names": {
+      "title": "Original invented name bank",
+      "license": "Original material supplied for reuse in RP Thread Buddy; no third-party source",
+      "credit": "Original for RP Thread Buddy",
+      "changes": "Editorial styles only; not claims of linguistic origin or guaranteed uniqueness."
+    },
+    "original-prompts": {
+      "title": "Original RP writing prompts",
+      "license": "Original material supplied for reuse in RP Thread Buddy; no third-party source",
+      "credit": "Original for RP Thread Buddy",
+      "changes": "No social post, published deck or user material used."
+    },
+    "ine-spain": {
+      "title": "Apellidos y nombres más frecuentes / Estadística de nacimientos",
+      "url": "https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&cid=1254736177009&idp=1254735572981",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "policyUrl": "https://www.ine.es/dyngs/AYU/index.htm?cid=125",
+      "credit": "Elaboración propia con datos extraídos del sitio web del INE: www.ine.es",
+      "changes": "Selected names and tagged editorially. For García, Mexico usage is corroborated independently by Mexico’s Instituto Nacional Electoral; no endorsement."
+    }
+  }
+}
