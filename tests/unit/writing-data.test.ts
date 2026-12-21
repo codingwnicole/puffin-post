@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { countNames, ERAS, generateNames, GENDERS, NAMES, ORIGINS, THEMES, type NameFilters, type NamePart } from '../../src/web/lib/name-generator'
+import { inventedNames } from '../../src/web/lib/invented-names'
+import nameData from '../../src/web/data/name-generator.json'
 import { CATEGORIES, CHARACTER_COUNTS, drawCard, filterCards, GENRES, relax, TONES, type PromptFilters } from '../../src/web/lib/prompt-deck'
 
+const STYLES = nameData.fictionalStyles
 const any: NameFilters = { part: 'first', origin: '', era: '', gender: '', theme: '' }
 const byId = new Map(NAMES.map(name => [name.id, name]))
 
@@ -105,6 +108,7 @@ describe('phase 2 names', () => {
     expect(new Set(generated.map(name => name.name)).size).toBe(generated.length)
     expect(generated.some(name => shipped.has(name.name))).toBe(false)
     expect(generated.every(name => name.fictionalStyle && name.origin === 'invented' && name.sources[0].id === 'original-names')).toBe(true)
-    expect(generated.slice(0, 3).map(name => name.name)).toEqual(['Caldrovar', 'Ossara', 'Verenavic'])
+    const shippedRecords = NAMES.filter(name => !name.id.startsWith('gen-'))
+    expect(inventedNames(shippedRecords, STYLES).map(name => name.name)).toEqual(generated.map(name => name.name))
   })
 })

@@ -3,6 +3,7 @@
 // (invented names: the same style); gender applies to given names only; never mix pools to reach the count;
 // return fewer, or none, rather than invent.
 import data from '../data/name-generator.json'
+import ingest from '../data/name-ingest.json'
 import { inventedNames } from './invented-names'
 
 export type NameRecord = { id: string; name: string; part: 'first' | 'last'; gender: string | null; origin: string; originLabel: string; eras: string[]; themeTags: string[]; meaning: string | null; nativeScript: string | null; fictionalStyle: string | null; sources: { id: string; url?: string }[] }
@@ -10,7 +11,10 @@ export type NamePart = 'first' | 'last' | 'full'
 export type NameFilters = { part: NamePart; origin: string; era: string; gender: string; theme: string }
 export type NameResult = { key: string; text: string; parts: NameRecord[] }
 
-const SHIPPED = data.names as NameRecord[]
+// The hand-curated pack wins over a deeper ingested slice (scripts/ingest_names.py) when both have a name.
+const curated = data.names as NameRecord[]
+const known = new Set(curated.map(name => `${name.origin}|${name.part}|${name.name}`))
+const SHIPPED = [...curated, ...(ingest.names as NameRecord[]).filter(name => !known.has(`${name.origin}|${name.part}|${name.name}`))]
 export const NAMES = [...SHIPPED, ...inventedNames(SHIPPED, data.fictionalStyles)]
 // Settings a name works in without being attested there (editorial): today's names suit a near future.
 // The chip says "works for …" so it never reads as attested.

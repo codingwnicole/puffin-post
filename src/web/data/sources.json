@@ -44,7 +44,7 @@
       "license": "U.S. federal-government public-domain data",
       "policyUrl": "https://www.census.gov/about/policies/citation.html",
       "credit": "U.S. Census Bureau, Frequently Occurring Surnames from the 2010 Census",
-      "changes": "Only names retained; no counts, demographic inference, or individual records."
+      "changes": "Only names retained; no counts, demographic inference, or individual records. Deeper slice: the 300 most frequent surnames, via scripts/ingest_names.py."
     },
     "cso-ireland": {
       "title": "Irish Babies’ Names 2024",
@@ -119,6 +119,15 @@
       "policyUrl": "https://www.ine.es/dyngs/AYU/index.htm?cid=125",
       "credit": "Elaboración propia con datos extraídos del sitio web del INE: www.ine.es",
       "changes": "Selected names and tagged editorially. For García, Mexico usage is corroborated independently by Mexico’s Instituto Nacional Electoral; no endorsement."
+    },
+    "ssa-national": {
+      "title": "Baby names from Social Security card applications, national data (names.zip)",
+      "url": "https://www.ssa.gov/oact/babynames/limits.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "policyUrl": "https://catalog.data.gov/dataset/baby-names-from-social-security-card-applications-national-data",
+      "credit": "U.S. Social Security Administration, national baby-name data",
+      "changes": "Top 250 names per sex for 1880-1900 (Victorian), 1901-1929 (early 20th century) and 2000-latest (modern) by total births, via scripts/ingest_names.py; snapshot date in name-ingest.json. Names, era and usage label only; no counts kept. A name is unisex-neutral when its minority sex is at least 30% of its births in that era."
     }
   }
 }
