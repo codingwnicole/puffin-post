@@ -159,7 +159,8 @@ describe('data lifecycle: disconnect, account deletion, refresh lock', () => {
     globalThis.fetch = (async (input: RequestInfo | URL) => String(input instanceof Request ? input.url : input).includes('access_token')
       ? new Response('oauth_token=t&oauth_token_secret=s')
       : Response.json({ response: { user: { blogs: [{ name: 'a' }] } } })) as typeof fetch
-    try { expect((await fixture.request(`/api/tumblr/callback?state=${state}&oauth_token=rt&oauth_verifier=v`, 'GET', undefined, 'a')).status).toBe(302) } finally { globalThis.fetch = realFetch }
+    // Lands on the Connections page (the hash router has no '#/connections' route).
+    try { expect((await fixture.request(`/api/tumblr/callback?state=${state}&oauth_token=rt&oauth_verifier=v`, 'GET', undefined, 'a')).headers.get('location')).toBe('/#connections?connected=1') } finally { globalThis.fetch = realFetch }
     const rows = await env.DB.prepare("SELECT cb.id, tc.status FROM character_blogs cb JOIN tumblr_connections tc ON tc.id=cb.tumblr_connection_id WHERE cb.workspace_id='a' ORDER BY cb.id").all()
     expect(rows.results).toEqual([{ id: 'blog-a', status: 'active' }, { id: 'blog-a2', status: 'disconnected' }])
     // The emptied old connection is gone; the other account's disconnected row stays (it still has a blog).
@@ -176,8 +177,9 @@ describe('data lifecycle: disconnect, account deletion, refresh lock', () => {
     const realFetch = globalThis.fetch
     globalThis.fetch = (async () => { throw new Error('must not reach Tumblr') }) as typeof fetch
     try {
-      expect((await fixture.request(`/api/tumblr/callback?state=${state}&oauth_token=rt&oauth_verifier=v`, 'GET', undefined, 'b')).status).toBe(403)
-      expect((await fixture.request(`/api/tumblr/callback?state=${state}&oauth_token=rt&oauth_verifier=v`, 'GET', undefined, 'signed-out')).status).toBe(401)
+      // Refused, and sent back to Connections with the reason instead of a raw JSON page.
+      expect((await fixture.request(`/api/tumblr/callback?state=${state}&oauth_token=rt&oauth_verifier=v`, 'GET', undefined, 'b')).headers.get('location')).toBe('/#connections?tumblr_error=403')
+      expect((await fixture.request(`/api/tumblr/callback?state=${state}&oauth_token=rt&oauth_verifier=v`, 'GET', undefined, 'signed-out')).headers.get('location')).toBe('/#connections?tumblr_error=401')
     } finally { globalThis.fetch = realFetch }
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM tumblr_connections').first()).n).toBe(before)
   })
