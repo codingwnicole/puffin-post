@@ -4,8 +4,8 @@ import { depth, label, optionCounts, relax } from '../lib/prompt-deck'
 import { FilterSelect } from './FilterSelect'
 import sources from '../data/sources.json'
 
-type Source = { title: string; url?: string; license: string; licenseUrl?: string; credit: string; changes: string }
-const SOURCES = Object.entries(sources.sources as Record<string, Source>).filter(([id]) => id !== 'original-prompts')
+type Source = { title: string; url?: string; license: string; licenseUrl?: string; credit: string; changes: string; status?: 'pending' | 'excluded' }
+const SOURCES = Object.entries(sources.sources as Record<string, Source>).filter(([id, source]) => id !== 'original-prompts' && !source.status) // pending/excluded entries document gaps; no name uses them
 const KEYS: (keyof NameFilters)[] = ['origin', 'era', 'gender', 'theme']
 const NAMES_OF = { origin: 'origin', era: 'era', gender: 'gender usage', theme: 'theme' } as Record<keyof NameFilters, string>
 

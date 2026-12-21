@@ -16,9 +16,19 @@ export type NameResult = { key: string; text: string; parts: NameRecord[] }
 // The hand-curated pack wins over the ingested slices (scripts/ingest_names.py) and the owner's gap packs
 // when both have a name; later packs only add names the earlier ones lack.
 const curated = data.names as NameRecord[]
+// name-ingest.json is compact (scripts/ingest_names.py): one pack per origin and source, rows of
+// [name, part, gender code, eras, native script?, Wikidata id?]. Expanded here into full records.
+type IngestRow = [string, string, string, string[], string?, string?]
+type IngestPack = { origin: string; label: string; sources: string[]; suffix: string | null; names: IngestRow[] }
+const GENDER_CODES: Record<string, string | null> = { f: 'feminine', m: 'masculine', u: 'unisex-neutral', '': null }
+const expand = ({ origin, label, sources, suffix, names }: IngestPack) => names.map(([name, p, g, eras, native, qid]): NameRecord => {
+  const part = p === 'f' ? 'first' : 'last'
+  return { id: qid ? `${origin}-${part}-${qid}` : `${origin}-${part}-${name.toLowerCase()}${g ? '-' + g : ''}-${suffix}`, name, part, gender: GENDER_CODES[g], origin, originLabel: label, eras, themeTags: [], meaning: null, nativeScript: native || null, fictionalStyle: null,
+    sources: qid ? [{ id: 'wikidata', url: `https://www.wikidata.org/entity/${qid}` }] : sources.map(id => ({ id })) }
+})
 const nameKey = (name: NameRecord) => `${name.origin}|${name.part}|${name.name.normalize('NFC')}`
 const known = new Set(curated.map(nameKey))
-const extra = [ingest, gaps, gapsWiktionary].flatMap(pack => pack.names as NameRecord[])
+const extra = [(ingest.packs as unknown as IngestPack[]).flatMap(expand), gaps.names as NameRecord[], gapsWiktionary.names as NameRecord[]].flat()
   .filter(name => !known.has(nameKey(name)) && !!known.add(nameKey(name)))
 const SHIPPED = [...curated, ...extra]
 export const NAMES = [...SHIPPED, ...inventedNames(SHIPPED, data.fictionalStyles)]
@@ -26,18 +36,33 @@ export const NAMES = [...SHIPPED, ...inventedNames(SHIPPED, data.fictionalStyles
 // The chip says "works for …" so it never reads as attested.
 const USABLE: Record<string, string[]> = { modern: ['futuristic'] }
 export const usableIn = (name: NameRecord, era: string) => name.eras.includes(era) || !name.fictionalStyle && name.eras.some(attested => USABLE[attested]?.includes(era))
-export const ORIGINS = Object.entries({ ...gapsWiktionary.origins, ...gaps.origins, ...data.origins } as Record<string, string[]>).map(([id, [label]]) => ({ id, label }))
+export const ORIGINS = Object.entries({ ...ingest.origins, ...gapsWiktionary.origins, ...gaps.origins, ...data.origins } as Record<string, string[]>).map(([id, [label]]) => ({ id, label }))
 const uniq = (values: string[]) => [...new Set(values)].sort()
 export const ERAS = uniq(NAMES.flatMap(name => name.eras))
 export const THEMES = uniq(NAMES.flatMap(name => name.themeTags))
 export const GENDERS = ['feminine', 'masculine', 'unisex-neutral']
 
-const FAMILY_FIRST = new Set(['japanese', 'korean'])
+export const FAMILY_FIRST = new Set(['japanese', 'korean', 'chinese', 'vietnamese', 'hungarian'])
 const TWO_FAMILY = new Set(['mexico', 'spain'])
 const random = (n: number) => crypto.getRandomValues(new Uint32Array(1))[0] % n
 const pick = <T,>(list: T[]) => list[random(list.length)]
 // A pool is one naming tradition: an origin, or one invented style.
 const poolOf = (name: NameRecord) => name.fictionalStyle ? 'invented:' + name.fictionalStyle : name.origin
+
+// Candidates by part, and by origin and part, so a filtered count scans only its own origin.
+const BY_PART: Record<string, NameRecord[]> = { first: [], last: [] }
+const BY_ORIGIN = new Map<string, Record<string, NameRecord[]>>()
+for (const name of NAMES) {
+  BY_PART[name.part].push(name)
+  if (!BY_ORIGIN.has(name.origin)) BY_ORIGIN.set(name.origin, { first: [], last: [] })
+  BY_ORIGIN.get(name.origin)![name.part].push(name)
+}
+const candidates = (filters: NameFilters, part: 'first' | 'last') => filters.origin ? BY_ORIGIN.get(filters.origin)?.[part] ?? [] : BY_PART[part]
+
+// A family name fits a given name from the same pool and era. A gendered family name (Polish -ski/-ska)
+// only goes with a given name of that gender, or a unisex one.
+const fits = (last: NameRecord, given: NameRecord) => poolOf(last) === poolOf(given) && last.eras.some(era => given.eras.includes(era))
+  && (!last.gender || !given.gender || given.gender === 'unisex-neutral' || last.gender === given.gender)
 
 function matches(name: NameRecord, filters: NameFilters, part: 'first' | 'last', lenientTheme: boolean) {
   if (name.part !== part) return false
@@ -49,7 +74,7 @@ function matches(name: NameRecord, filters: NameFilters, part: 'first' | 'last',
 }
 
 function fullNames(given: NameRecord, family: NameRecord[]) {
-  const sameEra = family.filter(last => poolOf(last) === poolOf(given) && last.eras.some(era => given.eras.includes(era)))
+  const sameEra = family.filter(last => fits(last, given))
   if (!sameEra.length) return null
   const first = pick(sameEra)
   if (FAMILY_FIRST.has(given.origin)) return [first, given]
@@ -59,14 +84,19 @@ function fullNames(given: NameRecord, family: NameRecord[]) {
 
 // Pools of candidates by naming tradition, so a big pool can't crowd out small ones. Full names keep only given names that can pair.
 function namePools(filters: NameFilters) {
-  const firsts = NAMES.filter(name => matches(name, filters, 'first', false))
-  const lasts = NAMES.filter(name => matches(name, filters, 'last', filters.part === 'full'))
-  const pools = new Map<string, NameRecord[]>()
-  for (const name of filters.part === 'last' ? lasts : firsts) {
-    if (filters.part === 'full' && !lasts.some(last => poolOf(last) === poolOf(name) && last.eras.some(era => name.eras.includes(era)))) continue
-    pools.set(poolOf(name), [...(pools.get(poolOf(name)) ?? []), name])
+  const lasts = candidates(filters, 'last').filter(name => matches(name, filters, 'last', filters.part === 'full'))
+  const lastsByPool = new Map<string, NameRecord[]>()
+  for (const last of lasts) {
+    if (!lastsByPool.has(poolOf(last))) lastsByPool.set(poolOf(last), [])
+    lastsByPool.get(poolOf(last))!.push(last)
   }
-  return { pools, lasts }
+  const pools = new Map<string, NameRecord[]>()
+  for (const name of filters.part === 'last' ? lasts : candidates(filters, 'first').filter(name => matches(name, filters, 'first', false))) {
+    if (filters.part === 'full' && !(lastsByPool.get(poolOf(name)) ?? []).some(last => fits(last, name))) continue
+    if (!pools.has(poolOf(name))) pools.set(poolOf(name), [])
+    pools.get(poolOf(name))!.push(name)
+  }
+  return { pools, lasts: filters.part === 'full' ? lasts : [] }
 }
 
 export const countNames = (filters: NameFilters) => [...namePools(filters).pools.values()].reduce((n, pool) => n + pool.length, 0)
