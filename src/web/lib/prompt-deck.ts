@@ -1,12 +1,14 @@
-// Prompt deck over the owner-supplied original cards (src/web/data/prompt-deck.json).
+// Prompt deck over the owner-supplied original cards (src/web/data/prompt-deck.json) plus community cards
+// from Tumblr blogs that say their lists are free to use (src/web/data/prompt-community.json, credited per card).
 // General cards only unless the writer opts in to mature ones; filters apply together; a skipped card
 // doesn't come back until the rest of the filtered deck has been drawn.
 import data from '../data/prompt-deck.json'
+import community from '../data/prompt-community.json'
 
-export type PromptCard = { id: string; text: string; category: string; tone: string[]; genre: string[]; characterCount: string; rating: 'general' | 'mature'; contentWarnings: string[] }
+export type PromptCard = { id: string; text: string; category: string; tone: string[]; genre: string[]; characterCount: string; rating: 'general' | 'mature'; contentWarnings: string[]; sourceBlog?: string; sourceUrl?: string }
 export type PromptFilters = { category: string; tone: string; genre: string; characters: string; mature: boolean }
 
-export const CARDS = data.cards as PromptCard[]
+export const CARDS = [...data.cards, ...community.cards] as PromptCard[]
 const uniq = (values: string[]) => [...new Set(values)].sort()
 export const CATEGORIES = uniq(CARDS.map(card => card.category))
 export const TONES = uniq(CARDS.flatMap(card => card.tone))
