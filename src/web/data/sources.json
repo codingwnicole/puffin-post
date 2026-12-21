@@ -97,7 +97,7 @@
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "credit": "Wikidata contributors",
-      "changes": "Selected structured name forms and usage/orthography facts; not Wikipedia prose or images. Item links accompany rows. Where evidence is thin, treat tags as editorial and have examples spot-checked by a language reviewer. Mexican surname usage is cross-checked against aggregate INE figures; no INE table, counts or full-name records reproduced."
+      "changes": "Selected structured name forms and usage/orthography facts; not Wikipedia prose or images. Item links accompany rows. Where evidence is thin, treat tags as editorial and have examples spot-checked by a language reviewer. Mexican surname usage is cross-checked against aggregate INE figures; no INE table, counts or full-name records reproduced. Deeper slice via scripts/ingest_names.py: given-name and family-name items whose language of name (P407) is Japanese, Korean, Yorùbá or Old Norse, up to 400 each; items named after a deity skipped. Not yet spot-checked by a language reviewer."
     },
     "original-names": {
       "title": "Original invented name bank",
@@ -128,6 +128,193 @@
       "policyUrl": "https://catalog.data.gov/dataset/baby-names-from-social-security-card-applications-national-data",
       "credit": "U.S. Social Security Administration, national baby-name data",
       "changes": "Top 250 names per sex for 1880-1900 (Victorian), 1901-1929 (early 20th century) and 2000-latest (modern) by total births, via scripts/ingest_names.py; snapshot date in name-ingest.json. Names, era and usage label only; no counts kept. A name is unisex-neutral when its minority sex is at least 30% of its births in that era."
+    },
+    "insee-france-national": {
+      "title": "Fichier des prénoms, France entière (prenoms-2024-nat_csv.zip)",
+      "url": "https://www.insee.fr/fr/statistiques/8894961",
+      "license": "Licence Ouverte / Open Licence 2.0",
+      "licenseUrl": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+      "credit": "Insee, Fichier des prénoms (État civil)",
+      "changes": "Top 250 names per sex for 1900-1929 (early 20th century) and 2000-2024 (modern) by total births, via scripts/ingest_names.py; rare-name bucket dropped; names title-cased; no counts kept. A name is unisex-neutral when its minority sex is at least 30% of its births in that era."
+    },
+    "ogp-jm": {
+      "title": "A Learner’s Grammar of Jamaican, §5.1.5.1",
+      "url": "https://opengrammar.github.io/jam/learners_grammar-jam.pdf#page=34",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "The Open Grammar Project",
+      "changes": "Selected spellings adapted into given-name rows. Not official birth rankings. License statement on printed p.83.",
+      "policyUrl": "https://opengrammar.github.io/jam/learners_grammar-jam.pdf#page=91"
+    },
+    "quebec-f": {
+      "title": "Banque de prénoms - Filles",
+      "url": "https://www.donneesquebec.ca/recherche/dataset/13db2583-427a-4e5f-b679-8532d3df571f/resource/bf77b504-54b9-4db8-be53-b92156175c12/download/grande_listef_csv.csv",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "Retraite Québec, via Données Québec",
+      "changes": "Selected from 1980–1989 and 2019–2025. Numeric cells only, no estimating suppressed cells; normalized name casing. Family Allowance data includes some children who moved to Québec.",
+      "policyUrl": "https://www.donneesquebec.ca/recherche/dataset/banque-de-prenoms-filles"
+    },
+    "quebec-m": {
+      "title": "Banque de prénoms - Garçons",
+      "url": "https://www.donneesquebec.ca/recherche/dataset/93d640ec-d059-4768-b7ed-388604b278aa/resource/039539f5-af55-4d8f-9010-ca718e45c2a5/download/grande_listeg_csv.csv",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "Retraite Québec, via Données Québec",
+      "changes": "Selected from 1980–1989 and 2019–2025. Numeric cells only, no estimating suppressed cells; normalized name casing. Family Allowance data includes some children who moved to Québec.",
+      "policyUrl": "https://www.donneesquebec.ca/recherche/dataset/banque-de-prenoms-garcons"
+    },
+    "ssa-territory-pr": {
+      "title": "Baby Names from Social Security Card Applications, Puerto Rico",
+      "url": "https://www.ssa.gov/oact/babynames/territory/namesbyterritory.zip",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "U.S. Social Security Administration",
+      "changes": "Selected Puerto Rico records from PR.TXT for birth cohorts 1998–2004 and 2019–2025. Source spellings do not consistently carry Spanish accents. Puerto Rico SSA application usage, not ethnicity. Did not use pooled TR.TXT.",
+      "policyUrl": "https://catalog.data.gov/dataset/baby-names-from-social-security-card-applications-territory-data"
+    },
+    "wd-hodan": {
+      "title": "Wikidata structured given-name entity: Hodan",
+      "url": "https://www.wikidata.org/wiki/Q21474100",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Wikidata contributors",
+      "changes": "Given-name attestation; Somali usage separately corroborated by John I. Saeed, Somali, chapter on nouns, examples of personal names; not evidence of frequency. No grammar text copied.",
+      "policyUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing"
+    },
+    "wd2-almaz": {
+      "title": "Wikidata structured evidence: Almaz",
+      "url": "https://www.wikidata.org/wiki/Q2839100",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Wikidata contributors",
+      "changes": "Given-name property and Amharic usage on a public example; no full name retained in rows.",
+      "policyUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing"
+    },
+    "wd2-ayaan": {
+      "title": "Wikidata structured evidence: Ayaan",
+      "url": "https://www.wikidata.org/wiki/Q20001556",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Wikidata contributors",
+      "changes": "General given-name item; Q214475 provides evidence of a Somali feminine use, not exclusivity.",
+      "policyUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing"
+    },
+    "wd2-fadumo": {
+      "title": "Wikidata structured evidence: Fadumo",
+      "url": "https://www.wikidata.org/wiki/Q108761273",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Wikidata contributors",
+      "changes": "Female given-name classification; Somali-language use corroborated by the structured given-name and usage record Q26905832, and by Somali linguistics references.",
+      "policyUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing"
+    },
+    "wd2-meseret": {
+      "title": "Wikidata structured evidence: Meseret",
+      "url": "https://www.wikidata.org/wiki/Q16230431",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Wikidata contributors",
+      "changes": "Structured given-name classification. Confirmed modern feminine use, not exclusive; no standardized romanization or first-use dates implied.",
+      "policyUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing"
+    },
+    "wd2-sahra": {
+      "title": "Wikidata structured evidence: Sahra",
+      "url": "https://www.wikidata.org/wiki/Q87104168",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Wikidata contributors",
+      "changes": "Given-name property and native-script spelling on a public Somali-language example. Modern feminine use only; no full name retained in rows.",
+      "policyUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing"
+    },
+    "wt-am-alem": {
+      "title": "Amharic given name ዓለም",
+      "url": "https://en.wiktionary.org/wiki/%E1%8B%93%E1%88%88%E1%88%9D#Amharic",
+      "license": "CC-BY-SA-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "credit": "English Wiktionary contributors (see page history)",
+      "changes": "Selected attested name forms and usage labels; not definitions, etymologies, ranking, or pronunciations. Usages editorially normalized.",
+      "policyUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
+    },
+    "wt-am-f": {
+      "title": "Amharic feminine given names",
+      "url": "https://en.wiktionary.org/wiki/Category:Amharic_female_given_names",
+      "license": "CC-BY-SA-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "credit": "English Wiktionary contributors (see page history)",
+      "changes": "Selected attested name forms and usage labels; not definitions, etymologies, ranking, or pronunciations. Usages editorially normalized.",
+      "policyUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
+    },
+    "wt-am-m": {
+      "title": "Amharic masculine given names",
+      "url": "https://en.wiktionary.org/wiki/Category:Amharic_male_given_names",
+      "license": "CC-BY-SA-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "credit": "English Wiktionary contributors (see page history)",
+      "changes": "Selected attested name forms and usage labels; not definitions, etymologies, ranking, or pronunciations. Usages editorially normalized.",
+      "policyUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
+    },
+    "wt-ht-f": {
+      "title": "Haitian Creole feminine given names",
+      "url": "https://en.wiktionary.org/wiki/Category:Haitian_Creole_female_given_names_from_Haitian_Creole",
+      "license": "CC-BY-SA-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "credit": "English Wiktionary contributors (see page history)",
+      "changes": "Selected attested name forms and usage labels; not definitions, etymologies, ranking, or pronunciations. Usages editorially normalized.",
+      "policyUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
+    },
+    "wt-ht-m": {
+      "title": "Haitian Creole given name Pyè",
+      "url": "https://en.wiktionary.org/wiki/Py%C3%A8#Haitian_Creole",
+      "license": "CC-BY-SA-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "credit": "English Wiktionary contributors (see page history)",
+      "changes": "Selected attested name forms and usage labels; not definitions, etymologies, ranking, or pronunciations. Usages editorially normalized.",
+      "policyUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
+    },
+    "wt-ht-m2": {
+      "title": "Haitian Creole masculine given-name entries",
+      "url": "https://en.wiktionary.org/wiki/Category:Haitian_Creole_male_given_names",
+      "license": "CC-BY-SA-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "credit": "English Wiktionary contributors (see page history)",
+      "changes": "Selected spellings only, not definitions, rank, or historical dating."
+    },
+    "wt-so-m": {
+      "title": "Somali masculine given names",
+      "url": "https://en.wiktionary.org/wiki/Category:Somali_male_given_names",
+      "license": "CC-BY-SA-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "credit": "English Wiktionary contributors (see page history)",
+      "changes": "Selected attested name forms and usage labels; not definitions, etymologies, ranking, or pronunciations. Usages editorially normalized.",
+      "policyUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
+    },
+    "wt-sw-f": {
+      "title": "Swahili feminine given names",
+      "url": "https://en.wiktionary.org/wiki/Category:Swahili_female_given_names",
+      "license": "CC-BY-SA-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "credit": "English Wiktionary contributors (see page history)",
+      "changes": "Selected attested name forms and usage labels; not definitions, etymologies, ranking, or pronunciations. Usages editorially normalized.",
+      "policyUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
+    },
+    "wt-sw-m": {
+      "title": "Swahili masculine given names",
+      "url": "https://en.wiktionary.org/wiki/Category:Swahili_male_given_names",
+      "license": "CC-BY-SA-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "credit": "English Wiktionary contributors (see page history)",
+      "changes": "Selected attested name forms and usage labels; not definitions, etymologies, ranking, or pronunciations. Usages editorially normalized.",
+      "policyUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
+    },
+    "wt-zu": {
+      "title": "Zulu given names",
+      "url": "https://en.wiktionary.org/wiki/Appendix:Zulu_given_names",
+      "license": "CC-BY-SA-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "credit": "English Wiktionary contributors (see page history)",
+      "changes": "Selected attested name forms and usage labels; not definitions, etymologies, ranking, or pronunciations. Usages editorially normalized.",
+      "policyUrl": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
     }
   }
 }

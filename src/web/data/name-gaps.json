@@ -1,0 +1,3681 @@
+{
+ "dataset": "rp-thread-buddy-name-generator-supplement",
+ "version": "3.0.0",
+ "origins": {
+  "jamaican-creole": [
+   "Jamaican Creole / Patwa usage",
+   "language"
+  ],
+  "somali": [
+   "Somali / Af-Soomaali usage",
+   "language"
+  ],
+  "amharic": [
+   "Amharic usage",
+   "language"
+  ],
+  "puerto-rico": [
+   "Puerto Rico usage",
+   "regional-usage"
+  ],
+  "quebec": [
+   "Québec usage",
+   "regional-usage"
+  ]
+ },
+ "names": [
+  {
+   "id": "gap-amharic-almaz-f",
+   "name": "Almaz",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "amharic",
+   "originLabel": "Amharic usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wd2-almaz"
+    }
+   ],
+   "usageNote": "Feminine use attested; no exclusivity or frequency claim."
+  },
+  {
+   "id": "gap-amharic-meseret-f",
+   "name": "Meseret",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "amharic",
+   "originLabel": "Amharic usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wd2-meseret"
+    }
+   ],
+   "usageNote": "Feminine use attested; no exclusivity or frequency claim."
+  },
+  {
+   "id": "gap-jamaican-creole-aizak-m",
+   "name": "Aizak",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-aligzanda-m",
+   "name": "Aligzanda",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-anju-m",
+   "name": "Anju",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-bruus-m",
+   "name": "Bruus",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-chaali-m",
+   "name": "Chaali",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-danal-m",
+   "name": "Danal",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-darati-f",
+   "name": "Darati",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-derik-m",
+   "name": "Derik",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-dievid-m",
+   "name": "Dievid",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-edwad-m",
+   "name": "Edwad",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-eliat-m",
+   "name": "Eliat",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-ieda-f",
+   "name": "Ieda",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-iemi-f",
+   "name": "Iemi",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-jaaj-m",
+   "name": "Jaaj",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-jan-m",
+   "name": "Jan",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-jiemz-m",
+   "name": "Jiemz",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-jien-f",
+   "name": "Jien",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-juo-m",
+   "name": "Juo",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-kenet-m",
+   "name": "Kenet",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-kiet-f",
+   "name": "Kiet",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-klier-f",
+   "name": "Klier",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-klifod-m",
+   "name": "Klifod",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-kyari-f",
+   "name": "Kyari",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-larans-m",
+   "name": "Larans",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-luwi-m",
+   "name": "Luwi",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-luwiiz-f",
+   "name": "Luwiiz",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-maak-m",
+   "name": "Maak",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-maikal-m",
+   "name": "Maikal",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-matyu-m",
+   "name": "Matyu",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-mieri-f",
+   "name": "Mieri",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-naaman-m",
+   "name": "Naaman",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-nansi-f",
+   "name": "Nansi",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-paal-m",
+   "name": "Paal",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-piita-m",
+   "name": "Piita",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-puosha-f",
+   "name": "Puosha",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-saiman-m",
+   "name": "Saiman",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-samyuel-m",
+   "name": "Samyuel",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-sanja-f",
+   "name": "Sanja",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-siera-f",
+   "name": "Siera",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-silvia-f",
+   "name": "Silvia",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-tamas-m",
+   "name": "Tamas",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-jamaican-creole-yuuna-f",
+   "name": "Yuuna",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "jamaican-creole",
+   "originLabel": "Jamaican Creole / Patwa usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ogp-jm"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-ayaan-f",
+   "name": "Ayaan",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wd2-ayaan"
+    }
+   ],
+   "usageNote": "Feminine use attested; no exclusivity or frequency claim."
+  },
+  {
+   "id": "gap-somali-fadumo-f",
+   "name": "Fadumo",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wd2-fadumo"
+    }
+   ],
+   "usageNote": "Feminine use attested; no exclusivity or frequency claim."
+  },
+  {
+   "id": "gap-somali-hodan-f",
+   "name": "Hodan",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wd-hodan"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-sahra-f",
+   "name": "Sahra",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wd2-sahra"
+    }
+   ],
+   "usageNote": "Feminine use attested; no exclusivity or frequency claim."
+  },
+  {
+   "id": "gap-puerto-rico-adrian-m",
+   "name": "Adrian",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-adriana-f",
+   "name": "Adriana",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-alaia-f",
+   "name": "Alaia",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-alanis-f",
+   "name": "Alanis",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-alexandra-f",
+   "name": "Alexandra",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-alondra-f",
+   "name": "Alondra",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-amaia-f",
+   "name": "Amaia",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-andrea-f",
+   "name": "Andrea",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-angel-m",
+   "name": "Angel",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-aurora-f",
+   "name": "Aurora",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-bryan-m",
+   "name": "Bryan",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-camila-f",
+   "name": "Camila",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-carlos-m",
+   "name": "Carlos",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-catalina-f",
+   "name": "Catalina",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-christian-m",
+   "name": "Christian",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-dylan-m",
+   "name": "Dylan",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-elian-m",
+   "name": "Elian",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-emma-f",
+   "name": "Emma",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-ethan-m",
+   "name": "Ethan",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-gabriel-m",
+   "name": "Gabriel",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-gabriela-f",
+   "name": "Gabriela",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-genesis-f",
+   "name": "Genesis",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-gianna-f",
+   "name": "Gianna",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-hector-m",
+   "name": "Hector",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-ian-m",
+   "name": "Ian",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-isabella-f",
+   "name": "Isabella",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-jayden-m",
+   "name": "Jayden",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-jean-m",
+   "name": "Jean",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-jesus-m",
+   "name": "Jesus",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-jorge-m",
+   "name": "Jorge",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-jose-m",
+   "name": "Jose",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-joshua-m",
+   "name": "Joshua",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-juan-m",
+   "name": "Juan",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-karla-f",
+   "name": "Karla",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-kevin-m",
+   "name": "Kevin",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-kiara-f",
+   "name": "Kiara",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-liam-m",
+   "name": "Liam",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-lucas-m",
+   "name": "Lucas",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-luis-m",
+   "name": "Luis",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-luna-f",
+   "name": "Luna",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-maria-f",
+   "name": "Maria",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-mateo-m",
+   "name": "Mateo",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-matias-m",
+   "name": "Matias",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-mia-f",
+   "name": "Mia",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-michael-m",
+   "name": "Michael",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-miguel-m",
+   "name": "Miguel",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-mikaela-f",
+   "name": "Mikaela",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-milena-f",
+   "name": "Milena",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-natalia-f",
+   "name": "Natalia",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-nicolas-m",
+   "name": "Nicolas",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-nicole-f",
+   "name": "Nicole",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-noah-m",
+   "name": "Noah",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-paola-f",
+   "name": "Paola",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-sebastian-m",
+   "name": "Sebastian",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-sofia-f",
+   "name": "Sofia",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-stephanie-f",
+   "name": "Stephanie",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-thiago-m",
+   "name": "Thiago",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-valentina-f",
+   "name": "Valentina",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-valeria-f",
+   "name": "Valeria",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 1998–2004"
+    }
+   ]
+  },
+  {
+   "id": "gap-puerto-rico-victoria-f",
+   "name": "Victoria",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "puerto-rico",
+   "originLabel": "Puerto Rico usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "ssa-territory-pr",
+     "locator": "PR.TXT: 2019–2025"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-adam-m",
+   "name": "Adam",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-alexandre-m",
+   "name": "Alexandre",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-alice-f",
+   "name": "Alice",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-arthur-m",
+   "name": "Arthur",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-audrey-f",
+   "name": "Audrey",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-beatrice-f",
+   "name": "Beatrice",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-caroline-f",
+   "name": "Caroline",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-catherine-f",
+   "name": "Catherine",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-charles-m",
+   "name": "Charles",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-charlie-f",
+   "name": "Charlie",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-charlotte-f",
+   "name": "Charlotte",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-clara-f",
+   "name": "Clara",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-david-m",
+   "name": "David",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-edouard-m",
+   "name": "Edouard",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-emile-m",
+   "name": "Emile",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-emilie-f",
+   "name": "Emilie",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-emma-f",
+   "name": "Emma",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-eric-m",
+   "name": "Eric",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-felix-m",
+   "name": "Felix",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-florence-f",
+   "name": "Florence",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-francis-m",
+   "name": "Francis",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-genevieve-f",
+   "name": "Genevieve",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-guillaume-m",
+   "name": "Guillaume",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-isabelle-f",
+   "name": "Isabelle",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-jacob-m",
+   "name": "Jacob",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-jean-francois-m",
+   "name": "Jean Francois",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-jessica-f",
+   "name": "Jessica",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-jonathan-m",
+   "name": "Jonathan",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-julie-f",
+   "name": "Julie",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-juliette-f",
+   "name": "Juliette",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-karine-f",
+   "name": "Karine",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-lea-f",
+   "name": "Lea",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-leo-m",
+   "name": "Leo",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-liam-m",
+   "name": "Liam",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-livia-f",
+   "name": "Livia",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-logan-m",
+   "name": "Logan",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-louis-m",
+   "name": "Louis",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-marie-eve-f",
+   "name": "Marie Eve",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-martin-m",
+   "name": "Martin",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-mathieu-m",
+   "name": "Mathieu",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-maxime-m",
+   "name": "Maxime",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-melanie-f",
+   "name": "Melanie",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-melissa-f",
+   "name": "Melissa",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-michael-m",
+   "name": "Michael",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-nathan-m",
+   "name": "Nathan",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-noah-m",
+   "name": "Noah",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-olivia-f",
+   "name": "Olivia",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-patrick-m",
+   "name": "Patrick",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-philippe-m",
+   "name": "Philippe",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-romy-f",
+   "name": "Romy",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-rose-f",
+   "name": "Rose",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-sebastien-m",
+   "name": "Sebastien",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-simon-m",
+   "name": "Simon",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-sofia-f",
+   "name": "Sofia",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-stephanie-f",
+   "name": "Stephanie",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-thomas-m",
+   "name": "Thomas",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-valerie-f",
+   "name": "Valerie",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-veronique-f",
+   "name": "Veronique",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "1980–1989 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-william-m",
+   "name": "William",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-m",
+     "locator": "2019–2025 births"
+    }
+   ]
+  },
+  {
+   "id": "gap-quebec-zoe-f",
+   "name": "Zoe",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "quebec",
+   "originLabel": "Québec usage",
+   "originBasis": "regional-usage",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "quebec-f",
+     "locator": "2019–2025 births"
+    }
+   ]
+  }
+ ]
+}

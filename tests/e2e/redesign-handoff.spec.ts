@@ -88,6 +88,18 @@ test('adding a second character to a blog adds tags without removing the first a
   ])
 })
 
+test('finishing Tumblr connect lands on Connections with what to do next, and a failed attempt says why', async ({ page }) => {
+  await mock(page, { '/connections': [{ id: 'k1', status: 'active', blogs: ['mine.tumblr.com'], assignments: [] }], '/starters/options': { characters: [], partners: [] } })
+  await page.goto('/#connections?connected=1')
+  await expect(page.getByRole('heading', { name: 'Connected accounts' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Tumblr connected.' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Add a character' })).toHaveAttribute('href', '#characters?add=1')
+  expect(new URL(page.url()).hash).toBe('#connections')
+  await page.goto('about:blank') // the callback redirect is a full page load
+  await page.goto('/#connections?tumblr_error=403')
+  await expect(page.getByRole('alert').filter({ hasText: 'different RP Thread Buddy account' })).toBeVisible()
+})
+
 test('planner fields show live progress and are sent with the idea', async ({ page }) => {
   const posts: { path: string; body: unknown }[] = []
   await mock(page, { '/character-planner': { plans: [], hasMore: false, nextCursor: null }, '/characters/archived': [] }, posts)
