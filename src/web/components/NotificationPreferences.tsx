@@ -42,7 +42,7 @@ export default function NotificationPreferences() {
   useEffect(() => {
     let active = true
     if ('Notification' in window) setPermission(Notification.permission)
-    void api<Preferences>('/notifications/preferences').then(value => { if (active) { setPrefs(value); setSaveNeeded(false) } }).catch(problem => { if (active) setError((problem as Error).message) })
+    void api<Preferences>('/notifications/preferences').then(value => { if (active) { setPrefs({ ...DEFAULTS, ...value }); setSaveNeeded(false) } }).catch(problem => { if (active) setError((problem as Error).message) })
     return () => { active = false }
   }, [])
 
@@ -90,7 +90,7 @@ export default function NotificationPreferences() {
       setPrefs(next); await api('/notifications/preferences', 'PUT', next); setStatus('Browser push is connected. Send a test to check this device.')
     } catch (problem) {
       if (subscription) await subscription.unsubscribe().catch(() => undefined)
-      try { const saved = await api<Preferences>('/notifications/preferences'); setPrefs(saved) } catch { /* Keep actual push status unknown rather than optimistic. */ }
+      try { const saved = await api<Preferences>('/notifications/preferences'); setPrefs({ ...DEFAULTS, ...saved }) } catch { /* Keep actual push status unknown rather than optimistic. */ }
       setError((problem as Error).message)
     } finally { setBusy(false) }
   }
