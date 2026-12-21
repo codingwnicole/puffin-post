@@ -38,18 +38,35 @@ Copy `wrangler.jsonc` to a private deployment-only configuration (or replace the
 ```jsonc
 "vars": {
   "APP_ORIGIN": "https://rpthreadbuddy.app",
-  "MAIL_FROM": "RP Thread Buddy <hello@mail.rpthreadbuddy.app>",
-  "MODERATOR_USER_ID": "<existing-user-id>"
+  "MAIL_FROM": "RP Thread Buddy <hello@mail.rpthreadbuddy.app>"
 }
 ```
 
 Every email also carries `Reply-To: support@rpthreadbuddy.app` (set in `src/mail.ts`), except support and feedback reports, whose Reply-To is the person who sent them. That inbox must be able to receive mail.
 
-Set `MODERATOR_USER_ID` to the existing operator account's user ID. Moderator actions fail closed when it is unset; do not grant this role by email address. To look up the ID, use a read-only query in the production D1 database before deployment:
+### Operator (admin) access
 
-```powershell
-npx wrangler d1 execute threadums-production --remote --command "SELECT id FROM users WHERE email = '<operator-email>'"
-```
+There is one admin: the user whose ID is in the `MODERATOR_USER_ID` Worker secret. It lets that account reply on Help & feedback, change a report's status, delete reports, manage the roadmap, and disable reported character shares. Nothing else. The API checks it on every request (`src/auth/moderator.ts`); the page only shows the controls when `/api/support` says `canManage: true`. No database column, sign-up field, or profile setting can grant it, and workspace owners are not admins. When the secret is unset, every admin action returns 403.
+
+Grant or change the admin:
+
+1. Look up the user ID with a read-only query (match by email for the lookup only; never configure the role by email). It must return exactly one row:
+
+   ```powershell
+   npx wrangler d1 execute threadums-production --remote --config .\wrangler.production.jsonc --command "SELECT id FROM users WHERE email = '<operator-email>'"
+   ```
+
+2. Set the secret and paste the ID at the prompt (it takes effect at once, no redeploy, and survives later deploys). Running it again with the same ID changes nothing:
+
+   ```powershell
+   npx wrangler secret put MODERATOR_USER_ID --config .\wrangler.production.jsonc
+   ```
+
+3. Check it: `npx wrangler secret list --config .\wrangler.production.jsonc` lists the name. Signed in as the admin, Help & feedback shows Status, Reply and Delete on each report.
+
+Remove the admin (roll back): `npx wrangler secret delete MODERATOR_USER_ID --config .\wrangler.production.jsonc`. Admin actions then fail closed. Do not also put `MODERATOR_USER_ID` in `vars`: Wrangler refuses a var and a secret with the same name.
+
+Audit: each admin status change, reply and delete writes a `moderator_action` line (user ID, action, target ID, time) to Workers Logs. Secret changes appear in the Cloudflare account audit log.
 
 Keep `remote: false` and the all-zero database ID in the committed config. This makes an accidental `wrangler deploy` from a fresh checkout fail instead of silently targeting a real database.
 
