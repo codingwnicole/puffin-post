@@ -153,6 +153,7 @@ export default function ReplyParkingLotPage() {
     finally { setBusy(false) }
   }
 
+  const addRef = useRef<HTMLDetailsElement>(null), titleRef = useRef<HTMLInputElement>(null)
   const followUps = drafts.filter(draft => draft.purpose === 'plotting')
   const others = drafts.filter(draft => draft.purpose !== 'plotting')
   const onChoose = (id: string) => setSelection(current => ({ id, revision: (current?.revision ?? 0) + 1 }))
@@ -166,11 +167,11 @@ export default function ReplyParkingLotPage() {
     <FollowUpSummary drafts={drafts} onChoose={onChoose} />
     {followUps.length > 0 && <section className="parking-lane" aria-labelledby="followups-lane"><h2 id="followups-lane">Follow-ups</h2>{followUps.map(draft => <DraftCard {...cardProps} key={`${draft.id}:${draft.updatedAt}`} draft={draft} selected={selection?.id === draft.id ? selection.revision : undefined} />)}</section>}
     {others.length > 0 && <section className="parking-lane" aria-labelledby="writing-lane"><h2 id="writing-lane">Replies, drafts and notes</h2>{others.map(draft => <DraftCard {...cardProps} key={`${draft.id}:${draft.updatedAt}`} draft={draft} selected={selection?.id === draft.id ? selection.revision : undefined} />)}</section>}
-    {!drafts.length && <p className="empty-note">{overdue ? 'Nothing is overdue. Nice work.' : 'Nothing saved yet. Add a reply you owe, a follow-up, or a note below.'}</p>}
-    <details className="tracking-card parking-add">
+    {!drafts.length && <p className="empty-note">{overdue ? 'Nothing is overdue. Nice work.' : 'The Notebook holds what isn\'t a tracked thread yet: a half-written reply, a follow-up, a note.'}</p>}{!drafts.length && !overdue && <button type="button" onClick={() => { const add = addRef.current; if (!add) return; add.open = true; titleRef.current?.focus() }}>Add your first note</button>}
+    <details ref={addRef} className="tracking-card parking-add">
       <summary><span><strong>Save something for later</strong></span><span aria-hidden="true">+</span></summary>
       <form className="tracking-form" onSubmit={save}>
-        <label>Draft title<input name="title" required maxLength={300} /></label>
+        <label>Draft title<input ref={titleRef} name="title" required maxLength={300} /></label>
         <label>What is this for?<select name="purpose" value={newPurpose} onChange={event => setNewPurpose(event.target.value as keyof typeof KIND_LABEL)}>{(Object.keys(KIND_LABEL) as Array<keyof typeof KIND_LABEL>).map(kind => <option key={kind} value={kind}>{KIND_LABEL[kind]}</option>)}</select></label>
         <label>Draft notes<textarea name="notes" maxLength={20000} defaultValue={restoreDraftLocal('park:new') ?? ''} onChange={event => saveDraftLocal('park:new', event.target.value)} /></label>
         <label>Characters (optional)<select name="characterIds" multiple size={Math.min(5, Math.max(2, options.characters.length))}>{options.characters.map(character => <option key={character.id} value={character.id}>{character.name}</option>)}</select><span className="field-help">Choose more than one for a shared plot or multi-character thread.</span></label>

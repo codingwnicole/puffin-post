@@ -55,7 +55,7 @@ test('the Dashboard shows cast, partner counts, excerpts and days waiting withou
   await page.goto('/#dashboard')
   const cast = page.getByRole('group', { name: 'Filter by character' })
   await expect(cast.getByRole('button', { name: /Nobody Yet/ })).toContainText('No scenes yet') // 0-scene characters never vanish
-  const owed = page.getByRole('region', { name: 'Owed now' }).locator('article.branch-card')
+  const owed = page.getByRole('region', { name: 'Replies you owe now' }).locator('article.branch-card')
   await expect(owed).toContainText('Ada × Bram')
   await expect(owed).toContainText('@harbor')
   await expect(owed.locator('.rd-excerpt')).toHaveText('The lamp went out an hour ago.')
@@ -64,7 +64,7 @@ test('the Dashboard shows cast, partner counts, excerpts and days waiting withou
   const partners = page.getByRole('group', { name: 'Filter by partner blog' })
   await partners.getByRole('button', { name: /@cove/ }).click()
   await expect(page.locator('article.branch-card')).toHaveCount(1)
-  await expect(page.getByRole('region', { name: 'Owed now' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Replies you owe now' })).toHaveCount(0)
 })
 
 test('adding a second character to a blog adds tags without removing the first assignment, and tags read as people typed them', async ({ page }) => {

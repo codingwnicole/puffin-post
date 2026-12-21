@@ -151,7 +151,8 @@ test('owed scenes come first, oldest first, and the Your replies summary counts 
   await expect(groups).toContainText('Tortuga Harbor')
   await expect(groups).toContainText('Ledger of debts')
   await expect(groups).not.toContainText('Oldest owed')
-  await expect(page.getByRole('heading', { level: 2, name: 'Waiting on partners, by RP section' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Waiting on partners' })).toBeVisible()
+  await expect(page.locator('.rd-rest-head')).toContainText('2 waiting · 1 queued')
 })
 
 test('"I replied" moves a scene to waiting with an undo, and queued scenes offer both turns', async ({ page }) => {
