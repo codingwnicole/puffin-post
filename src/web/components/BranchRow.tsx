@@ -176,7 +176,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
           <fieldset className="drawer-fieldset">
             <legend>Scene</legend>
             <label>Scene label<input name="title" maxLength={300} defaultValue={branch.title}/><span className="field-help">Example format: {branch.characterName.toLowerCase()} - partner #1 - premise</span></label>
-            <label className="drawer-field-wide">Scene premise<textarea ref={premiseRef} name="description" rows={3} maxLength={20000} defaultValue={branch.description ?? ''} onInput={event => { event.currentTarget.style.height = 'auto'; event.currentTarget.style.height = Math.min(event.currentTarget.scrollHeight, 360) + 'px' }} placeholder="A short summary of the starter scene"/></label>
+            <label className="drawer-field-wide">Scene summary<textarea ref={premiseRef} name="description" rows={3} maxLength={20000} defaultValue={branch.description ?? ''} onInput={event => { event.currentTarget.style.height = 'auto'; event.currentTarget.style.height = Math.min(event.currentTarget.scrollHeight, 360) + 'px' }} placeholder="A short summary of the starter scene"/></label>
           </fieldset>
           <fieldset className="drawer-fieldset">
             <legend>Your next step</legend>
@@ -186,7 +186,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
           <fieldset className="drawer-fieldset">
             <legend>Tracking</legend>
             <label>Writing partner<select name="partnerId" defaultValue={branch.partnerId ?? ''}><option value="">No partner</option>{options.partners.map(partnerOption => <option key={partnerOption.id} value={partnerOption.id}>{partnerOption.name}</option>)}</select></label>
-            <label>Partner muse names<input name="partnerMuses" maxLength={500} defaultValue={(branch.partnerMuses??[]).join(', ')} placeholder={partner}/><span className="field-help">If unknown, leave the Tumblr handle as your reference.</span></label>
+            <label>Partner character names<input name="partnerMuses" maxLength={500} defaultValue={(branch.partnerMuses??[]).join(', ')} placeholder={partner}/><span className="field-help">If unknown, leave the Tumblr handle as your reference.</span></label>
             {!archived&&<label>Status<select key={status} name="status" defaultValue={status}>{REPLY_STATUSES.filter(status=>status!=='archived').map(status => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>}
             <label>Reminder to check back<input name="nextCheckAt" type="date" defaultValue={branch.nextCheckAt?.slice(0, 10) ?? ''}/><span className="field-help">Thread Buddy includes this in browser reminders on or after the date.</span></label>
           </fieldset>
@@ -197,7 +197,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
             {!archived&&<button type="button" className="secondary-button" disabled={busy} onClick={async()=>{try{setBusy(true);setError('');await api('/branches/' + branch.id + '/archive','POST');await onChange()}catch(problem){setError((problem as Error).message)}finally{setBusy(false)}}}>Archive reply</button>}
             <button type="button" className="danger-button" disabled={busy} onClick={() => setConfirmDelete(true)}>Delete thread</button>
           </div>
-          {confirmDelete && <div className="inline-confirm" role="alert"><p><strong>Delete this entire thread and every reply branch?</strong> This can't be undone.</p><div><button type="button" className="danger-button" disabled={busy} onClick={() => void deleteThread()}>{busy ? 'Deleting...' : 'Delete thread'}</button><button type="button" className="secondary-button" onClick={() => setConfirmDelete(false)}>Keep it</button></div></div>}
+          {confirmDelete && <div className="inline-confirm" role="alert"><p><strong>Delete this entire thread and all of its replies?</strong> This can't be undone.</p><div><button type="button" className="danger-button" disabled={busy} onClick={() => void deleteThread()}>{busy ? 'Deleting...' : 'Delete thread'}</button><button type="button" className="secondary-button" onClick={() => setConfirmDelete(false)}>Keep it</button></div></div>}
           {error && <p role="alert">{error}</p>}
         </form>
       </div>

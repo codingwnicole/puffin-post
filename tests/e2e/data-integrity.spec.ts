@@ -1,5 +1,5 @@
 // Redesign data-integrity check (real Worker + local D1, no mocks).
-// Seeds a workspace that uses every kind of data a writer has (characters, full trading cards, RP sections,
+// Seeds a workspace that uses every kind of data a writer has (characters, full character cards, RP sections,
 // quicklinks, moodboard, tracked threads with every branch field, labels, Parking lot drafts, planner ideas,
 // public sharing), snapshots it through the API, walks every redesigned page checking the data is shown,
 // opens and saves editors without changes, and finally proves the stored data is byte-for-byte unchanged.
@@ -89,9 +89,9 @@ test('existing data survives the redesign: every page shows it and nothing is ch
   const drawer = page.getByRole('dialog', { name: 'nora × Zohra — The Pit' })
   await expect(drawer.getByLabel('Thread notes')).toHaveValue('Remember the knife.')
   await expect(drawer.getByLabel('Your recap / next step')).toHaveValue('Next: Zohra spots the bet.')
-  await expect(drawer.getByLabel('Partner muse names')).toHaveValue('Zohra, Mateo')
+  await expect(drawer.getByLabel('Partner character names')).toHaveValue('Zohra, Mateo')
   await expect(drawer.getByLabel('Reminder to check back')).toHaveValue('2026-12-01')
-  await expect(drawer.getByLabel('Scene premise')).toHaveValue('Watching a fight in the Pit.')
+  await expect(drawer.getByLabel('Scene summary')).toHaveValue('Watching a fight in the Pit.')
   await page.keyboard.press('Escape')
   await expect(drawer).toBeHidden()
   const catherine = page.locator('article.branch-card').filter({ hasText: 'nora × Catherine' })

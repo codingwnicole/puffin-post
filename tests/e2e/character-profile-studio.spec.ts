@@ -12,7 +12,7 @@ test('character profile studio saves privately, publishes approved sections, and
   const { id } = await created.json() as { id: string }
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/#character-profile/${id}`)
-  await expect(page.getByRole('heading', { name: 'Public profile studio' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Edit public page' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
   const biography = page.locator('.profile-studio-sections details').filter({ has: page.locator('summary', { hasText: /^Biography$/ }) })
@@ -169,7 +169,7 @@ for (const width of [320, 390]) {
     await expect(page.getByRole('list', { name: 'Moodboard tiles' })).toBeVisible()
     await page.getByRole('button', { name: 'Share', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByRole('link', { name: 'Manage moodboard in Profile Studio' })).toHaveAttribute('href', `#character-profile/${id}`)
+    await expect(dialog.getByRole('link', { name: 'Manage pictures on your public page' })).toHaveAttribute('href', `#character-profile/${id}`)
     await expect(dialog.getByRole('checkbox', { name: 'Show moodboard' })).toHaveCount(0)
     await publicContext.close()
   })

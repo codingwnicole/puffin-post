@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const items = ['Discord integration and bot', 'UI refresh', 'Dashboard and trading card skins', 'Buddy assistant'].map((title, index) => ({
+const items = ['Discord integration and bot', 'UI refresh', 'Dashboard and character card skins', 'Buddy assistant'].map((title, index) => ({
   id: `rm${index}`, title, description: 'Target: early December. A short description of the plan.', status: index < 3 ? 'in_progress' : 'planned', icon: index === 3 ? null : ['chat', 'palette', 'cards'][index],
   sortOrder: index * 10, createdAt: '2026-11-23', updatedAt: '2026-11-23',
 }))

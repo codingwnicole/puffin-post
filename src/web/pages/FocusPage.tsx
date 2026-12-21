@@ -39,7 +39,7 @@ export default function FocusPage() {
   return <section className="focus-page" aria-labelledby="focus-title">
     <a className="text-button focus-back" href="#tools">Back to writing tools</a>
     <h1 id="focus-title" className="page-heading">Focus</h1>
-    <p className="page-description">Focus cycles use the solo sprint timer, with a break after each session: 5 minutes, or 15 after every fourth. Pick the scene you're writing for. The timer keeps running when you leave this page, and everything stays in this browser.</p>
+    <p className="page-description">The focus timer uses the solo timer, with a break after each session: 5 minutes, or 15 after every fourth. Pick the scene you're writing for. The timer keeps running when you leave this page, and everything stays in this browser.</p>
     <div className="focus-layout">
       <div className="focus-timer">
         <div className={`focus-ring${blooming ? ' is-blooming' : ''}${focus.phase === 'break' ? ' is-break' : ''}`}>
@@ -87,7 +87,7 @@ export default function FocusPage() {
             ? <p className="field-help">Finished sessions show here. Stopped ones don't count.</p>
             : <ul>{focus.history.map(session => <li key={session.endedAt}><span><strong>{session.title}</strong><small>{new Date(session.endedAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small></span><span>{session.minutes} min</span></li>)}</ul>}
         </section>
-        <a className="text-button" href="#tools/sprints">Writing several replies? Use a writing sprint</a>
+        <a className="text-button" href="#tools/sprints">Writing several replies? Use timed writing</a>
       </div>
     </div>
   </section>

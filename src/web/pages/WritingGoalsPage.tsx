@@ -66,10 +66,10 @@ export default function WritingGoalsPage() {
     <section className="rd-goals" aria-labelledby="goals-title">
       <div className="goals-page-heading">
         <h1 id="goals-title" className="page-heading">Writing goals</h1>
-        <p className="page-description">Set a word goal for a rolling window. Saved sprints count toward it, and the desk rail shows your progress while you write.</p>
+        <p className="page-description">Set a word goal for a rolling window. Saved timed writing sessions count toward it, and the desk rail shows your progress while you write.</p>
       </div>
       {error && <p role="alert">{error}</p>}
-      {!loading && goals.length === 0 && <div className="empty-state"><h3>No writing goals yet</h3><p>Add one to track words across your saved sprints.</p><button type="button" className="secondary-button" onClick={beginAdd}>Add a goal</button></div>}
+      {!loading && goals.length === 0 && <div className="empty-state"><h3>No writing goals yet</h3><p>Add one to track words across your saved sessions.</p><button type="button" className="secondary-button" onClick={beginAdd}>Add a goal</button></div>}
       {!loading && goals.length > 0 && (
         <div className="goal-list">
           {goals.map(goal => (

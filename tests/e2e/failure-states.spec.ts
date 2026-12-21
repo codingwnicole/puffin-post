@@ -69,7 +69,7 @@ test('b) 401 during save shows "signed out, text kept" message', async ({ page }
   await page.getByText('Save something for later').click()
   await page.getByLabel('Draft title').fill('Lost session draft')
   await page.getByLabel('Draft notes').fill('Text that should survive')
-  await page.getByRole('button', { name: 'Park reply' }).click()
+  await page.getByRole('button', { name: 'Save reply' }).click()
   // The 401 error message should appear
   await expect(page.locator('body')).toContainText('You\'ve been signed out', { timeout: 5000 })
   // Text is still in sessionStorage

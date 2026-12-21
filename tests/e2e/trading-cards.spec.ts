@@ -1,4 +1,4 @@
-// Trading cards on the Characters page: make one, flip it, download it (real Worker + local D1).
+// Character cards on the Characters page: make one, flip it, download it (real Worker + local D1).
 import { expect, test } from '@playwright/test'
 import { createSignedInUser } from './auth-fixture'
 import gifenc from 'gifenc' // CommonJS in Node
@@ -16,7 +16,7 @@ const download = async (page: import('@playwright/test').Page, button: import('@
 const APP = 'http://localhost:5173'
 test.use({ baseURL: APP })
 
-test('make a trading card, see it in the Cards view, flip it, and download it as an animated GIF or a PNG', async ({ browser }) => {
+test('make a character card, see it in the Cards view, flip it, and download it as an animated GIF or a PNG', async ({ browser }) => {
   const ctx = await browser.newContext({ baseURL: APP, viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'cf-connecting-ip': '10.3.' + Math.floor(Math.random() * 250) + '.' + Math.floor(Math.random() * 250), origin: APP } })
   const page = await ctx.newPage()
   await page.goto('/#inbox')
@@ -25,7 +25,7 @@ test('make a trading card, see it in the Cards view, flip it, and download it as
   await page.request.post('/api/starters', { data: { characterId: id, title: 'Harbor at dusk', partnerName: 'Ash' } })
   await page.goto('/#characters'); await page.reload()
   const detailsTile = page.locator('.character-card').first()
-  await expect(detailsTile.getByRole('button', { name: 'Make trading card' })).toBeVisible()
+  await expect(detailsTile.getByRole('button', { name: 'Make character card' })).toBeVisible()
   await page.getByRole('button', { name: 'Make or edit a card' }).click()
   const picker = page.getByRole('dialog', { name: 'Choose a character' })
   await expect(picker).toBeVisible()

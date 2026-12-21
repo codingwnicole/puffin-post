@@ -70,14 +70,14 @@ test('command menu keeps Tab inside and returns focus on close', async ({ browse
   await ctx.close()
 })
 
-test('the phone quick note is saved to the Parking Lot on Enter', async ({ browser }) => {
+test('the phone quick note is saved to the Notebook on Enter', async ({ browser }) => {
   const { ctx, page } = await signedIn(browser, { width: 390, height: 844 })
   await page.goto('/#inbox'); await page.reload()
   await page.locator('.rd-more-toggle').click()
   const note = page.locator('.rd-more-sheet .rd-sheet-note')
   await note.fill('Ask Ash about the heist')
   await note.press('Enter')
-  await expect(page.locator('.rd-sheet-notice')).toHaveText('Saved to your Parking Lot')
+  await expect(page.locator('.rd-sheet-notice')).toHaveText('Saved to your Notebook')
   await expect(note).toHaveValue('')
   const drafts = await (await page.request.get('/api/reply-drafts')).json() as { title: string; purpose: string }[]
   expect(drafts.some(draft => draft.title === 'Ask Ash about the heist' && draft.purpose === 'note')).toBe(true)

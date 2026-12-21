@@ -22,7 +22,7 @@ test('solo sprint keeps replies separate, saves locally, and uploads totals only
     await stats.locator('summary').click()
     await expect(stats.getByText('Finish a sprint to start your writing history.')).toBeVisible()
   }
-  await page.getByRole('button', { name: 'Set up a solo sprint' }).click()
+  await page.getByRole('button', { name: 'Set up a solo timer' }).click()
   await page.getByLabel('Custom minutes').fill('1')
   await page.getByRole('button', { name: 'Start solo sprint' }).click()
   await page.getByRole('button', { name: 'Start', exact: true }).click()
@@ -69,8 +69,8 @@ test('solo sprint keeps replies separate, saves locally, and uploads totals only
   await expect(page.getByRole('status').filter({ hasText: 'Reply text cleared' })).toBeVisible()
   await expect(deskStats.getByText('Last sprint: 6 words · 2 replies')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Writing sprints' }).click()
-  await expect(page.getByRole('heading', { name: 'Saved sprint drafts' })).toBeVisible()
+  await page.getByRole('link', { name: '← Timed writing', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Saved timed writing drafts' })).toBeVisible()
   await pageStats.locator('summary').click()
   await expect(pageStats.getByText('Last sprint: 6 words · 2 replies')).toBeVisible()
   await page.reload()
@@ -107,9 +107,9 @@ test('phone More opens writing statistics without leaving the current page', asy
     expect((await summary.boundingBox())?.height).toBeGreaterThanOrEqual(44)
     await expect(page).toHaveURL(/#dashboard$/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
-    await stats.getByRole('link', { name: 'View sprint history' }).click()
+    await stats.getByRole('link', { name: 'View timed writing history' }).click()
     await expect(sheet).toBeHidden()
-    await expect(page.getByRole('heading', { name: 'Sprint history' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Timed writing history' })).toBeVisible()
   } finally {
     await context.close()
   }

@@ -14,13 +14,13 @@ export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'par
 type NavItem = readonly [page: AppPage, label: string, icon: 'inbox' | 'parking' | 'characters' | 'activity' | 'tools' | 'planner' | 'connections' | 'settings' | 'roadmap' | 'support']
 // Desktop groups the pages into folder drawers; the phone tab bar shows `tabs`, the rest live in the More sheet.
 const drawers: readonly { key: string; label: string; tint: string; items: readonly NavItem[] }[] = [
-  { key: 'threads', label: 'Threads', tint: 'var(--turn-t)', items: [['dashboard', 'Dashboard', 'inbox'], ['parking-lot', 'Parking Lot', 'parking'], ['activity', 'Tumblr activity', 'activity']] },
-  { key: 'cast', label: 'Cast', tint: 'var(--peach-t)', items: [['characters', 'Characters', 'characters'], ['planner', 'Character planner', 'planner']] },
-  { key: 'desk', label: 'Desk', tint: 'var(--starter-t)', items: [['tools', 'Writing tools', 'tools']] },
-  { key: 'account', label: 'Account', tint: 'var(--wait-t)', items: [['connections', 'Connected accounts', 'connections'], ['settings', 'Settings', 'settings'], ['roadmap', 'Site roadmap', 'roadmap'], ['support', 'Support & feedback', 'support'], ['goals', 'Writing goals', 'tools']] },
+  { key: 'threads', label: 'Threads', tint: 'var(--turn-t)', items: [['dashboard', 'Home', 'inbox'], ['parking-lot', 'Notebook', 'parking'], ['activity', 'Tumblr activity', 'activity']] },
+  { key: 'cast', label: 'Characters', tint: 'var(--peach-t)', items: [['characters', 'Characters', 'characters'], ['planner', 'Character ideas', 'planner']] },
+  { key: 'desk', label: 'Writing', tint: 'var(--starter-t)', items: [['tools', 'Writing tools', 'tools'], ['goals', 'Writing goals', 'tools']] },
+  { key: 'account', label: 'Account', tint: 'var(--wait-t)', items: [['connections', 'Connected accounts', 'connections'], ['settings', 'Settings', 'settings'], ['roadmap', "What's coming", 'roadmap'], ['support', 'Help & feedback', 'support']] },
 ]
-const tabs: readonly NavItem[] = [['dashboard', 'Dashboard', 'inbox'], ['parking-lot', 'Parking', 'parking'], ['characters', 'Characters', 'characters'], ['tools', 'Tools', 'tools']]
-const moreLinks: readonly NavItem[] = [['activity', 'Tumblr activity', 'activity'], ['planner', 'Character planner', 'planner'], ['connections', 'Connected accounts', 'connections'], ['settings', 'Settings', 'settings'], ['roadmap', 'Site roadmap', 'roadmap'], ['support', 'Support & feedback', 'support'], ['goals', 'Writing goals', 'tools']]
+const tabs: readonly NavItem[] = [['dashboard', 'Home', 'inbox'], ['parking-lot', 'Notebook', 'parking'], ['characters', 'Characters', 'characters'], ['tools', 'Tools', 'tools']]
+const moreLinks: readonly NavItem[] = [['activity', 'Tumblr activity', 'activity'], ['planner', 'Character ideas', 'planner'], ['goals', 'Writing goals', 'tools'], ['connections', 'Connected accounts', 'connections'], ['settings', 'Settings', 'settings'], ['roadmap', "What's coming", 'roadmap'], ['support', 'Help & feedback', 'support']]
 const drawerKey = 'rptb-nav-drawers'
 function readDrawers(): Record<string, boolean> { try { return JSON.parse(localStorage.getItem(drawerKey) ?? '{}') as Record<string, boolean> } catch { return {} } }
 
@@ -89,14 +89,14 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
   const sheetRef = useRef<HTMLDivElement>(null)
   const hasUnsaved = useCallback(() => Array.from(sheetRef.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input,textarea') ?? []).some(field => field.value.trim().length > 0), [])
   const { offset, notice, setNotice, clearNotice } = useSwipeToClose(sheetRef, menuOpen, closeMore, hasUnsaved)
-  // The sheet's quick note used to be thrown away. Enter now parks it as a note in the Parking Lot.
+  // The sheet's quick note used to be thrown away. Enter now parks it as a note in the Notebook.
   const [savingNote, setSavingNote] = useState(false)
   const saveQuickNote = (field: HTMLInputElement) => {
     const text = field.value.trim()
     if (!text || savingNote) return
     setSavingNote(true)
     api('/reply-drafts', 'POST', { title: text.slice(0, 300), notes: text, purpose: 'note' })
-      .then(() => { field.value = ''; setNotice('Saved to your Parking Lot'); window.dispatchEvent(new Event(PARKING_LOT_CHANGED)) })
+      .then(() => { field.value = ''; setNotice('Saved to your Notebook'); window.dispatchEvent(new Event(PARKING_LOT_CHANGED)) })
       .catch(problem => setNotice((problem as Error).message))
       .finally(() => setSavingNote(false))
   }

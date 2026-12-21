@@ -27,7 +27,7 @@ What neighbouring trackers can't truthfully claim, all together:
 - **Separate reply branches:** several partners replying to one open starter are each tracked on their own, with their own turn state and notes.
 - **Tumblr turn detection:** it reads the writer's Tumblr and works out whose turn it is, so threads stay current without manual updates.
 - **Character cards and public profiles:** trading cards and shareable character pages that writers show to partners and friends.
-- **Writing tools in the same place:** writing sprints (solo and private rooms), focus cycles, the Parking Lot for drafts and ideas, and title/formatting tools.
+- **Writing tools in the same place:** timed writing (solo and private rooms), focus timer, Notebook (formerly Parking Lot), and title/formatting tools.
 
 ## Operating Context
 
@@ -39,8 +39,8 @@ What neighbouring trackers can't truthfully claim, all together:
 
 ## Capabilities and Constraints
 
-- **Core:** Dashboard of owed and waiting scenes grouped by RP section and character; threads with reply branches; Tumblr activity and "Check Tumblr now"; characters with trading cards, moodboards, playlists and RP sections; character planner; Parking Lot; writing tools (sprints, focus cycles, word count, case converter, title builder, symbols); public character pages and embeds; CSV export; account deletion; support board and site roadmap.
-- **Terms writers use:** thread, scene, starter, reply branch, your turn / their turn / queued, RP section, muse, partner, Parking Lot.
+- **Core:** Home (Dashboard) of replies you owe and waiting scenes grouped by RP section and character; threads with replies; Tumblr activity and "Check Tumblr now"; characters with character cards, moodboards, playlists and RP sections; character ideas (formerly character planner); Notebook (formerly Parking Lot); writing tools (timed writing, focus timer, word count, case converter, title builder, symbols); public character pages and embeds; CSV export; account deletion; support board and site roadmap.
+- **Terms writers use:** thread, scene, reply, your turn / their turn / next up, RP section, character, partner, Notebook. (Internal names such as "starter" and "reply branch" remain in code and API.)
 - **Hard constraints (from AGENTS.md):** user-facing name is "RP Thread Buddy"; internal `puffinpost` / `threadums` / `puffin-*` identifiers are never renamed for branding; frontend work does not change API contracts or the database schema; never deploy or write to the live database without a fresh yes from the owner.
 - **Anything on the live site must survive a redesign.** Removing a live feature needs the owner's say-so.
 - **In progress or undecided:** Discord integration (bot and DMs, shown as "coming soon"); writing goals (needs API work); other platforms beyond Tumblr.

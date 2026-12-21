@@ -34,7 +34,7 @@ function useFocusSummary() {
   const label = idle ? 'Ready' : focus.phase === 'break' ? (paused ? 'Break paused' : 'Break') : (paused ? 'Paused' : 'Writing')
   const detail = focus.phase === 'break' ? 'stretch, then back to it' : focus.link?.title ?? 'Free writing'
   const toggle = () => update(s => s.phase === 'idle' ? start(s, Date.now()) : isPaused(s) ? resume(s, Date.now()) : pause(s, Date.now()))
-  // "Start focus", not "Start": the rail sits beside pages that have their own Start buttons (writing sprints).
+  // "Start focus", not "Start": the rail sits beside pages that have their own Start buttons (timed writing).
   const action = `${idle ? 'Start' : paused ? 'Resume' : 'Pause'} focus`
   return { focus, idle, left, label, detail, toggle, action, progress: idle ? 0 : 1 - left / phaseLength(focus) }
 }
@@ -115,7 +115,7 @@ function QuickNote() {
     setSaving(true); setError(''); setStatus('')
     try {
       await api('/reply-drafts', 'POST', { title: note.slice(0, 300), notes: note, purpose: 'note' })
-      setText(''); clearDraftLocal(NOTE_DRAFT); setStatus('Saved to your Parking Lot.'); window.dispatchEvent(new Event(PARKING_LOT_CHANGED))
+      setText(''); clearDraftLocal(NOTE_DRAFT); setStatus('Saved to your Notebook.'); window.dispatchEvent(new Event(PARKING_LOT_CHANGED))
     } catch (problem) { setError((problem as Error).message) } finally { setSaving(false) }
   }
 
@@ -124,7 +124,7 @@ function QuickNote() {
     <form className="rd-desk-form" onSubmit={event => void submit(event)}>
       <label className="visually-hidden" htmlFor="desk-note-text">Quick note</label>
       <textarea id="desk-note-text" rows={3} maxLength={20000} value={text} placeholder="A line of dialogue, a plot idea…" onChange={event => { setText(event.target.value); saveDraftLocal(NOTE_DRAFT, event.target.value) }} />
-      <button type="submit" className="secondary-button" disabled={saving || !text.trim()}>{saving ? 'Saving…' : 'Save to Parking Lot'}</button>
+      <button type="submit" className="secondary-button" disabled={saving || !text.trim()}>{saving ? 'Saving…' : 'Save to Notebook'}</button>
       <p role="status" className="field-help">{status}</p>
       {error && <p role="alert" className="field-help">{error}</p>}
     </form>

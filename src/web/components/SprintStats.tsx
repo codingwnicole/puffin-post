@@ -38,8 +38,8 @@ export default function SprintStats({ compact = false, onHistoryClick }: { compa
 
   return <section className={`tracking-card sprint-stats-widget${compact ? ' is-compact' : ''}`} aria-label="Writing statistics">
     <details onToggle={event => { if (event.currentTarget.open) setHasOpened(true) }}>
-      <summary>Writing statistics <span className="field-help">Sprint words</span></summary>
-      {loading && <p className="field-help" role="status">Loading saved sprint totals.</p>}
+      <summary>Writing statistics <span className="field-help">Timed writing words</span></summary>
+      {loading && <p className="field-help" role="status">Loading saved totals.</p>}
       {error && <p className="field-help" role="status">{stats ? 'Could not refresh. Showing the last loaded sprint totals.' : 'Saved sprint totals are unavailable right now.'} {error}</p>}
       {stats && <>
             <div className="sprint-stats-grid">
@@ -52,7 +52,7 @@ export default function SprintStats({ compact = false, onHistoryClick }: { compa
               ? `Last sprint: ${stats.mostRecent.words.toLocaleString()} words · ${stats.mostRecent.replies.toLocaleString()} replies`
               : 'Finish a sprint to start your writing history.'}</p>
           </>}
-      <a className="text-button" href="#tools/sprints" onClick={onHistoryClick}>View sprint history</a>
+      <a className="text-button" href="#tools/sprints" onClick={onHistoryClick}>View timed writing history</a>
     </details>
   </section>
 }

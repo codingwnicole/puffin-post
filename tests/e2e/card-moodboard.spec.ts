@@ -1,4 +1,4 @@
-// The moodboard side of a trading card: a third face with the uploaded images, and a
+// The moodboard side of a character card: a third face with the uploaded images, and a
 // download that stays front + back (the mood side is on-screen only; the export never swaps the printable back).
 import { expect, test } from '@playwright/test'
 import { createSignedInUser } from './auth-fixture'

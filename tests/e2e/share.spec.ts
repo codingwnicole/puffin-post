@@ -23,7 +23,7 @@ test('share lifecycle: enable, public page, snippets, rotate, disable', async ({
   const dialog = page.getByRole('dialog', { name: /Share Sage Blackthorn/ })
   await expect(dialog).toBeVisible()
 
-  // Enable sharing with trading card style (default)
+  // Enable sharing with character card style (default)
   await dialog.getByLabel('Share this character publicly').click()
   // The toggle fires save() which creates the share; wait for the UI to show the settings
   await expect(dialog.getByText('Save settings')).toBeVisible()
@@ -105,7 +105,7 @@ test('share lifecycle: enable, public page, snippets, rotate, disable', async ({
   const embedCtx = await browser.newContext({ viewport: { width: 340, height: 480 } })
   const embedPage = await embedCtx.newPage()
   // Switch back to card style so we can test the card embed
-  await dialog.getByLabel('Trading card').check()
+  await dialog.getByLabel('Character card').check()
   await dialog.getByRole('button', { name: 'Save settings' }).click()
   await page.waitForTimeout(500)
   // Re-read slug in case it changed
