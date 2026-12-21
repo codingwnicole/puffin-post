@@ -97,7 +97,7 @@
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "credit": "Wikidata contributors",
-      "changes": "Selected structured name forms and usage/orthography facts; not Wikipedia prose or images. Item links accompany rows. Where evidence is thin, treat tags as editorial and have examples spot-checked by a language reviewer. Mexican surname usage is cross-checked against aggregate INE figures; no INE table, counts or full-name records reproduced."
+      "changes": "Selected structured name forms and usage/orthography facts; not Wikipedia prose or images. Item links accompany rows. Where evidence is thin, treat tags as editorial and have examples spot-checked by a language reviewer. Mexican surname usage is cross-checked against aggregate INE figures; no INE table, counts or full-name records reproduced. Deeper slice via scripts/ingest_names.py: given-name and family-name items whose language of name (P407) is Japanese, Korean, Yorùbá or Old Norse, up to 400 each; items named after a deity skipped. Not yet spot-checked by a language reviewer."
     },
     "original-names": {
       "title": "Original invented name bank",
@@ -128,6 +128,14 @@
       "policyUrl": "https://catalog.data.gov/dataset/baby-names-from-social-security-card-applications-national-data",
       "credit": "U.S. Social Security Administration, national baby-name data",
       "changes": "Top 250 names per sex for 1880-1900 (Victorian), 1901-1929 (early 20th century) and 2000-latest (modern) by total births, via scripts/ingest_names.py; snapshot date in name-ingest.json. Names, era and usage label only; no counts kept. A name is unisex-neutral when its minority sex is at least 30% of its births in that era."
+    },
+    "insee-france-national": {
+      "title": "Fichier des prénoms, France entière (prenoms-2024-nat_csv.zip)",
+      "url": "https://www.insee.fr/fr/statistiques/8894961",
+      "license": "Licence Ouverte / Open Licence 2.0",
+      "licenseUrl": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+      "credit": "Insee, Fichier des prénoms (État civil)",
+      "changes": "Top 250 names per sex for 1900-1929 (early 20th century) and 2000-2024 (modern) by total births, via scripts/ingest_names.py; rare-name bucket dropped; names title-cased; no counts kept. A name is unisex-neutral when its minority sex is at least 30% of its births in that era."
     }
   }
 }
