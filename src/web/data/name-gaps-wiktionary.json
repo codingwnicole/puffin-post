@@ -1,0 +1,2138 @@
+{
+ "dataset": "rp-thread-buddy-name-generator-supplement",
+ "version": "3.0.0",
+ "selectionStatus": "open-source-candidates",
+ "origins": {
+  "amharic": [
+   "Amharic usage",
+   "language"
+  ],
+  "haitian-creole": [
+   "Haitian Creole / Kreyòl usage",
+   "language"
+  ],
+  "somali": [
+   "Somali / Af-Soomaali usage",
+   "language"
+  ],
+  "swahili": [
+   "Swahili / Kiswahili usage",
+   "language"
+  ],
+  "zulu": [
+   "Zulu / isiZulu usage",
+   "language"
+  ]
+ },
+ "names": [
+  {
+   "id": "gap-amharic-1218-1210-1218-12f5-m",
+   "name": "መሐመድ",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "amharic",
+   "originLabel": "Amharic usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": "መሐመድ",
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-am-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-amharic-1265-122d-1203-1294-m",
+   "name": "ብርሃኔ",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "amharic",
+   "originLabel": "Amharic usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": "ብርሃኔ",
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-am-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-amharic-1274-12ce-12f5-122e-1235-m",
+   "name": "ቴዎድሮስ",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "amharic",
+   "originLabel": "Amharic usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": "ቴዎድሮስ",
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-am-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-amharic-12a0-12f5-1213-1296-121d-m",
+   "name": "አድሓኖም",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "amharic",
+   "originLabel": "Amharic usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": "አድሓኖም",
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-am-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-amharic-12d3-1208-121d-m",
+   "name": "ዓለም",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "amharic",
+   "originLabel": "Amharic usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": "ዓለም",
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-am-alem"
+    }
+   ]
+  },
+  {
+   "id": "gap-amharic-12d8-1290-1260-127d-f",
+   "name": "ዘነበች",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "amharic",
+   "originLabel": "Amharic usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": "ዘነበች",
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-am-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-amharic-1333-12cd-120e-1235-m",
+   "name": "ጳውሎስ",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "amharic",
+   "originLabel": "Amharic usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": "ጳውሎስ",
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-am-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-haitian-creole-jezila-f",
+   "name": "Jezila",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "haitian-creole",
+   "originLabel": "Haitian Creole / Kreyòl usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-ht-f"
+    }
+   ],
+   "usageNote": "Related spelling variants; do not show both in one batch. This is a small lexical sample, not a population register."
+  },
+  {
+   "id": "gap-haitian-creole-jezula-f",
+   "name": "Jezula",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "haitian-creole",
+   "originLabel": "Haitian Creole / Kreyòl usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-ht-f"
+    }
+   ],
+   "usageNote": "Related spelling variants; do not show both in one batch. This is a small lexical sample, not a population register."
+  },
+  {
+   "id": "gap-haitian-creole-job-m",
+   "name": "Jòb",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "haitian-creole",
+   "originLabel": "Haitian Creole / Kreyòl usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-ht-m2"
+    }
+   ],
+   "usageNote": "Lexically attested personal-name sense. Era and frequency not inferred."
+  },
+  {
+   "id": "gap-haitian-creole-mak-m",
+   "name": "Mak",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "haitian-creole",
+   "originLabel": "Haitian Creole / Kreyòl usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-ht-m2"
+    }
+   ],
+   "usageNote": "Lexically attested personal-name sense. Era and frequency not inferred."
+  },
+  {
+   "id": "gap-haitian-creole-noe-m",
+   "name": "Noe",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "haitian-creole",
+   "originLabel": "Haitian Creole / Kreyòl usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-ht-m2"
+    }
+   ],
+   "usageNote": "Lexically attested personal-name sense. Era and frequency not inferred."
+  },
+  {
+   "id": "gap-haitian-creole-pridan-m",
+   "name": "Pridan",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "haitian-creole",
+   "originLabel": "Haitian Creole / Kreyòl usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-ht-m2"
+    }
+   ],
+   "usageNote": "Lexically attested personal-name sense. Era and frequency not inferred."
+  },
+  {
+   "id": "gap-haitian-creole-pye-m",
+   "name": "Pyè",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "haitian-creole",
+   "originLabel": "Haitian Creole / Kreyòl usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-ht-m"
+    }
+   ],
+   "usageNote": "One directly attested Kreyòl spelling; not a frequency claim."
+  },
+  {
+   "id": "gap-haitian-creole-pol-m",
+   "name": "Pòl",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "haitian-creole",
+   "originLabel": "Haitian Creole / Kreyòl usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-ht-m2"
+    }
+   ],
+   "usageNote": "Lexically attested personal-name sense. Era and frequency not inferred."
+  },
+  {
+   "id": "gap-haitian-creole-vensan-m",
+   "name": "Vensan",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "haitian-creole",
+   "originLabel": "Haitian Creole / Kreyòl usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-ht-m2"
+    }
+   ],
+   "usageNote": "Lexically attested personal-name sense. Era and frequency not inferred."
+  },
+  {
+   "id": "gap-somali-axmed-m",
+   "name": "Axmed",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-so-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-cabaas-m",
+   "name": "Cabaas",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-so-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-cabdille-m",
+   "name": "Cabdille",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-so-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-cali-m",
+   "name": "Cali",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-so-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-cismaan-m",
+   "name": "Cismaan",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-so-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-cumar-m",
+   "name": "Cumar",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-so-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-ibraahiim-m",
+   "name": "Ibraahiim",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-so-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-ismaaciil-m",
+   "name": "Ismaaciil",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-so-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-maxamed-m",
+   "name": "Maxamed",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-so-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-maxamuud-m",
+   "name": "Maxamuud",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-so-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-xasan-m",
+   "name": "Xasan",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-so-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-somali-yuusuf-m",
+   "name": "Yuusuf",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "somali",
+   "originLabel": "Somali / Af-Soomaali usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-so-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-abdu-m",
+   "name": "Abdu",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-abrahamu-m",
+   "name": "Abrahamu",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-adamu-m",
+   "name": "Adamu",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-aisha-f",
+   "name": "Aisha",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-alisi-f",
+   "name": "Alisi",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-amina-f",
+   "name": "Amina",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-amini-m",
+   "name": "Amini",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-asha-f",
+   "name": "Asha",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-bahati-u",
+   "name": "Bahati",
+   "part": "first",
+   "gender": "unisex-neutral",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    },
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-daudi-m",
+   "name": "Daudi",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-donati-m",
+   "name": "Donati",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-elisi-f",
+   "name": "Elisi",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-eliud-m",
+   "name": "Eliud",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-fatuma-f",
+   "name": "Fatuma",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-gabrieli-m",
+   "name": "Gabrieli",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-halima-f",
+   "name": "Halima",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-hamisa-f",
+   "name": "Hamisa",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-hamisi-m",
+   "name": "Hamisi",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-ibrahim-m",
+   "name": "Ibrahim",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-imani-f",
+   "name": "Imani",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-jamila-f",
+   "name": "Jamila",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-johari-f",
+   "name": "Johari",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-juma-m",
+   "name": "Juma",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-kamaria-f",
+   "name": "Kamaria",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-kamau-m",
+   "name": "Kamau",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-khadija-f",
+   "name": "Khadija",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-latifa-f",
+   "name": "Latifa",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-malaika-f",
+   "name": "Malaika",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-mariamu-f",
+   "name": "Mariamu",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-marko-m",
+   "name": "Marko",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-mosi-u",
+   "name": "Mosi",
+   "part": "first",
+   "gender": "unisex-neutral",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    },
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-musa-m",
+   "name": "Musa",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-mwajuma-f",
+   "name": "Mwajuma",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-mwanahamisi-f",
+   "name": "Mwanahamisi",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-mwanaidi-f",
+   "name": "Mwanaidi",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-mwanaisha-f",
+   "name": "Mwanaisha",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-mwanajuma-f",
+   "name": "Mwanajuma",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-neema-f",
+   "name": "Neema",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-nia-f",
+   "name": "Nia",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-paulo-m",
+   "name": "Paulo",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-pili-u",
+   "name": "Pili",
+   "part": "first",
+   "gender": "unisex-neutral",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    },
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-rafaeli-m",
+   "name": "Rafaeli",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-rahma-f",
+   "name": "Rahma",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-rashida-f",
+   "name": "Rashida",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-rashidi-m",
+   "name": "Rashidi",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-rehema-f",
+   "name": "Rehema",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-safiya-f",
+   "name": "Safiya",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-salama-f",
+   "name": "Salama",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-swalehe-m",
+   "name": "Swalehe",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-taji-u",
+   "name": "Taji",
+   "part": "first",
+   "gender": "unisex-neutral",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    },
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-tatu-u",
+   "name": "Tatu",
+   "part": "first",
+   "gender": "unisex-neutral",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    },
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-waridi-f",
+   "name": "Waridi",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-yohana-m",
+   "name": "Yohana",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-yusufu-m",
+   "name": "Yusufu",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-zakaria-m",
+   "name": "Zakaria",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-zakayo-m",
+   "name": "Zakayo",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-zawadi-f",
+   "name": "Zawadi",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-zuberi-m",
+   "name": "Zuberi",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-m"
+    }
+   ]
+  },
+  {
+   "id": "gap-swahili-zuri-f",
+   "name": "Zuri",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "swahili",
+   "originLabel": "Swahili / Kiswahili usage",
+   "originBasis": "language",
+   "eras": [],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-sw-f"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-amahle-u",
+   "name": "Amahle",
+   "part": "first",
+   "gender": "unisex-neutral",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-andile-u",
+   "name": "Andile",
+   "part": "first",
+   "gender": "unisex-neutral",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-anele-u",
+   "name": "Anele",
+   "part": "first",
+   "gender": "unisex-neutral",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-ayanda-u",
+   "name": "Ayanda",
+   "part": "first",
+   "gender": "unisex-neutral",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-ayize-u",
+   "name": "Ayize",
+   "part": "first",
+   "gender": "unisex-neutral",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-siboniso-m",
+   "name": "Siboniso",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-sifiso-m",
+   "name": "Sifiso",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-sipho-m",
+   "name": "Sipho",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-sizwe-m",
+   "name": "Sizwe",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-thandeka-f",
+   "name": "Thandeka",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-thandiwe-f",
+   "name": "Thandiwe",
+   "part": "first",
+   "gender": "feminine",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-thando-u",
+   "name": "Thando",
+   "part": "first",
+   "gender": "unisex-neutral",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-themba-m",
+   "name": "Themba",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-unathi-u",
+   "name": "Unathi",
+   "part": "first",
+   "gender": "unisex-neutral",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  },
+  {
+   "id": "gap-zulu-xolani-m",
+   "name": "Xolani",
+   "part": "first",
+   "gender": "masculine",
+   "origin": "zulu",
+   "originLabel": "Zulu / isiZulu usage",
+   "originBasis": "language",
+   "eras": [
+    "modern"
+   ],
+   "themeTags": [],
+   "meaning": null,
+   "nativeScript": null,
+   "fictionalStyle": null,
+   "sources": [
+    {
+     "id": "wt-zu"
+    }
+   ]
+  }
+ ],
+ "license": "CC-BY-SA-4.0: this file only, separate from the app code licence"
+}
