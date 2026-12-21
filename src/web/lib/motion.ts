@@ -1,6 +1,14 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 
+// The Settings motion choice (data-motion on <html>, lib/theme.ts) on top of the OS setting, which always wins.
+// 'gentle' keeps small transitions but drops cascades, tilt, the wheel spin and scene glides; 'off' drops everything.
+export function motionLevel(): 'full' | 'gentle' | 'off' {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'off'
+  const chosen = document.documentElement.dataset.motion
+  return chosen === 'off' || chosen === 'gentle' ? chosen : 'full'
+}
+
 // Entrance animations (CSS `rise` with --i stagger) should play once, when the list first
 // appears, not again every time a reload re-renders it. Pass `ready` = "the list is on screen"
 // and put `data-entered={entered ? '' : undefined}` on its container; styles.css turns the child
@@ -27,8 +35,7 @@ export function useSceneMoving() {
   return useSyncExternalStore(listener => { sceneListeners.add(listener); return () => { sceneListeners.delete(listener) } }, () => sceneMoving)
 }
 export async function runSceneMove(update: () => Promise<void>) {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!document.startViewTransition || reduce) { await update(); return }
+  if (!document.startViewTransition || motionLevel() !== 'full') { await update(); return }
   flushSync(() => setSceneMoving(true)) // the old snapshot must already carry the names
   document.documentElement.dataset.vt = 'scene'
   const transition = document.startViewTransition(update)

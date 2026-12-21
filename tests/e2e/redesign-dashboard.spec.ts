@@ -151,7 +151,8 @@ test('owed scenes come first, oldest first, and the Reply run counts queued sepa
   await expect(groups).toContainText('Tortuga Harbor')
   await expect(groups).toContainText('Ledger of debts')
   await expect(groups).not.toContainText('Oldest owed')
-  await expect(page.getByRole('heading', { level: 2, name: 'Waiting and queued, by RP' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Waiting on partners' })).toBeVisible()
+  await expect(page.locator('.rd-rest-head')).toContainText('2 waiting · 1 queued')
 })
 
 test('"I replied" moves a scene to waiting with an undo, and queued scenes offer both turns', async ({ page }) => {
@@ -210,6 +211,9 @@ test('desk rail: the focus timer keeps running across pages, music checks the li
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#dashboard')
   const desk = page.getByRole('complementary', { name: 'Your desk' })
+  // the rail starts as a slim bar; opening it is remembered
+  await expect(desk.getByRole('button', { name: 'Expand desk' })).toBeVisible()
+  await desk.getByRole('button', { name: 'Open desk: quick note' }).click()
   await desk.getByRole('button', { name: 'Start focus' }).click()
   await expect(desk.getByRole('button', { name: 'Pause focus' })).toBeVisible()
   await page.goto('/#characters')

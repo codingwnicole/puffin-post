@@ -1,0 +1,89 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// 2026-12 redesign handoff: blank defaults, the Dashboard surfaces what is already known, the add flow remembers only
+// the writer's own choices, and adding a shared-blog tag never removes an existing assignment.
+const day = 86_400_000
+const BRANCH = { id: 'b1', workspaceId: 'w1', starterId: 's1', partnerId: null, status: 'your_turn', notes: '', latestPostId: '9', lastPoster: null, lastRefreshAt: null, refreshError: null, statusManualOverrideAt: null, archivedAt: null, createdAt: '2026-11-01T00:00:00Z', nextCheckAt: null, title: 'Tumblr thread', description: '', characterId: 'c1', characterName: 'Ada', groupId: null, groupName: null, rpUnsortedReason: 'no_rps', iconObjectKey: null, source: 'tumblr', rootPostId: '1', rootBlogId: 'mine.tumblr.com', starterArchived: 0, partnerMuses: [] as string[] }
+
+async function mock(page: Page, data: Record<string, unknown>, posts: { path: string; body: unknown }[] = []) {
+  await page.route('**/api/**', route => {
+    const url = new URL(route.request().url()), method = route.request().method()
+    if (method !== 'GET') { posts.push({ path: url.pathname, body: route.request().postDataJSON() }); return route.fulfill({ json: url.pathname === '/api/characters' ? { id: 'new1', name: 'x' } : { id: 'g-new' } }) }
+    if (url.pathname === '/api/auth/session') return route.fulfill({ json: { user: { id: 'u1' } } })
+    if (url.pathname === '/api/tumblr-activity/unread-count') return route.fulfill({ json: { count: 0 } })
+    const key = url.pathname.replace('/api', '')
+    return route.fulfill({ json: key in data ? data[key] : [] })
+  })
+}
+const EMPTY_INBOX = { branches: [], yourTurnCount: 0, overdueDraftCount: 0, dueSoonCount: 0 }
+
+test('a fresh account shows a setup checklist and no prefilled data; the add flow suggests only blank or own values', async ({ page }) => {
+  const posts: { path: string; body: unknown }[] = []
+  const groups: unknown[] = []
+  await mock(page, { '/inbox': EMPTY_INBOX, '/starters/options': { characters: [], partners: [], groups: [] }, '/connections': [], '/characters': [], '/rp-groups': groups }, posts)
+  await page.goto('/#dashboard')
+  const setup = page.getByRole('region', { name: 'Set up your desk' })
+  await expect(setup).toContainText('0 of 5 done')
+  await expect(setup.getByRole('link', { name: 'Connect Tumblr' })).toBeVisible()
+  await expect(page.locator('.rd-cast')).toHaveCount(0)
+
+  await page.goto('/#characters?add=1')
+  const dialog = page.getByRole('dialog', { name: 'Add a character' })
+  await expect(dialog.getByLabel('Name')).toHaveValue('')
+  await dialog.getByLabel('Name').fill('Ada Quill')
+  await dialog.getByRole('button', { name: 'Next' }).click()
+  await expect(dialog.getByLabel(/^RP/)).toHaveValue('')
+  await dialog.getByLabel('Or start a new RP').fill('Lantern Verse')
+  await dialog.getByRole('button', { name: 'Next' }).click()
+  await expect(dialog.getByRole('radio', { name: 'Terracotta' })).toBeChecked() // the first colour the writer hasn't used
+  await dialog.getByRole('button', { name: 'Add Ada Quill' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(posts.map(post => post.path)).toEqual(['/api/characters', '/api/rp-groups', '/api/rp-groups/g-new/characters'])
+  expect(posts[0].body).toEqual({ name: 'Ada Quill', color: '#B4583A', state: 'active' })
+  // The next add remembers this writer's own last RP, and nothing else.
+  groups.push({ id: 'g-new', name: 'Lantern Verse', characterIds: [] })
+  expect(await page.evaluate(() => localStorage.getItem('rptb-last-add'))).toBe('{"groupId":"g-new"}')
+})
+
+test('the Dashboard shows cast, partner counts, excerpts and days waiting without opening Details', async ({ page }) => {
+  const branches = [
+    { ...BRANCH, lastActivityAt: new Date(Date.now() - 20 * day).toISOString(), partnerLabel: 'harbor.tumblr.com', partnerMuses: ['Bram'], latestReplyExcerpt: 'The lamp went out an hour ago.' },
+    { ...BRANCH, id: 'b2', starterId: 's2', status: 'their_turn', lastActivityAt: new Date(Date.now() - 2 * day).toISOString(), partnerLabel: 'cove.tumblr.com', latestReplyExcerpt: null },
+  ]
+  await mock(page, { '/inbox': { branches, yourTurnCount: 1, overdueDraftCount: 0, dueSoonCount: 0 }, '/starters/options': { characters: [{ id: 'c1', name: 'Ada' }], partners: [], groups: [] }, '/connections': [], '/characters': [{ id: 'c1', name: 'Ada', color: '#2E7D78', iconObjectKey: null, threadCounts: { total: 2, mine: 1, theirs: 1 } }, { id: 'c2', name: 'Nobody Yet', color: null, iconObjectKey: null, threadCounts: { total: 0, mine: 0, theirs: 0 } }] })
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/#dashboard')
+  const cast = page.getByRole('group', { name: 'Filter by character' })
+  await expect(cast.getByRole('button', { name: /Nobody Yet/ })).toContainText('No scenes yet') // 0-scene characters never vanish
+  const owed = page.getByRole('region', { name: 'Owed now' }).locator('article.branch-card')
+  await expect(owed).toContainText('Ada × Bram')
+  await expect(owed).toContainText('@harbor')
+  await expect(owed.locator('.rd-excerpt')).toHaveText('The lamp went out an hour ago.')
+  await expect(owed.locator('.rd-wait')).toContainText('20d · stale')
+  await expect(page.locator('main')).not.toContainText('No scene summary yet')
+  const partners = page.getByRole('group', { name: 'Filter by partner blog' })
+  await partners.getByRole('button', { name: /@cove/ }).click()
+  await expect(page.locator('article.branch-card')).toHaveCount(1)
+  await expect(page.getByRole('region', { name: 'Owed now' })).toHaveCount(0)
+})
+
+test('adding a second character to a blog adds tags without removing the first assignment, and tags read as people typed them', async ({ page }) => {
+  const posts: { path: string; body: unknown }[] = []
+  const connections = [{ id: 'k1', status: 'active', blogs: ['shared.tumblr.com'], assignments: [
+    { id: 'a1', characterId: 'c1', characterName: 'Ada', blogIdentifier: 'shared.tumblr.com', displayLabel: 'shared', characterTag: null },
+  ] }]
+  await mock(page, { '/connections': connections, '/starters/options': { characters: [{ id: 'c1', name: 'Ada' }, { id: 'c2', name: 'Bram Holt' }], partners: [] } }, posts)
+  await page.goto('/#connections')
+  await page.getByRole('combobox', { name: 'Character', exact: true }).selectOption('c2')
+  await expect(page.getByText('Ada already writes here.')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: /^Ada’s tag/ })).toHaveValue('ada')
+  await page.getByRole('textbox', { name: /^Bram Holt’s tag/ }).fill('%E2%99%A1+bram')
+  await expect(page.getByText('Saved as #♡ bram')).toBeVisible()
+  await page.getByRole('button', { name: 'Assign blog' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Existing threads and history are unchanged.' })).toBeVisible()
+  expect(posts.map(post => post.path)).toEqual(['/api/connections/k1/blogs', '/api/connections/k1/blogs'])
+  expect(posts.map(post => (post.body as { characterId: string; characterTag: string }))).toEqual([
+    expect.objectContaining({ characterId: 'c1', characterTag: 'ada' }),
+    expect.objectContaining({ characterId: 'c2', characterTag: '♡ bram' }),
+  ])
+})

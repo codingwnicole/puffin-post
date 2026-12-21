@@ -18,7 +18,7 @@ test('spin the wheel opens a focused dialog, picks a your-turn thread, and opens
   const { context, page } = await signedIn(browser)
   await page.goto('/#inbox')
   // An empty inbox shows onboarding, not the reply-run card, so there is no wheel yet.
-  await expect(page.getByRole('heading', { name: 'Build a space that keeps up with your stories.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No threads tracked yet' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Spin the wheel' })).toHaveCount(0)
   const { id: characterId } = await (await page.request.post('/api/characters', { data: { name: 'Wren' } })).json() as { id: string }
   const titles = ['Harbor at dusk', 'Library heist', 'Snowed-in inn']

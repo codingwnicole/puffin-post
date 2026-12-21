@@ -12,6 +12,7 @@ test('More menus on a touch phone open on tap, stay open, and close on demand', 
   await page.goto('/#inbox')
   await createSignedInUser(page)
   await page.request.post('/api/characters', { data: { name: 'Wren' } })
+  await page.addInitScript(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }); await page.evaluate(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }) // these checks cover the Details view; Cards is the default
   await page.goto('/#characters'); await page.reload()
   const nav = page.locator('.rd-more')
   await nav.locator('.rd-more-toggle').tap()

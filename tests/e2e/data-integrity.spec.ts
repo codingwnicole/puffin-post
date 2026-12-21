@@ -100,6 +100,7 @@ test('existing data survives the redesign: every page shows it and nothing is ch
   await page.keyboard.press('Escape')
 
   // ---------- Characters: details (icons, quicklinks, sections) and cards ----------
+  await page.addInitScript(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }); await page.evaluate(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }) // these checks cover the Details view; Cards is the default
   await page.goto('/#characters'); await page.reload()
   await expect(page.getByRole('link', { name: 'Gif pack' })).toBeVisible({ timeout: 15000 })
   await expect(page.getByText('Hippolyte', { exact: true }).first()).toBeVisible()

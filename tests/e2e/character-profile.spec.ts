@@ -40,6 +40,7 @@ test('profile page: moodboard, pin, reorder, remove, board link, click-to-load p
   const { id } = await (await page.request.post('/api/characters', { data: { name: 'Wren Marlowe' }, headers: ORIGIN })).json() as { id: string }
 
   // Enter through the Details card title (the link that used to point at the archived-only shortcut page).
+  await page.addInitScript(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }); await page.evaluate(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }) // these checks cover the Details view; Cards is the default
   await page.goto('/#characters'); await page.reload()
   await page.getByRole('link', { name: 'Wren Marlowe' }).click()
   await expect(page).toHaveURL(/#character\/.+/, { timeout: 5000 })

@@ -6,6 +6,7 @@ const LONG_GROUP = 'The Unnamed Cartographers of the Endless Grey Archipelago'
 // Signed-in mock of every endpoint App.tsx + the two pages hit on load.
 // /api/inbox must be the inbox shape (object), not a list. Unmatched /api/** → [].
 async function mockApi(page: Page, overrides: { inbox?: unknown } = {}) {
+  await page.addInitScript(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }); await page.evaluate(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }) // these checks cover the Details view; Cards is the default
   await page.route('**/api/**', route => {
     const url = route.request().url()
     const respond = (data: unknown, status = 200) =>

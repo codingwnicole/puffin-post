@@ -16,6 +16,7 @@ async function signedInPage(browser: Browser) {
 test('solo sprint keeps replies separate, saves locally, and uploads totals only', async ({ browser }) => {
   const { context, page } = await signedInPage(browser)
   await page.goto('/#tools/sprints')
+  await page.getByRole('button', { name: 'Expand desk' }).click() // the desk rail starts collapsed
   const pageStats = page.getByRole('main').getByRole('region', { name: 'Writing statistics' })
   const deskStats = page.getByRole('complementary', { name: 'Your desk' }).getByRole('region', { name: 'Writing statistics' })
   for (const stats of [pageStats, deskStats]) {
@@ -118,6 +119,7 @@ test('phone More opens writing statistics without leaving the current page', asy
 test('private room keeps guest reply text private while sharing progress', async ({ browser }) => {
   const { context, page: host } = await signedInPage(browser)
   await host.goto('/#tools/sprints')
+  await host.getByRole('button', { name: 'Expand desk' }).click() // the desk rail starts collapsed
   const hostStats = host.getByRole('complementary', { name: 'Your desk' }).getByRole('region', { name: 'Writing statistics' })
   await hostStats.locator('summary').click()
   await expect(hostStats.getByText('Finish a sprint to start your writing history.')).toBeVisible()

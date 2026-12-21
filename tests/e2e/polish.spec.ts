@@ -72,6 +72,7 @@ test.describe('T7c polish', () => {
     // (The "More filters" disclosure was removed from FilterBar; its selects are plain fields now.)
 
     // .text-button "Add link" and "assign Tumblr" (.field-help a) are on the character list.
+    await page.addInitScript(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }); await page.evaluate(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }) // these checks cover the Details view; Cards is the default
     await page.goto('/#characters')
     await expect(page.getByRole('link', { name: 'RP Thread Buddy', exact: true })).toBeVisible()
     await expect(page.getByText('Rowan Ash')).toBeVisible({ timeout: 3000 })
@@ -159,6 +160,7 @@ test.describe('T7c polish', () => {
       contentType: 'application/json',
       body: JSON.stringify([{ id: 'c1', name: 'Rowan Ash', state: 'active', iconObjectKey: 'key1' }]),
     }))
+    await page.addInitScript(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }); await page.evaluate(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }) // these checks cover the Details view; Cards is the default
     await page.goto('/#characters')
     await expect(page.getByRole('link', { name: 'RP Thread Buddy', exact: true })).toBeVisible()
 

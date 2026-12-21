@@ -19,6 +19,15 @@ manual from the owner's machine.
 - **History:** sections 1–11 and the dated logs below are the build record from 2026-11-21 to 2026-11-24. They describe
   branches, worktrees and "uncommitted" states that no longer exist; everything listed as done there is on `main`.
 
+### 2026-12-20 handoff build ("depth and identity", branch `claude/project-thread-ug5v5y`)
+Built from the owner's 2026-12-20 redesign handoff spec, in its §10 order, frontend only (no API or schema change).
+- **Tokens:** character colours (`lib/character-colors.ts`), `--e-owed`/`--e-inset`, paper dots, Motion Full/Gentle/Off and Density in Settings (`lib/theme.ts`, `motionLevel()` in `lib/motion.ts`). Recorded in DESIGN.md "Depth and identity".
+- **Dashboard:** cast strip (every active character, 0-scene ones too), partner-blog chips with counts, filters always visible, plain "Sort by", scene cards with character colour, latest-post excerpt, days waiting (stale at 14 days, said in words), Open on Tumblr on the card, waiting section summarised and recessed, desk rail collapsed by default, setup checklist.
+- **Characters:** Cards view by default, colour swatches, RP placement (add/remove) on every card, Who → Home → Look add dialog with live preview and remembered last RP/blog, `#characters?add=1` from the command menu and Add thread.
+- **Connected accounts:** tags decoded for people ("♡ name"), every character assignable, sharing a blog adds tags to everyone on it instead of asking to remove an assignment.
+- **Other pages:** Activity leads with what tracked threads already know; Parking Lot sticky notes; planner copy; Tools gets cast names and dice/coin; Settings gets character colours and one term ("RP").
+- **Not done, needs the owner:** planner fields (Role, Traits, Species, Age, Occupation, Location, Voice, Mannerisms, Relationships, Backstory) need schema and API work; prompt deck and name generator need content; a per-account tag format option; character notes and quote on the add flow beyond the card quote. Plugin playbook: run as a single session in a cloud sandbox, so the design and review plugins were replaced by their fallbacks in the spec (hand-written tokens from §3, §8 terminology pass by hand, §9 checks run by the e2e suite, ponytail simplicity rules throughout).
+
 ### Still open
 - **Legacy CSS:** `src/web/styles.css` and `src/web/landing-fixes.css` are still loaded, mostly for phase 4 page
   layouts. On 2026-12-04 every rule whose class no longer appears anywhere in the app was deleted (about 18 KB), and

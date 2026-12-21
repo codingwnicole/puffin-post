@@ -14,7 +14,7 @@ test('the optional walkthrough resumes, exits by keyboard, restarts, and complet
 
   const charactersBefore = await (await page.request.get('/api/characters')).json()
   const inboxBefore = await (await page.request.get('/api/inbox')).json()
-  await page.getByRole('button', { name: 'Restart the walkthrough' }).click()
+  await page.getByRole('button', { name: 'Take the feature tour' }).click()
   const dialog = page.locator('dialog.onboarding-overlay')
   await expect(dialog.getByRole('heading', { name: 'Your dashboard is the reply desk' })).toBeVisible()
   await dialog.getByRole('button', { name: 'Next' }).click()
@@ -26,7 +26,7 @@ test('the optional walkthrough resumes, exits by keyboard, restarts, and complet
   await page.keyboard.press('Escape')
   await expect(page.locator('dialog.onboarding-overlay')).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Restart the walkthrough' }).click()
+  await page.getByRole('button', { name: 'Take the feature tour' }).click()
   const restarted = page.locator('dialog.onboarding-overlay')
   await expect(restarted.getByText('Step 1 of 6')).toBeVisible()
   for (let step = 0; step < 5; step++) await restarted.getByRole('button', { name: 'Next' }).click()

@@ -149,7 +149,7 @@ export default function CharacterProfilePage({ id }: { id: string }) {
         <div className="profile-header-text">
           <h1>{row.name}</h1>
           <p className="profile-sections">
-            <strong>RP sections</strong>
+            <strong>RPs</strong>
             {rpGroups.length ? <span>{rpGroups.map(group => group.name).join(' / ')}</span> : <span>Not sorted yet</span>}
           </p>
           <p className="profile-stats">{stats.total} thread{stats.total === 1 ? '' : 's'} · your turn on {stats.mine} · their turn on {stats.theirs}</p>
@@ -211,7 +211,7 @@ export default function CharacterProfilePage({ id }: { id: string }) {
           <section className="profile-section rd-profile-stats" aria-labelledby="profile-stats-title">
             <div className="profile-section-head"><div><h2 id="profile-stats-title">Thread stats</h2></div></div>
             <div className="rd-profile-counts"><div><strong>{stats.total}</strong><span>threads</span></div><div><strong>{stats.mine}</strong><span>your turn</span></div><div><strong>{stats.theirs}</strong><span>their turn</span></div></div>
-            <p className="rd-profile-rps">Writes in {rpGroups.length ? rpGroups.map(group => group.name).join(' · ') : 'no RP section yet'}</p>
+            <p className="rd-profile-rps">Writes in {rpGroups.length ? rpGroups.map(group => group.name).join(' · ') : 'no RP yet'}</p>
           </section>
 
           <section className="profile-section rd-profile-about" aria-labelledby="profile-about-title">

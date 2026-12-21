@@ -21,8 +21,10 @@ test('Open on Tumblr goes to the latest reply on the partner\'s blog, and Check 
   })
   await page.goto('/')
   const card = page.locator('article.branch-card')
+  // The card itself links to the latest reply, and so does the details drawer.
+  await expect(card.locator('.branch-turn-actions').getByRole('link',{ name:'Open on Tumblr' })).toHaveAttribute('href','https://www.tumblr.com/friend/999')
   await card.locator('.scene-card-trigger').click()
-  await expect(card.getByRole('link',{ name:'Open on Tumblr' })).toHaveAttribute('href','https://www.tumblr.com/friend/999')
+  await expect(page.locator('.scene-drawer').getByRole('link',{ name:'Open on Tumblr' })).toHaveAttribute('href','https://www.tumblr.com/friend/999')
   // Scene details open in a modal drawer; close it to use the page again.
   await page.keyboard.press('Escape')
 

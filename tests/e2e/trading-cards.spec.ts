@@ -23,6 +23,7 @@ test('make a trading card, see it in the Cards view, flip it, and download it as
   await createSignedInUser(page)
   const { id } = await (await page.request.post('/api/characters', { data: { name: 'Wren Marlowe' } })).json() as { id: string }
   await page.request.post('/api/starters', { data: { characterId: id, title: 'Harbor at dusk', partnerName: 'Ash' } })
+  await page.addInitScript(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }); await page.evaluate(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }) // these checks cover the Details view; Cards is the default
   await page.goto('/#characters'); await page.reload()
   const detailsTile = page.locator('.character-card').first()
   await expect(detailsTile.getByRole('button', { name: 'Make trading card' })).toBeVisible()
