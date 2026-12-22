@@ -18,6 +18,10 @@ export class TumblrSim {
   /** The signed-in account's blogs, first is primary. */
   accountBlogs: string[] = []
   calls: string[] = []
+  /** Posts removed from their blog: still an ancestor in later trails, but no longer readable by id. */
+  private deleted = new Set<string>()
+  /** Blogs that no longer exist. Tumblr keeps their words in trails as a "broken" item with no blog or post id. */
+  private broken = new Set<string>()
   private nextId = 900_000
   private clock = 1_790_000_000
 
@@ -34,6 +38,8 @@ export class TumblrSim {
     // Posts keep pointing at the blog; Tumblr serves them under the new name.
     for (const post of this.posts.values()) if (post.blog === oldName) post.blog = newName
   }
+  delete(id: string) { this.deleted.add(id) }
+  breakTrail(blogName: string) { this.broken.add(blogName) }
   tick(seconds = 3600) { this.clock += seconds; return this.clock }
 
   start(blog: string, text: string, tags: string[] = []): string {
@@ -72,7 +78,7 @@ export class TumblrSim {
       content: post.text ? [{ type: 'text', text: post.text }] : [{ type: 'image', media: [{ url: 'https://64.media.tumblr.com/x.gif' }] }],
       ...(parent ? { reblogged_from_id: parent.id, reblogged_from_name: parent.blog, reblogged_from_uuid: this.uuidOf(parent.blog),
         reblogged_root_id: root.id, reblogged_root_name: root.blog, reblogged_root_uuid: this.uuidOf(root.blog) } : {}),
-      trail: kept.map(item => ({ blog: { name: item.blog, uuid: this.uuidOf(item.blog) }, post: { id: item.id }, content: item.text ? [{ type: 'text', text: item.text }] : [] })),
+      trail: kept.map(item => this.broken.has(item.blog) ? { broken_blog_name: item.blog, content: item.text ? [{ type: 'text', text: item.text }] : [] } : ({ blog: { name: item.blog, uuid: this.uuidOf(item.blog) }, post: { id: item.id }, content: item.text ? [{ type: 'text', text: item.text }] : [] })),
     }
   }
 
@@ -113,7 +119,7 @@ export class TumblrSim {
     if (!blogName) return json({ meta: { status: 404, msg: 'Not Found' } }, 404)
     if (match[2] === 'posts') {
       const post = this.posts.get(url.searchParams.get('id') ?? '')
-      if (!post || post.blog !== blogName) return json({ meta: { status: 404 } }, 404)
+      if (!post || post.blog !== blogName || this.deleted.has(post.id)) return json({ meta: { status: 404 } }, 404)
       return json({ response: { posts: [this.npf(post)] } })
     }
     if (match[2] === 'notes') {

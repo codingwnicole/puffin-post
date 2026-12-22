@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
+import { z } from 'zod'
 import { setCookie } from 'hono/cookie'
 import type { Env } from '../worker'
 import { requireWorkspace, requireSession } from '../auth/sessions'
@@ -29,6 +30,7 @@ const WORKSPACE_TABLES = [
   'starter_tags',                      // -> starters, tags
   'reply_draft_characters',            // -> reply_drafts, characters
   'reply_drafts',                      // -> characters, partners, reply_branches
+  'thread_summaries',                  // -> reply_branches
   'reply_branches',                    // -> starters, partners
   'starters',                          // -> characters
   'refresh_cursors',                   // -> character_blogs
@@ -66,7 +68,18 @@ export function settingsRoutes() {
       `).bind(scope.workspaceId).all<{connectionId:string; lastSynced:string|null; lastError:string|null; lastErrorAt:string|null}>(),
     ])
     const invites = scope.role === 'owner' ? await scope.db.prepare('SELECT id,email,kind,expires_at AS expiresAt FROM invites WHERE workspace_id=? AND accepted_at IS NULL ORDER BY expires_at DESC').bind(scope.workspaceId).all() : { results:[] }
-    return c.json({ workspaceId:scope.workspaceId, role: scope.role, characters:characters.results, connections:connections.results.map(cn => { const sync = connectionSync.results.find(cs => cs.connectionId === cn.id); return { ...cn, lastSynced: sync?.lastSynced ?? null, lastError: sync?.lastError ?? null, lastErrorAt: sync?.lastErrorAt ?? null } }), invites:invites.results, lastSuccessfulSync: lastSuccess?.value ?? null, latestError:latestFailure?.error ?? null, latestErrorAt:latestFailure?.attemptedAt ?? null })
+    const summariesOn = (await scope.db.prepare('SELECT summaries_on AS value FROM workspaces WHERE id=?').bind(scope.workspaceId).first<{value:number}>())?.value === 1
+    return c.json({ workspaceId:scope.workspaceId, summaries: { available: Boolean(c.env.AI), on: Boolean(c.env.AI) && summariesOn }, role: scope.role, characters:characters.results, connections:connections.results.map(cn => { const sync = connectionSync.results.find(cs => cs.connectionId === cn.id); return { ...cn, lastSynced: sync?.lastSynced ?? null, lastError: sync?.lastError ?? null, lastErrorAt: sync?.lastErrorAt ?? null } }), invites:invites.results, lastSuccessfulSync: lastSuccess?.value ?? null, latestError:latestFailure?.error ?? null, latestErrorAt:latestFailure?.attemptedAt ?? null })
+  })
+  // Turning it off deletes what was written automatically; anything the writer edited is theirs and stays.
+  app.put('/summaries', async c => {
+    const scope = await requireWorkspace(c), { on } = z.object({ on: z.boolean() }).parse(await c.req.json())
+    if (on && !c.env.AI) throw new HTTPException(409, { message: 'Automatic summaries are not available yet.' })
+    await scope.db.batch([
+      scope.db.prepare('UPDATE workspaces SET summaries_on=? WHERE id=?').bind(on ? 1 : 0, scope.workspaceId),
+      ...(on ? [] : [scope.db.prepare('DELETE FROM thread_summaries WHERE workspace_id=? AND edited_at IS NULL AND off=0').bind(scope.workspaceId)]),
+    ])
+    return c.json({ available: Boolean(c.env.AI), on })
   })
   app.patch('/characters/:id/hiatus', async c => {
     const scope=await requireWorkspace(c); const { hiatus }=await c.req.json<{hiatus?:boolean}>()

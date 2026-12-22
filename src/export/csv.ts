@@ -7,6 +7,7 @@ export interface ExportRow {
   status: string
   notes: string
   lastActivityAt: string
+  storySoFar?: string
 }
 
 export function toFormulaSafeCell(value: string): string {
@@ -18,7 +19,7 @@ function cell(value: string) {
 }
 
 export function serializeWorkspaceCsv(rows: ExportRow[]): string {
-  const header = ['Starter','Character','Root blog','Root post ID','Partner','Status','Notes','Last activity']
-  return [header, ...rows.map(row => [row.starterTitle,row.character,row.rootBlog,row.rootPostId,row.partner,row.status,row.notes,row.lastActivityAt])]
+  const header = ['Starter','Character','Root blog','Root post ID','Partner','Status','Notes','Last activity','Story so far']
+  return [header, ...rows.map(row => [row.starterTitle,row.character,row.rootBlog,row.rootPostId,row.partner,row.status,row.notes,row.lastActivityAt,row.storySoFar ?? ''])]
     .map(values => values.map(value => cell(value ?? '')).join(',')).join('\r\n') + '\r\n'
 }
