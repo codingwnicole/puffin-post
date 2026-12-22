@@ -1,6 +1,7 @@
 import { REPLY_STATUSES, type ReplyStatus } from '../../shared/domain'
 import type { WorkspaceScope } from '../client'
 import { requireMembership } from './workspaces'
+import { SUMMARIES_ON_SQL } from '../../summaries/runner'
 
 export interface ReplyBranch {
   id: string
@@ -84,6 +85,19 @@ export interface InboxBranch extends ReplyBranch {
   starterArchived: number
   partnerLabel: string | null
   userRecap?: string
+  /** "Story so far". Flags are 0/1. Null text means there is no summary. */
+  summariesOn?: number
+  summaryCard?: string | null
+  summaryBody?: string | null
+  summaryEditedAt?: string | null
+  /** When the newest post it covers went up. */
+  summaryPostAt?: string | null
+  /** 1 when some posts could not be read. */
+  summaryGaps?: number
+  summaryOff?: number
+  /** A post came in after the newest one it covers. */
+  summaryBehind?: number
+  summaryFailed?: number
 }
 
 function parseBranch<T extends { partnerMusesJson?: string | null }>(row: T): Omit<T, 'partnerMusesJson'> & { partnerMuses: string[] } {
@@ -251,7 +265,9 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
         WHEN (SELECT COUNT(*) FROM rp_group_characters rgc WHERE rgc.workspace_id = s.workspace_id AND rgc.character_id = s.character_id) > 1 THEN 'multiple_rps'
         ELSE 'no_rps'
       END AS rpUnsortedReason,
-      s.source, s.root_post_id AS rootPostId, s.root_blog_id AS rootBlogId, s.archived AS starterArchived, p.display_label AS partnerLabel
+      s.source, s.root_post_id AS rootPostId, s.root_blog_id AS rootBlogId, s.archived AS starterArchived, p.display_label AS partnerLabel,
+      ${SUMMARIES_ON_SQL} AS summariesOn, NULLIF(t.card,'') AS summaryCard, NULLIF(t.body,'') AS summaryBody, t.edited_at AS summaryEditedAt, t.last_post_at AS summaryPostAt,
+      COALESCE(t.gaps,0) AS summaryGaps, COALESCE(t.off,0) AS summaryOff, COALESCE(t.last_post_id<>b.latest_post_id AND t.body<>'',0) AS summaryBehind, t.last_error IS NOT NULL AS summaryFailed
     FROM reply_branches b
     JOIN starters s ON s.workspace_id = b.workspace_id AND s.id = b.starter_id
     JOIN characters c ON c.workspace_id = s.workspace_id AND c.id = s.character_id
@@ -260,6 +276,7 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
       AND (SELECT COUNT(*) FROM rp_group_characters rgc WHERE rgc.workspace_id = s.workspace_id AND rgc.character_id = s.character_id) = 1
       AND fallback_g.id = (SELECT rgc.group_id FROM rp_group_characters rgc WHERE rgc.workspace_id = s.workspace_id AND rgc.character_id = s.character_id)
     LEFT JOIN partners p ON p.workspace_id = b.workspace_id AND p.id = b.partner_id
+    LEFT JOIN thread_summaries t ON t.workspace_id = b.workspace_id AND t.reply_branch_id = b.id
     WHERE b.workspace_id = ? AND ${statusFilter}${hideArchived ? " AND c.state <> 'archived'" : ''}
       ${input.starterId ? 'AND b.starter_id = ?' : ''}
       ${input.branchId ? 'AND b.id = ?' : ''}

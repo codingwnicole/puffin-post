@@ -11,7 +11,7 @@ import { join } from 'node:path'
 // covered automatically.
 
 const ROOT = join(__dirname, '..', '..')
-const SCAN_DIRS = ['src/routes', 'src/refresh', 'src/tumblr', 'src/auth']
+const SCAN_DIRS = ['src/routes', 'src/refresh', 'src/tumblr', 'src/auth', 'src/summaries']
 const MIGRATIONS = join(ROOT, 'src', 'db', 'migrations')
 
 // Derived from CREATE TABLE / ALTER TABLE ... ADD workspace_id in the migrations.

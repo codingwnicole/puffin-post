@@ -8,6 +8,7 @@ import { useNativeDialog } from '../lib/dialog'
 import { toast } from '../lib/toast'
 import { runSceneMove, useSceneMoving } from '../lib/motion'
 import { tumblrThreadHref } from '../lib/tumblr-links'
+import StorySoFar, { StoryLine } from './StorySoFar'
 
 export const statusLabel = (status: string) => status.replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase())
 // Turn status is told apart by icon, label and shape (filled vs outlined), never colour alone.
@@ -155,6 +156,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
 
   return <article data-pick-id={branch.id} className={`tracking-card branch-card status-${displayedStatus}${expanded ? ' is-expanded' : ''}`} style={{ ...(color ? { '--cc': color } : {}), ...(sceneMoving ? { viewTransitionName: `scene-${branch.id}`, viewTransitionClass: 'scene' } : {}) } as React.CSSProperties}>
     <div className="branch-heading">{showAvatar && <InitialsAvatar name={branch.characterName} color={color ?? undefined} imageUrl={branch.iconObjectKey ? `/api/characters/${branch.characterId}/icon?v=${encodeURIComponent(branch.iconObjectKey)}` : null}/>}<span className="branch-title"><strong>{pairing}</strong>{secondary.length > 0 && <span className="branch-meta">{secondary.map((part, index) => <span key={part}>{index ? ' · ' : ''}<span>{part}</span></span>)}</span>}</span>{days !== null && <span className="rd-wait" data-stale={stale || undefined}><Icon name="their-turn" /><span className="visually-hidden">{status === 'your_turn' ? 'You have owed this for' : 'Last post'} </span>{days === 0 ? 'today' : `${days}d`}{stale && <span> · stale</span>}</span>}{archived ? <span className="status-badge turn-badge turn-archived">{branch.starterArchived === 1 ? 'Archived thread' : 'Archived reply'}</span> : <TurnBadge key={displayedStatus} status={displayedStatus} pop={pop}/>}</div>
+    <StoryLine branch={branch} />
     {excerpt && <p className="rd-excerpt">{excerpt}</p>}
     {/* One clear action per state: "I replied" on owed scenes, "Their reply came in" on waiting ones. Queued scenes
         have no current turn yet, so both choices show. The scene drawer's Status field still sets any state. */}
@@ -171,6 +173,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
       <div className="thread-tags">{tags.map(tag => <span key={tag.id}>{tag.displayLabel}<button type="button" aria-label={`Remove ${tag.displayLabel}`} onClick={() => void api(`/tags/${tag.id}/starters/${branch.starterId}`, 'DELETE').then(loadTags, problem => setError((problem as Error).message))}>×</button></span>)}{addingLabel ? <form className="label-add" onSubmit={event => void addLabel(event)}><label>New label<input name="label" maxLength={60} autoFocus placeholder="important, event, past…" /></label><button type="submit">Add</button><button type="button" className="secondary-button" onClick={() => setAddingLabel(false)}>Cancel</button></form> : <button type="button" className="text-button" onClick={() => setAddingLabel(true)}>+ Add label</button>}</div>
       {!archived&&<div className="scene-drawer-turn-actions" aria-label="Update thread turn">{turnButtons()}</div>}
       {branch.refreshError && <p className="refresh-warning" role="status"><strong>Refresh needs attention:</strong> {branch.refreshError}</p>}
+      <StorySoFar branch={branch} status={displayedStatus} days={days} onChange={onChange} />
       <div className="branch-manage">
         <p className="field-help">Changes save when you leave a field.</p>
         <form ref={formRef} className="tracking-form branch-editor" onSubmit={event => event.preventDefault()} onFocus={event => { savedSnapshot.current ??= snapshot(event.currentTarget) }} onChange={() => setSaveState('unsaved')} onBlur={event => void save(event.currentTarget)}>
