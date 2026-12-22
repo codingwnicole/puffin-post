@@ -18,5 +18,10 @@
  {"shape":"Trap: with a mood","text":"with: a broken heart\n\nThe fog rolled in.","tags":[],"truth":["June"]},
  {"shape":"Trap: for anyone","text":"for: anyone who wants it\n\nThe fog rolled in.","tags":["open starter"],"truth":["June"]},
  {"shape":"Trap: a pair of nouns","text":"Love & War\n\nThe fog rolled in.","tags":["blood & bone"],"truth":["June"]},
- {"shape":"Trap: own name and weather","text":"Felix & the rain\n\nIt would not stop.","tags":[],"truth":["June"]}
+ {"shape":"Trap: own name and weather","text":"Felix & the rain\n\nIt would not stop.","tags":[],"truth":["June"]},
+ {"shape":"Trap: own name and a noun","text":"Felix & Coffee\n\nThe fog rolled in.","tags":[],"truth":["June"]},
+ {"shape":"Trap: own name and a topic tag","text":"The fog rolled in.","tags":["felix / wanderlust"],"truth":["June"]},
+ {"shape":"Trap: age and job after the name","text":"who: Felix, 24, detective\n\nThe fog rolled in.","tags":[],"truth":["June"]},
+ {"shape":"Trap: ft. a mood, tagged too","text":"ft. heavy angst\n\nThe fog rolled in.","tags":["heavy angst"],"truth":["June"]},
+ {"shape":"Bare header, name also in the partner's blog","text":"Felix & June\n\nThe fog rolled in.","tags":[],"truth":["June"],"blog":"juneinkwell"}
 ]

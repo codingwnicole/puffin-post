@@ -112,7 +112,7 @@ export async function convertReplyDraft(scope: WorkspaceScope, id: string, input
     draft = await getReplyDraft(scope,id)
     if (input.branch?.partnerMuses?.length && draft.convertedBranchId === branchId) await updateReplyBranch(scope, branchId, { partnerMuses: input.branch.partnerMuses })
     // The writer named the draft, so the thread keeps that name.
-    if (!trackedId) await setTitleOwnership(scope.db, scope.workspaceId, { keep: [starterId] })
+    await setTitleOwnership(scope.db, scope.workspaceId, trackedId ? {} : { keep: [starterId] })
   }
   if (draft.state !== 'converted') throw new Error('Draft is archived')
   return { draft, starter: await getStarter(scope,draft.convertedStarterId!),

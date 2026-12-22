@@ -27,13 +27,18 @@ const key = (value: string) => plain(value).normalize('NFKC').toLocaleLowerCase(
 // Phrases are not people ("with: a broken heart"). A name with one of the first group in it is dropped; the second
 // group is dropped only when it is the whole name, because "Felicity Day" is a person and "Day" on its own may not be.
 // Dropping a real name costs one tap to type it. Keeping a phrase puts an invented character in a title.
-const NOT_IN_NAMES = new Set('a an the or of to in on at by as is are was be it this that these those i im you your youre my me we us our he she they him her his hers them their who whom what when where why how any anyone anybody everyone everybody someone somebody nobody no one all none open closed please until before after then from for without not but if starter starters reply replies thread threads mutual mutuals follower followers plotted partner partners muse muses character characters oc ocs blog blogs reader user only'.split(' '))
-const NOT_ALONE = new Set('love war blood death life peace night day morning midnight storm rain silence time home hope ooc ic au verse plot event prompt meme ask asks queue queued drabble tbd tba na unknown here there angst fluff smut'.split(' '))
+const NOT_IN_NAMES = new Set('a an the or of to in on at by as is are was be it this that these those i im you your youre my me we us our he she they him her his hers them their who whom what when where why how any anyone anybody everyone everybody someone somebody nobody no one all none open closed please until before after then from for without not but if starter starters reply replies thread threads mutual mutuals follower followers plotted partner partners muse muses character characters oc ocs blog blogs reader user only stranger strangers friend friends family enemy enemies'.split(' '))
+const NOT_ALONE = new Set('love war blood death life peace night day morning midnight storm rain silence time home hope ooc ic au verse plot event prompt meme ask asks queue queued drabble tbd tba na unknown here there angst fluff smut violence gore romance drama comedy modern canon fantasy futuristic historical college coffee detective doctor visage face faceclaim musings musing aesthetic aesthetics headcanon headcanons isms wardrobe style study dynamic dynamics playlist inspiration inspo'.split(' '))
 const SMALL_CAPS = Object.fromEntries([...'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡʏᴢ'].map((letter, index) => [letter, 'abcdefghijklmnopqrstuvwyz'[index]]))
 /** Styled letters (bold, script, small caps) read as plain ones, so a decorated header still parses. */
 const unstyled = (value: string) => value.normalize('NFKC').replace(/[\u1D00-\u1D22\u0262\u026A\u0274\u0280\u028F\u0299\u029C\u029F\u01EB\uA730\uA731]/gu, letter => SMALL_CAPS[letter] ?? letter)
 // "x" and "and" need spaces around them, so "Malcolm X" stays whole.
 const JOINER = /\s*(?:[&×+/,;♡♥❤]\uFE0F?|\s(?:x|and)(?=\s))\s*/iu
+// Signs people put between two people. A slash, comma or plus also joins a name to a topic ("felix / musings").
+const PAIRED = /[×♡♥❤]|\s(?:x)\s/iu, STRONG = /[&×♡♥❤]|\s(?:x|and)\s/giu, LOOSE = /[/,;+]/gu
+const lastAt = (value: string, sign: RegExp) => [...value.matchAll(sign)].at(-1)?.index ?? -1
+// Small words inside surnames; any other lower-case word after a capital means a phrase ("Iron pans").
+const PARTICLES = new Set('van der den de del della di da dos du la le bin bint ibn al el von zu ter ten y af av'.split(' '))
 const isLower = (value: string) => value === value.toLocaleLowerCase() && value !== value.toLocaleUpperCase()
 
 function isName(name: string): boolean {
@@ -42,6 +47,7 @@ function isName(name: string): boolean {
     && /^\p{L}[\p{L}\p{M}'’.-]*(?:\s+\p{L}[\p{L}\p{M}'’.-]*){0,3}$/u.test(name)
     && !words.some((word, index) => NOT_IN_NAMES.has(word) && !(word === 'a' && index && index === words.length - 1))
     && !(words.length === 1 && NOT_ALONE.has(words[0]))
+    && (isLower(name) || !name.split(/\s+/u).some((word, index) => index && isLower(word) && !PARTICLES.has(word)))
 }
 
 /** Stored names that may be shown. The writer's own are taken as typed; older reads also stored phrases, so the rest are checked again. */
@@ -67,7 +73,7 @@ function displayName(name: string): string {
 
 function headerValue(line: string): { value: string; label: string } | null {
   const cleanLine = line.replace(/^[\p{P}\p{S}\s]+/u, '')
-  const colon = /^\s*(who|muses?|characters?|cast|gifted\s+for|for|with)\s*(?::|—|–|-)\s*(.{1,180})\s*$/iu.exec(cleanLine)
+  const colon = /^\s*(who|muses?|characters?|cast|gifted\s+for|for|with)(?:\s*:|\s+[—–-](?=\s))\s*(.{1,180})\s*$/iu.exec(cleanLine)
   if (colon) return { value: colon[2], label: colon[1].toLocaleLowerCase() }
   const prefix = /^\s*(ft\.?|feat\.?|featuring)\s*(?::|—|–|-)?\s+(.{1,180})\s*$/iu.exec(cleanLine)
   if (prefix) return { value: prefix[2], label: prefix[1].toLocaleLowerCase() }
@@ -99,22 +105,45 @@ function readLine(line: string, next: string | undefined, own: string): Read | n
   const isOwn = ownMatcher(all, own), hasOwn = all.some(isOwn)
   const names = all.filter(name => !isOwn(name) && isName(name))
   if (!names.length) return null
-  if (declared) return { names: unique(names), sure: hasOwn || (names.length === 1 && /^(?:who|muse|character|cast|ft|feat)/u.test(declared.label)) }
+  if (declared) {
+    const value = declared.value.split(/[|•·]/u)[0].replace(/@[\p{L}\p{N}_-]+|\([^)]*\)/gu, ' ')
+    const mixed = all.some(isLower) && !all.every(isLower), strong = lastAt(value, STRONG)
+    // "who: Felix & June, rooftop bar" and "who: Felix, 24, detective" list more than names. "cast: Felix, June" doesn't.
+    const listed = strong >= 0 ? lastAt(value, LOOSE) < strong : /^(?:muses|characters|cast)$/u.test(declared.label) || /\+/u.test(value)
+    if (/\d/u.test(value) || mixed) return { names: unique(names), sure: false }
+    return { names: unique(names), sure: hasOwn ? listed : all.length === 1 && !isLower(all[0]) && /^(?:who|muse|character|cast)/u.test(declared.label) }
+  }
   // No label: only a line that is nothing but names, one of them the thread's own character.
   if (!hasOwn || all.length < 2 || all.some(name => !isOwn(name) && !isName(name)) || !/[&×+/♡♥❤]|\s(?:x|and)\s/iu.test(line)) return null
   if (!isLower(line) && names.some(isLower)) return null
-  return { names: unique(names), sure: /[&×+/♡♥❤]|\sx\s/iu.test(line) || !isLower(line) }
+  // "Felix & June" and "Felix & Coffee" look the same, so only signs that pair people are enough on their own.
+  return { names: unique(names), sure: PAIRED.test(line) && !/[&/,;+]|\sand\s/iu.test(line) }
+}
+
+/** Whether a blog address has this name in it: juneblog has June. */
+const blogHasName = (blog: string, name: string) => { const joined = key(name).replace(/ /gu, ''); return joined.length >= 4 && key(blog).replace(/ /gu, '').includes(joined) }
+
+/**
+ * One partner's share of the names found. With more writers than names, a name goes to the blog it matches; what is left
+ * is only offered, and never to someone when another writer already has it.
+ */
+export function namesForPartner(found: ParsedField<string[]>, partner: string, others: string[], taken: string[]): ParsedField<string[]> {
+  if (!found.value || others.length < found.value.length) return found
+  const mine = found.value.filter(name => blogHasName(partner, name))
+  if (mine.length) return { ...found, value: mine }
+  const left = found.value.filter(name => !taken.some(other => key(other) === key(name)) && !others.some(blog => blogHasName(blog, name)))
+  return left.length ? { ...found, value: left, confidence: 'medium' } : unresolved<string[]>()
 }
 
 /**
  * Partner characters named in a post's name lines and tags. Story text is never read as a name.
- * High confidence can go in a title. Medium is a suggestion to confirm. `hints` are the partner's blog addresses:
- * a name that is also in one, or in a tag, is confirmed by it.
+ * High confidence can go in a title. Medium is a suggestion to confirm. `hints` are the partner's blog addresses: a name
+ * that is also in one, or in a tag that pairs it with the thread's own character, is confirmed by it.
  */
 export function parsePartnerMuses(texts: string[], tags: string[], assignedCharacterName: string, hints: string[] = []): ParsedField<string[]> {
-  const tagKeys = tags.map(tag => ` ${key(unstyled(tag))} `), hintKeys = hints.map(hint => key(hint).replace(/ /gu, ''))
-  const backedUp = (name: string) => tagKeys.some(tag => tag.includes(` ${key(name)} `))
-    || hintKeys.some(hint => { const joined = key(name).replace(/ /gu, ''); return joined.length >= 4 && hint.includes(joined) })
+  const inBlog = (name: string) => hints.some(hint => blogHasName(hint, name))
+  const pairTags = tags.map(tag => parts(unstyled(plain(tag)))).filter(all => all.length > 1 && all.some(ownMatcher(all, assignedCharacterName)))
+  const backedUp = (name: string) => inBlog(name) || pairTags.some(all => all.some(part => key(part) === key(name)))
   let maybe: ParsedField<string[]> | null = null
   for (const text of texts) {
     const lines = unstyled(plain(text)).split(/\r?\n/u).filter(line => line.trim()).slice(0, 30)
@@ -127,7 +156,8 @@ export function parsePartnerMuses(texts: string[], tags: string[], assignedChara
     }
   }
 
-  // A tag stands alone only when it also names the thread's own character. "ft. june" is a suggestion.
+  // A tag stands alone when it pairs the thread's own character with someone: "convo: felix & june", "felix x june".
+  // "felix & june", "felix / june" and "ft. june" could as well be topics, so they are suggestions unless the blog agrees.
   // Tags that disagree are no answer.
   const found: ParsedField<string[]>[] = []
   for (const tag of tags) {
@@ -138,7 +168,8 @@ export function parsePartnerMuses(texts: string[], tags: string[], assignedChara
     const isOwn = ownMatcher(all, assignedCharacterName), hasOwn = all.some(isOwn)
     const names = unique(all.filter(name => !isOwn(name) && isName(name)))
     if (!names.length || (!hasOwn && !ft) || (!labelled && !ft && (all.length < 2 || all.some(name => !isOwn(name) && !isName(name))))) continue
-    found.push({ value: names, source: 'high_confidence_tag', confidence: hasOwn ? 'high' : 'medium', evidence: tag.trim().slice(0, 240) })
+    const paired = hasOwn && !ft && (labelled ? lastAt(text, STRONG) >= 0 && lastAt(labelled[1], LOOSE) < 0 : PAIRED.test(text) && !/[&/,;+]|\sand\s/iu.test(text))
+    found.push({ value: names, source: 'high_confidence_tag', confidence: paired || names.every(inBlog) ? 'high' : 'medium', evidence: tag.trim().slice(0, 240) })
   }
   for (const confidence of ['high', 'medium'] as const) {
     const level = found.filter(field => field.confidence === confidence)

@@ -120,16 +120,16 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
       if((nextCheckValue?.slice(0,10)??null)!==(branch.nextCheckAt?.slice(0,10)??null))branchPatch.nextCheckAt=nextCheckValue
       if(partnerMuses.join(', ') !== (branch.partnerMuses??[]).join(', ')) branchPatch.partnerMuses=partnerMuses
       if(String(data.get('userRecap')??'') !== (branch.userRecap??'')) branchPatch.userRecap=data.get('userRecap')
-      const requests:Promise<unknown>[]=[]
-      if(Object.keys(branchPatch).length)requests.push(api(`/branches/${branch.id}`, 'PATCH', branchPatch))
+      const requests:(()=>Promise<unknown>)[]=[]
+      if(Object.keys(branchPatch).length)requests.push(()=>api(`/branches/${branch.id}`, 'PATCH', branchPatch))
       const starterPatch:Record<string,unknown>={},title=String(data.get('title')??'').trim(),description=String(data.get('description')??''),label=String(data.get('label')??branch.titleLabel??'').trim()
       if(title&&title!==branch.title)starterPatch.title=title
       if(description!==(branch.description??''))starterPatch.description=description
       if(label!==(branch.titleLabel??''))starterPatch.label=label
-      if(Object.keys(starterPatch).length)requests.push(api(`/starters/${branch.starterId}`, 'PATCH', starterPatch))
-      if(!title)requests.push(api('/starters/titles', 'POST', { apply:[branch.starterId] })) // a cleared title goes back to the names
+      if(Object.keys(starterPatch).length)requests.push(()=>api(`/starters/${branch.starterId}`, 'PATCH', starterPatch))
+      if(!title)requests.push(()=>api('/starters/titles', 'POST', { apply:[branch.starterId] })) // a cleared title goes back to the names
       if(!requests.length){savedSnapshot.current=current;setSaveState('saved');return}
-      await Promise.all(requests)
+      for(const send of requests)await send() // in turn: each one can change the title, and the last must see the others
       savedSnapshot.current = current
       setSaveState('saved')
       try { await onChange() } catch (problem) { setError((problem as Error).message) }

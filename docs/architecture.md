@@ -73,4 +73,4 @@ Consolidated: none this pass (no duplicate was small enough and tested on both s
 Left as is, for later:
 - Turn status labels ("Your turn"/"Their turn") are written out in several components; T9d moves them to one component.
 - Blog identifier normalising exists in `normalize.ts` and a private copy in `client.ts` (`blogNameToIdentifier`).
-- Title suggestion logic lives in `starters.ts` and its hint text in `BranchRow.tsx`.
+- Thread titles are made from character names, without AI. `src/shared/thread-title.ts` builds them, `src/tumblr/thread-parser.ts` finds the names, and `src/db/repositories/titles.ts` keeps stored titles current. Call `updateAutoTitles` after any new write that can change a character, partner, partner character, blog assignment, thread tag or label. Only `title_auto = 1` titles are ever rewritten. Rules and coverage: [thread titles design](superpowers/specs/2026-12-22-thread-titles-design.md).

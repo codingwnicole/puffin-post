@@ -6,6 +6,7 @@ import { createTumblrClient } from '../tumblr/client'
 import { BLOG_LIST_MAX_AGE_MS, blogListAge, refreshBlogList } from '../tumblr/blog-list'
 import { decryptToken } from '../tumblr/oauth'
 import type { WorkspaceScope } from '../db/client'
+import { updateAutoTitles } from '../db/repositories/titles'
 
 /** At most one Tumblr call every 10 minutes per connection, and a Tumblr outage keeps the last known list. */
 async function refreshBlogListForPage(scope: WorkspaceScope, env: Env, row: { id: string; status: string; account_metadata_json: string; token: string; secret: string }, now = new Date()) {
@@ -18,6 +19,13 @@ async function refreshBlogListForPage(scope: WorkspaceScope, env: Env, row: { id
 
 export function connectionRoutes() {
   const app = new Hono<{ Bindings: Env }>()
+  // A partner's blog that belongs to one of the writer's characters is titled with that character's name.
+  app.use('/:connectionId/blogs/*', async (c, next) => {
+    await next()
+    if (c.req.method === 'GET' || !c.res.ok) return
+    const scope = await requireWorkspace(c)
+    await updateAutoTitles(scope.db, scope.workspaceId)
+  })
   app.get('/', async c => {
     const scope = await requireWorkspace(c)
     const rows = await scope.db.prepare('SELECT id,status,created_at AS createdAt,account_metadata_json,token_encrypted AS token,token_secret_encrypted AS secret FROM tumblr_connections WHERE workspace_id=? ORDER BY created_at DESC').bind(scope.workspaceId).all<{id:string;status:string;createdAt:string;account_metadata_json:string;token:string;secret:string}>()

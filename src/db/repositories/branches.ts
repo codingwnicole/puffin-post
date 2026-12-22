@@ -152,6 +152,8 @@ export async function upsertReplyBranch(input: CreateReplyBranchInput): Promise<
   if (existing) {
     const branchArchived = Boolean(existing.archivedAt) || existing.status === 'archived'
     const nextStatus: ReplyStatus = branchArchived ? 'archived' : input.status ?? existing.status
+    // Adding a thread again never replaces the writer's names, or a sure name with a guess.
+    const takeNames = input.partnerMuses !== undefined && !existing.partnerMusesManualOverrideAt && (input.partnerMusesConfidence === 'high' || existing.partnerMusesConfidence !== 'high')
     const updatedAt = new Date().toISOString()
     const update = db.prepare(`UPDATE reply_branches SET
       status = ?,
@@ -164,10 +166,10 @@ export async function upsertReplyBranch(input: CreateReplyBranchInput): Promise<
       latest_reply_evidence = CASE WHEN ? THEN ? ELSE latest_reply_evidence END,
       status_manual_override_at = CASE WHEN ? = 'archived' THEN ? ELSE status_manual_override_at END,
       archived_at = CASE WHEN ? = 'archived' THEN COALESCE(archived_at, ?) ELSE archived_at END,
-      partner_muses_json=CASE WHEN partner_muses_manual_override_at IS NULL AND ? IS NOT NULL THEN ? ELSE partner_muses_json END,
-      partner_muses_source=CASE WHEN partner_muses_manual_override_at IS NULL AND ? IS NOT NULL THEN ? ELSE partner_muses_source END,
-      partner_muses_confidence=CASE WHEN partner_muses_manual_override_at IS NULL AND ? IS NOT NULL THEN ? ELSE partner_muses_confidence END,
-      partner_muses_evidence=CASE WHEN partner_muses_manual_override_at IS NULL AND ? IS NOT NULL THEN ? ELSE partner_muses_evidence END
+      partner_muses_json=CASE WHEN ? THEN ? ELSE partner_muses_json END,
+      partner_muses_source=CASE WHEN ? THEN ? ELSE partner_muses_source END,
+      partner_muses_confidence=CASE WHEN ? THEN ? ELSE partner_muses_confidence END,
+      partner_muses_evidence=CASE WHEN ? THEN ? ELSE partner_muses_evidence END
       WHERE workspace_id = ? AND id = ?`)
       .bind(nextStatus,
         input.latestPostId != null, input.latestPostId ?? null,
@@ -179,10 +181,10 @@ export async function upsertReplyBranch(input: CreateReplyBranchInput): Promise<
         input.latestPostId != null, input.latestReplyEvidence ?? '',
         nextStatus, updatedAt,
         nextStatus, updatedAt,
-        input.partnerMuses !== undefined, JSON.stringify(input.partnerMuses ?? []),
-        input.partnerMuses !== undefined, input.partnerMusesSource ?? 'unresolved',
-        input.partnerMuses !== undefined, input.partnerMusesConfidence ?? 'none',
-        input.partnerMuses !== undefined, input.partnerMusesEvidence ?? '',
+        takeNames, JSON.stringify(input.partnerMuses ?? []),
+        takeNames, input.partnerMusesSource ?? 'unresolved',
+        takeNames, input.partnerMusesConfidence ?? 'none',
+        takeNames, input.partnerMusesEvidence ?? '',
         workspaceId, existing.id)
     if (input.ownReplies?.size) await db.batch([update, prepareOwnReplyActivity(db, workspaceId, existing.id, input.ownReplies)])
     else await update.run()
@@ -317,7 +319,7 @@ export async function updateReplyBranch(scope: WorkspaceScope, id: string,
   if (patch.status !== undefined && !REPLY_STATUSES.includes(patch.status)) throw new Error('Invalid reply status')
   if (patch.status && patch.status !== 'archived' && await scope.db.prepare(`SELECT 1 FROM reply_branches b JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id
       WHERE b.workspace_id=? AND b.id=? AND s.archived=1`).bind(scope.workspaceId,id).first()) throw new Error('Restore the archived thread before restoring this reply')
-  const before = patch.partnerMuses && await scope.db.prepare('SELECT partner_id AS partnerId, partner_muses_json AS json, partner_muses_manual_override_at AS confirmedAt FROM reply_branches WHERE workspace_id=? AND id=?')
+  const before = (patch.partnerMuses || patch.partnerId !== undefined) && await scope.db.prepare('SELECT partner_id AS partnerId, partner_muses_json AS json, partner_muses_manual_override_at AS confirmedAt FROM reply_branches WHERE workspace_id=? AND id=?')
     .bind(scope.workspaceId,id).first<{ partnerId: string | null; json: string; confirmedAt: string | null }>()
   const result = await scope.db.prepare(`UPDATE reply_branches SET
     partner_id = CASE WHEN ? THEN ? ELSE partner_id END,
@@ -342,8 +344,11 @@ export async function updateReplyBranch(scope: WorkspaceScope, id: string,
       patch.partnerMuses !== undefined,new Date().toISOString(),patch.userRecap !== undefined,patch.userRecap ?? null,
       scope.workspaceId,id).first()
   if (!result) throw new Error('Branch not found')
+  // Someone else is writing now, so the last partner's character goes with them.
+  if (before && patch.partnerMuses === undefined && before.partnerId && before.partnerId !== patch.partnerId) await scope.db.prepare(`UPDATE reply_branches SET partner_muses_json='[]',
+    partner_muses_source='unresolved',partner_muses_confidence='none',partner_muses_evidence='',partner_muses_manual_override_at=NULL WHERE workspace_id=? AND id=?`).bind(scope.workspaceId,id).run()
   // Correcting a name the writer gave before also corrects the threads that were filled in from it.
-  if (before?.confirmedAt && before.partnerId && patch.partnerMuses?.length) await scope.db.prepare(`UPDATE reply_branches SET partner_muses_json=?
+  if (before && before.confirmedAt && before.partnerId && patch.partnerMuses?.length) await scope.db.prepare(`UPDATE reply_branches SET partner_muses_json=?
     WHERE workspace_id=? AND partner_id=? AND partner_muses_source='learned' AND partner_muses_manual_override_at IS NULL AND partner_muses_json=?`)
     .bind(JSON.stringify(patch.partnerMuses),scope.workspaceId,before.partnerId,before.json).run()
   if (patch.partnerMuses !== undefined || patch.partnerId !== undefined) await updateAutoTitles(scope.db,scope.workspaceId)

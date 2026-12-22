@@ -19,8 +19,8 @@
 5. "Approve all" replaces a title someone wrote. Expect: those start unticked, and Undo works. (Task 4)
 
 ## Tasks
-- [ ] 1. `src/tumblr/thread-parser.ts`: `parsePartnerMuses(texts, tags, own, hints=[])` with high and medium results. Test `tests/unit/thread-parser.test.ts`.
-- [ ] 2. `src/shared/thread-title.ts`: `threadTitles(rows, joiner)`, `spokenTitle(title)`. Test `tests/unit/thread-title.test.ts`.
-- [ ] 3. Migration 0053, `src/db/repositories/titles.ts` (`computeTitles`, `updateAutoTitles`, `knownPartnerNames`), and its callers. Test `tests/integration/thread-titles.test.ts`.
-- [ ] 4. Card, Details, add form, review page, setting. Test `tests/e2e/thread-titles.spec.ts`.
-- [ ] 5. Coverage test on real thread shapes through the simulated Tumblr; comparison with a local model.
+- [x] 1. `src/tumblr/thread-parser.ts`: `parsePartnerMuses(texts, tags, own, hints=[])` with high and medium results. Test `tests/unit/thread-parser.test.ts`.
+- [x] 2. `src/shared/thread-title.ts`: `threadTitles(rows, joiner)`, `spokenTitle(title)`. Test `tests/unit/thread-title.test.ts`.
+- [x] 3. Migration 0053, `src/db/repositories/titles.ts` (`computeTitles`, `updateAutoTitles`, `rememberedNames`), and its callers. Test `tests/integration/thread-titles.test.ts`.
+- [x] 4. Card, Details, add form, review page, setting. Test `tests/e2e/thread-titles.spec.ts`.
+- [x] 5. Coverage test on real thread shapes through the simulated Tumblr; comparison with a local model.

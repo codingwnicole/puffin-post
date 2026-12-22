@@ -28,8 +28,8 @@ it('never puts an invented name in a title, and titles or asks for every shape',
         outcome: names.join() === truth.join() ? 'right' : names.length ? 'wrong' : 'one confirmation' })
     }
     // Each shape has its own partner blog, so none can lean on another.
-    for (const [index, { shape, text, tags, truth }] of shapes.entries()) {
-      const thread = await add(sim.start(`inkwell${index}`, text, tags))
+    for (const [index, { shape, text, tags, truth, blog }] of shapes.entries()) {
+      const thread = await add(sim.start(blog ?? `inkwell${index}`, text, tags))
       await record(shape, [text.split('\n\n')[0], ...tags.map(tag => `#${tag}`)].filter(Boolean).join(' '), thread.id, truth)
     }
     // Shapes that need more than one post or thread.
@@ -49,5 +49,5 @@ it('never puts an invented name in a title, and titles or asks for every shape',
   const count = (outcome: Row['outcome']) => rows.filter(row => row.outcome === outcome).length
   if (process.env.COVERAGE_OUT) writeFileSync(process.env.COVERAGE_OUT, JSON.stringify(rows, null, 1))
   expect(rows.filter(row => row.outcome === 'wrong')).toEqual([])
-  expect({ total: rows.length, right: count('right') }).toEqual({ total: 26, right: 15 })
+  expect({ total: rows.length, right: count('right') }).toEqual({ total: 31, right: 13 })
 }, 60_000)

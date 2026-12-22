@@ -1,6 +1,7 @@
 import { Context, Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import type { Env } from '../worker'
+import { updateAutoTitles } from '../db/repositories/titles'
 import { requireWorkspace } from '../auth/sessions'
 import { cardSchema } from './characters'
 import { PLAN_DETAIL_FIELDS, PLAN_DETAIL_KEYS, type PlanDetailKey } from '../shared/plan-fields'
@@ -96,6 +97,7 @@ export function characterPlannerRoutes() {
     batch.push(s.db.prepare('DELETE FROM character_plans WHERE workspace_id=? AND id=?').bind(s.workspaceId,planId))
     const results = await s.db.batch(batch)
     if (!results.at(-1)?.meta.changes) throw new HTTPException(404,{message:'Character plan not found'})
+    if (plan.sourceCharacterId) await updateAutoTitles(s.db, s.workspaceId) // the plan may have renamed them
     return c.json({id:characterId,name:plan.name},201)
   })
 

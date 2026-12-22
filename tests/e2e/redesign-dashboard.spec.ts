@@ -95,7 +95,7 @@ test('Tumblr activity: Add to tracker opens the same full form, prefilled, and s
     else if (url.pathname === '/api/tumblr-activity') body = { asks: [], mentions: [mention], threadCandidates: [], blogs: [{ blogIdentifier: 'wren.tumblr.com', status: 'ok', error: null, oldestTimestamp: null, exhausted: true }], diagnostics: [] }
     else if (url.pathname === '/api/characters') body = [{ id: 'c1', name: 'Wren' }]
     else if (url.pathname === '/api/starters/options') body = { characters: [{ id: 'c1', name: 'Wren' }], partners: [], groups: [] }
-    else if (url.pathname === '/api/starters/resolve') body = { suggestedTitle: 'Wren × Ash', partnerMuses: { value: ['Ash'], confidence: 'high' }, preview: 'Who: @wren and @ash. Where: the frost market.', sourceBlogAssigned: true, participants: ['ash.tumblr.com'], suggestedPartner: 'ash.tumblr.com', candidates: [] }
+    else if (url.pathname === '/api/starters/resolve') body = { suggestedTitle: 'Wren × Ash', namesByPartner: { 'ash.tumblr.com': { value: ['Ash'], confidence: 'high' } }, preview: 'Who: @wren and @ash. Where: the frost market.', sourceBlogAssigned: true, participants: ['ash.tumblr.com'], suggestedPartner: 'ash.tumblr.com', candidates: [] }
     else if (url.pathname === '/api/tumblr-activity/unread-count') body = { count: 0 }
     else if (method !== 'GET') body = {}
     return route.fulfill({ json: body })

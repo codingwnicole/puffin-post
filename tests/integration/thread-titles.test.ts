@@ -215,3 +215,63 @@ it('a phrase the old reader stored as a name is not used, while a name the write
   await call('/starters/titles', 'POST', { apply: [thread.id] })
   expect(await store('The Stranger', 'manual')).toEqual(['Felix × The Stranger', ['The Stranger']])
 })
+
+it('adding a tracked thread again keeps the names it has', async () => {
+  const root = sim.start('juneblog', 'who: Felix & June')
+  const thread = await add(root)
+  sim.posts.get(root)!.text = 'The rain had not stopped.'
+  await add(root)
+  expect(await title(thread.id)).toBe('Felix × June')
+  sim.posts.get(root)!.text = 'ft. Someone'
+  await add(root)
+  expect(await title(thread.id)).toBe('Felix × June')
+})
+
+it('renaming a character in Character ideas updates titles', async () => {
+  const thread = await add(plainThread('juneblog'))
+  await fixture.env.DB.prepare("INSERT INTO character_plans (id,workspace_id,name,source_character_id) VALUES ('plan','a','Felicity','character-a')").run()
+  await call('/character-planner/plan/add-to-cast', 'POST', {})
+  expect(await title(thread.id)).toBe('Felicity × @juneblog')
+})
+
+it('a new partner does not inherit the last partner\'s character', async () => {
+  const one = await add(plainThread('juneblog'))
+  await nameThem(one.branch.id, 'June')
+  await add(plainThread('theoblog'))
+  const theo = await fixture.env.DB.prepare("SELECT id FROM partners WHERE workspace_id='a' AND blog_identifier='theoblog.tumblr.com'").first<{ id: string }>()
+  await call(`/branches/${one.branch.id}`, 'PATCH', { partnerId: theo!.id })
+  expect(await title(one.id)).toMatch(/^Felix × @theoblog/)
+  expect((await add(plainThread('theoblog'))).title).toMatch(/^Felix × @theoblog/)
+})
+
+it('in a group, one name goes to the writer it belongs to', async () => {
+  const root = sim.start('juneblog', 'who: Felix & June'), mine = sim.reply('a', root, 'Felix answers.')
+  sim.reply('theoblog', mine, 'Someone waves.')
+  const thread = await add(root, { partnerBlogIdentifier: 'juneblog.tumblr.com' })
+  expect(thread.title).toBe('Felix × June')
+  await add(root, { partnerBlogIdentifier: 'theoblog.tumblr.com' })
+  expect(await title(thread.id)).toBe('Felix × June × @theoblog')
+  await call(`/starters/${thread.id}/reparse`, 'POST')
+  expect(await title(thread.id)).toBe('Felix × June × @theoblog')
+})
+
+it('a draft that joins a tracked thread adds its partner to the title', async () => {
+  const root = plainThread('juneblog'), thread = await add(root)
+  await add(plainThread('theoblog'))
+  const theo = await fixture.env.DB.prepare("SELECT id FROM partners WHERE workspace_id='a' AND blog_identifier='theoblog.tumblr.com'").first<{ id: string }>()
+  const draft = await call('/reply-drafts', 'POST', { title: 'Rain idea', characterId: 'character-a' })
+  await call(`/reply-drafts/${draft.id}/convert`, 'POST', { starter: { characterId: 'character-a', title: 'Rain idea', postUrl: sim.url(root) }, branch: { partnerId: theo!.id } })
+  expect(await title(thread.id)).toBe('Felix × @juneblog × @theoblog')
+})
+
+it('giving one of your blogs to a character titles the threads with that blog, and taking it back undoes it', async () => {
+  const thread = await add(plainThread('juneblog'))
+  await fixture.env.DB.prepare("INSERT INTO characters (id,workspace_id,name) VALUES ('june','a','June')").run()
+  const connection = await fixture.env.DB.prepare("SELECT id, account_metadata_json AS meta FROM tumblr_connections WHERE workspace_id='a'").first<{ id: string; meta: string }>()
+  const meta = JSON.parse(connection!.meta || '{}')
+  await fixture.env.DB.prepare('UPDATE tumblr_connections SET account_metadata_json=? WHERE id=?').bind(JSON.stringify({ ...meta, blogs: [...meta.blogs ?? [], 'juneblog.tumblr.com'] }), connection!.id).run()
+  const { id } = await call(`/connections/${connection!.id}/blogs`, 'POST', { characterId: 'june', blogIdentifier: 'juneblog.tumblr.com' })
+  expect(await title(thread.id)).toBe('Felix × June')
+  await call(`/connections/${connection!.id}/blogs/${id}`, 'DELETE')
+  expect(await title(thread.id)).toBe('Felix × @juneblog')
+})

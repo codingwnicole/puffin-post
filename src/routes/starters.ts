@@ -16,7 +16,7 @@ import { groupChainTurns, latestDirectExchange, latestOwnReplies } from '../tumb
 import { attributeStarterAuthor, ownedTumblrBlogs } from '../tumblr/blog-identities'
 import { rememberedNames, restoreTitles, setTitleOwnership, titlesToReview, updateAutoTitles } from '../db/repositories/titles'
 import { composeTitle } from '../shared/thread-title'
-import { extractDirectReplyText, extractStablePremise, extractWhere, parsePartnerMuses, storedEvidence, type ParsedField } from '../tumblr/thread-parser'
+import { extractDirectReplyText, extractStablePremise, extractWhere, namesForPartner, parsePartnerMuses, storedEvidence, type ParsedField } from '../tumblr/thread-parser'
 
 type Assignment = { id:string; characterId:string; characterTag:string|null; characterName:string }
 
@@ -128,7 +128,10 @@ export function starterRoutes() {
     // Who each blog here has been confirmed to play before, for a thread that doesn't say.
     const partnerRows = (await scope.db.prepare('SELECT id,blog_identifier AS blog FROM partners WHERE workspace_id=? AND blog_identifier IN (SELECT value FROM json_each(?))').bind(scope.workspaceId, JSON.stringify([...participants])).all<{ id:string; blog:string }>()).results
     const remembered = await rememberedNames(scope.db, scope.workspaceId, partnerRows.map(row => row.id))
-    const learnedNames = Object.fromEntries(partnerRows.flatMap(row => remembered.has(row.id) ? [[row.blog, remembered.get(row.id)!]] : []))
+    const existingStarterId = await findTrackedThread(scope.db, scope.workspaceId, [...clickedPost.threadPostIds, ...post.threadPostIds, reference.postId])
+    const namesByPartner = await shareNames(scope, existingStarterId, partnerMuses, [...participants].filter(blog => outside.length === 0 || !workspaceBlogs.has(blog)), [...participants])
+    // The post first, then who this partner was confirmed to play before.
+    for (const row of partnerRows) if (remembered.has(row.id) && namesByPartner[row.blog]?.confidence !== 'high') namesByPartner[row.blog] = { value:remembered.get(row.id)!, source:'learned', confidence:'high', evidence:null }
     // The selected post may be a late reply with a different scene header. The
     // premise and setting belong to the root starter, so only read its voices.
     const rootTexts = (rootPost?.voices ?? []).map(voice => voice.text).filter(Boolean)
@@ -136,12 +139,20 @@ export function starterRoutes() {
     const rootDirectText = rootPost ? extractDirectReplyText(rootPost.voices, rootPost.blogIdentifier) : null
     const premise = extractStablePremise(rootDirectText, where.value)
     const partnerHandle = suggestedPartner?.replace(/\.tumblr\.com$/i, '') ?? null
-    const confirmedPartnerNames = partnerMuses.confidence === 'high' ? partnerMuses.value! : (suggestedPartner && learnedNames[suggestedPartner]) || []
+    const suggested = suggestedPartner ? namesByPartner[suggestedPartner] : partnerMuses, confirmedPartnerNames = suggested?.confidence === 'high' ? suggested.value! : []
     const autoTitle = ownName ? composeTitle(ownName, confirmedPartnerNames.length ? confirmedPartnerNames : partnerHandle ? [`@${partnerHandle}`] : []) : ''
     const userMuse = { value:ownName??null, source:ownName?'confirmed_character_assignment':'unresolved', confidence:ownName?'high':'none', evidence:ownName?`Character assignment ${characterId}`:null }
     const previewText = extractDirectReplyText(clickedPost.voices,clickedPost.blogIdentifier)
     const latestReplyPreview = { value:previewText, source:previewText?'structured_metadata':'unresolved', confidence:previewText?'high':'none', evidence:previewText?`Post ${clickedPost.id} by ${clickedPost.blogIdentifier}`:null }
-    return { client, activityAuthors: { ownedBlogs: connectedBlogs, assignedBlogs }, reference, tags:[...tags], candidates, title:post.title, characterName:ownName, userMuse, suggestedTitle:autoTitle, learnedNames, startedAt:rootPost?.timestamp ?? null, partnerMuses, premise, latestReplyPreview, preview:previewText, summary:premise.value ?? '', sourceBlogIdentifier:reference.blogIdentifier, sourceBlogAssigned:rules.results.length > 0, sourceBlogOwned:connectedBlogs.has(reference.blogIdentifier) || rules.results.length > 0, starterAuthor, participants:[...participants].sort(), suggestedPartner, activities, ownBlogIdentifiers:[...ownBlogIdentifiers], threadRootId:clickedPost.rootPostId, threadRootBlogId:clickedPost.rootBlogIdentifier, threadRootResolved:Boolean(clickedPost.rootResolved), existingStarterId: await findTrackedThread(scope.db, scope.workspaceId, [...clickedPost.threadPostIds, ...post.threadPostIds, reference.postId]) }
+    return { client, activityAuthors: { ownedBlogs: connectedBlogs, assignedBlogs }, reference, tags:[...tags], candidates, title:post.title, characterName:ownName, userMuse, suggestedTitle:autoTitle, namesByPartner, startedAt:rootPost?.timestamp ?? null, partnerMuses, premise, latestReplyPreview, preview:previewText, summary:premise.value ?? '', sourceBlogIdentifier:reference.blogIdentifier, sourceBlogAssigned:rules.results.length > 0, sourceBlogOwned:connectedBlogs.has(reference.blogIdentifier) || rules.results.length > 0, starterAuthor, participants:[...participants].sort(), suggestedPartner, activities, ownBlogIdentifiers:[...ownBlogIdentifiers], threadRootId:clickedPost.rootPostId, threadRootBlogId:clickedPost.rootBlogIdentifier, threadRootResolved:Boolean(clickedPost.rootResolved), existingStarterId }
+  }
+
+  /** Which of the names in a post belong to which writer in the thread. */
+  async function shareNames(scope:Awaited<ReturnType<typeof requireWorkspace>>, starterId:string|null, found:ParsedField<string[]>, writers:string[], blogs:string[]) {
+    const tracked = starterId ? (await scope.db.prepare(`SELECT p.blog_identifier AS blog, b.partner_muses_json AS names FROM reply_branches b JOIN partners p ON p.workspace_id=b.workspace_id AND p.id=b.partner_id
+      WHERE b.workspace_id=? AND b.starter_id=? AND b.partner_muses_confidence='high'`).bind(scope.workspaceId, starterId).all<{ blog:string; names:string }>()).results : []
+    return Object.fromEntries(blogs.map(blog => [blog, namesForPartner(found, blog, [...new Set([...writers, ...tracked.map(row => row.blog)])].filter(other => other !== blog),
+      tracked.filter(row => row.blog !== blog).flatMap(row => JSON.parse(row.names) as string[]))])) as Record<string, ParsedField<string[]>>
   }
 
   async function findOrCreatePartner(scope:Awaited<ReturnType<typeof requireWorkspace>>, blogIdentifier:string) {
@@ -261,16 +272,14 @@ export function starterRoutes() {
         : await characterBlogIdentifiers(scope, persistedStarter.characterId),
       rootBlog: found.threadRootBlogId, partnerBlog, activities: found.activities,
     }) : undefined
-    // Names in the post first, then who this partner was confirmed to play before.
-    const learned = partnerBlog && found?.partnerMuses.confidence !== 'high' ? found?.learnedNames[partnerBlog] : undefined
-    const partnerNames: ParsedField<string[]> = learned ? { value:learned, source:'learned', confidence:'high', evidence:null } : found?.partnerMuses ?? { value:null, source:'unresolved', confidence:'none', evidence:null }
+    const partnerNames = partnerBlog ? found?.namesByPartner[partnerBlog] : undefined
     const upserted = (partnerId || !found)
       ? await upsertReplyBranch({ ...scope, starterId: persistedStarter.id, partnerId, status: initialTurn, latestPostId: latest?.activity.postId, lastPoster: latest?.activity.blogIdentifier, lastActivityAt: latest?.activity.timestamp, latestReplyExcerpt,
           ownReplies,
           latestReplySource: latestReplyExcerpt ? 'structured_metadata' : 'unresolved', latestReplyConfidence: latestReplyExcerpt ? 'high' : 'none',
           latestReplyEvidence: latest?.activity ? `Post ${latest.activity.postId} by ${latest.activity.blogIdentifier}` : '',
           // Nothing found: leave out, so adding a tracked thread again never clears names it already has.
-          ...(partnerNames.value ? { partnerMuses: partnerNames.value, partnerMusesSource: partnerNames.source, partnerMusesConfidence: partnerNames.confidence, partnerMusesEvidence: storedEvidence(partnerNames) } : {}) })
+          ...(partnerNames?.value ? { partnerMuses: partnerNames.value, partnerMusesSource: partnerNames.source, partnerMusesConfidence: partnerNames.confidence, partnerMusesEvidence: storedEvidence(partnerNames) } : {}) })
       : null
     const branch = upserted && input.partnerMuses?.length ? await updateReplyBranch(scope, upserted.id, { partnerMuses:input.partnerMuses }) : upserted
     // Adding a partner can turn a thread into a group, which changes the other partners' turns too.
@@ -355,9 +364,9 @@ export function starterRoutes() {
     if (starter.rootBlogId === 'manual') throw new HTTPException(400, { message:'Manual scenes do not have a Tumblr post to read' })
     const found = await findPost(scope, c.env, `https://www.tumblr.com/${starter.rootBlogId.replace(/\.tumblr\.com$/i, '')}/${starter.rootPostId}`, starter.characterId)
     // Names the writer typed stay; everyone else's are read again.
-    if (found.partnerMuses.value) await scope.db.prepare(`UPDATE reply_branches SET partner_muses_json=?,partner_muses_source=?,partner_muses_confidence=?,partner_muses_evidence=?
-      WHERE workspace_id=? AND starter_id=? AND partner_muses_manual_override_at IS NULL AND (?='high' OR partner_muses_confidence<>'high')`)
-      .bind(JSON.stringify(found.partnerMuses.value), found.partnerMuses.source, found.partnerMuses.confidence, storedEvidence(found.partnerMuses), scope.workspaceId, starter.id, found.partnerMuses.confidence).run()
+    for (const [blog, names] of Object.entries(found.namesByPartner)) if (names.value) await scope.db.prepare(`UPDATE reply_branches SET partner_muses_json=?,partner_muses_source=?,partner_muses_confidence=?,partner_muses_evidence=?
+      WHERE workspace_id=? AND starter_id=? AND partner_id IN (SELECT id FROM partners WHERE workspace_id=? AND blog_identifier=?) AND partner_muses_manual_override_at IS NULL AND (?='high' OR partner_muses_confidence<>'high')`)
+      .bind(JSON.stringify(names.value), names.source, names.confidence, storedEvidence(names), scope.workspaceId, starter.id, scope.workspaceId, blog, names.confidence).run()
     await updateAutoTitles(scope.db, scope.workspaceId)
     return c.json(await updateAutomaticStarterFields(scope, starter.id, {
       description:found.premise.value, descriptionSource:found.premise.source, descriptionConfidence:found.premise.confidence, descriptionEvidence:found.premise.evidence,

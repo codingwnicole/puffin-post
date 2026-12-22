@@ -34,6 +34,7 @@ describe('thread titles', () => {
   })
   it('always shows a label the writer typed', () => {
     expect(titles([row('a', ['June'], { label: 'rooftop' })])).toEqual({ a: 'Felix × June — rooftop' })
+    expect(titles([row('a', ['June'], { label: 'rooftop' }), row('b', ['June'], { label: 'Rooftop' })])).toEqual({ a: 'Felix × June — rooftop', b: 'Felix × June — Rooftop, no. 2' })
   })
   it('keeps a big group readable', () => {
     const many = Array.from({ length: 40 }, (_, i) => `Character Number ${i}`)

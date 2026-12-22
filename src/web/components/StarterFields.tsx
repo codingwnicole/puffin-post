@@ -4,7 +4,7 @@ import { suggestColor } from '../lib/character-colors'
 import InlineCreate from './InlineCreate'
 import { composeTitle, splitNames } from '../../shared/thread-title'
 
-type Resolution = { title?:string; partnerMuses?:{value:string[]|null;confidence:string}; learnedNames?:Record<string,string[]>; preview?:string; summary?:string; sourceBlogAssigned:boolean; sourceBlogOwned?:boolean; starterAuthor?:{status:'user'|'partner'|'unresolved';blogIdentifier:string|null;evidence:string}; participants:string[];suggestedPartner?:string|null;candidates:{characterId:string;characterName:string;characterTag:string|null}[] }
+type Resolution = { title?:string; namesByPartner?:Record<string,{value:string[]|null;confidence:string}>; preview?:string; summary?:string; sourceBlogAssigned:boolean; sourceBlogOwned?:boolean; starterAuthor?:{status:'user'|'partner'|'unresolved';blogIdentifier:string|null;evidence:string}; participants:string[];suggestedPartner?:string|null;candidates:{characterId:string;characterName:string;characterTag:string|null}[] }
 const blogLabel=(value:string)=>value.replace(/\.tumblr\.com$/i,'')
 // This person's own last-used RP and character (saved by starterPayload), offered only if they still exist.
 export const LAST_THREAD_KEY='rptb-last-thread'
@@ -52,7 +52,7 @@ export default function StarterFields({options:saved,title='',characterId='',pos
   }
   // Opened with a link (e.g. from Tumblr activity): read the post once, as if it had just been pasted.
   useEffect(()=>{if(initialPostUrl)void resolve()},[])
-  const found=resolution?.partnerMuses,partnerNames=found?.confidence==='high'?found.value??[]:resolution?.learnedNames?.[selectedPartner]??[]
+  const found=resolution?.namesByPartner?.[selectedPartner],partnerNames=found?.confidence==='high'?found.value??[]:[]
   const ownName=options.characters.find(character=>character.id===selectedCharacter)?.name
   const names=typedNames===null?partnerNames:splitNames(typedNames)
   const autoTitle=ownName?composeTitle(ownName,names.length?names:selectedPartner?[`@${blogLabel(selectedPartner)}`]:manualPartner.trim()?[manualPartner]:[],options.titleJoiner):''

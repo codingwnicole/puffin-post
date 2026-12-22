@@ -430,7 +430,8 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
       if (writes.length) await db.batch(writes)
       refreshed++
       // Titles that fall back to a partner's blog show its new name.
-      if (partnerRenamed) await updateAutoTitles(db, target.workspaceId)
+      // The sync itself is saved by now, so a failure here is not a Tumblr failure.
+      if (partnerRenamed) await updateAutoTitles(db, target.workspaceId).catch(error => console.warn('title update failure', { workspaceId: target.workspaceId, error: redact(String(error)).slice(0, 300) }))
       if (starterAborted) break
     } catch (error) {
       if (error instanceof TumblrRateLimitedError) {

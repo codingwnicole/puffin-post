@@ -54,6 +54,8 @@ export function threadTitles(rows: TitleRow[], joiner: string = '×'): Map<strin
         const [year, month, day] = row.startedAt.slice(0, 10).split('-')
         tail = scenes[index].find(scene => !scenes.some((other, at) => at !== index && other.some(value => same(value) === same(scene))))
           ?? `${Number(day)} ${MONTHS[Number(month) - 1]}${years.size > 1 ? ` ${year}` : ''}`
+      }
+      if (tail) {
         const count = (used.get(same(tail)) ?? 0) + 1
         used.set(same(tail), count)
         if (count > 1) tail += `, no. ${count}`
