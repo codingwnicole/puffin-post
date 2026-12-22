@@ -1,3 +1,4 @@
+import { PREVIEW_DUE_SQL } from '../../tumblr/previews'
 import { REPLY_STATUSES, type ReplyStatus } from '../../shared/domain'
 import type { WorkspaceScope } from '../client'
 import { requireMembership } from './workspaces'
@@ -85,6 +86,8 @@ export interface InboxBranch extends ReplyBranch {
   starterArchived: number
   partnerLabel: string | null
   userRecap?: string
+  /** 1 when the latest-reply preview should be read from Tumblr again (POST /api/branches/previews). */
+  previewDue?: number
   /** "Story so far". Flags are 0/1. Null text means there is no summary. */
   summariesOn?: number
   summaryCard?: string | null
@@ -252,7 +255,7 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
     SELECT b.id, b.workspace_id AS workspaceId, b.starter_id AS starterId, b.partner_id AS partnerId,
       b.status, b.notes, b.latest_post_id AS latestPostId, b.last_poster AS lastPoster,
       b.last_activity_at AS lastActivityAt, b.latest_reply_excerpt AS latestReplyExcerpt,
-      b.latest_reply_source AS latestReplySource, b.latest_reply_confidence AS latestReplyConfidence, b.latest_reply_evidence AS latestReplyEvidence,
+      b.latest_reply_source AS latestReplySource, b.latest_reply_confidence AS latestReplyConfidence, b.latest_reply_evidence AS latestReplyEvidence, ${PREVIEW_DUE_SQL} AS previewDue,
       b.last_refresh_at AS lastRefreshAt,
       b.refresh_error AS refreshError, b.status_manual_override_at AS statusManualOverrideAt,
       b.archived_at AS archivedAt, b.created_at AS createdAt, b.next_check_at AS nextCheckAt, s.title, s.description, s.character_id AS characterId,

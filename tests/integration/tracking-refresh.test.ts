@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { readdir, readFile } from 'node:fs/promises'
 import { getPlatformProxy } from 'wrangler'
 import { encryptToken } from '../../src/tumblr/oauth'
-import { clearOldPreviews, runRefreshBatch } from '../../src/refresh/runner'
+import { runRefreshBatch } from '../../src/refresh/runner'
 import type { Env } from '../../src/worker'
 import { sqlStatements } from './sql-statements'
 
@@ -370,42 +370,6 @@ describe('tracking refresh runner', () => {
     // Each distinct reply fetched once; the two branches never share an excerpt.
     expect(mock.postCalls()).toBe(2)
     fetchSpy.mockRestore()
-    await dispose()
-  })
-
-  it('re-reads previews from two days old, drops a deleted post’s text, and clears what was not re-read in three days', async () => {
-    const { env, dispose } = await makeEnv()
-    const db = env.DB, now = new Date('2026-12-10T12:00:00Z')
-    const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 3_600_000).toISOString()
-    await seedBase(db, 'w', 'conn', 'main.tumblr.com', 'c')
-    const seed = async (id: string, readAt: string | null, excerpt: string | null = 'Old text.') => {
-      await addStarter(db, 'w', 'c', id, 'root-' + id, 'main.tumblr.com')
-      await addPartner(db, 'w', 'p-' + id, id + '.tumblr.com')
-      await addBranch(db, 'w', id, 'p-' + id, id + '.tumblr.com')
-      await db.prepare('UPDATE reply_branches SET latest_reply_excerpt=?,latest_reply_read_at=? WHERE starter_id=?').bind(excerpt, readAt, id).run()
-    }
-    await seed('fresh', hoursAgo(47)); await seed('due', hoursAgo(49)); await seed('cleared', null, null)
-    await seed('textless', hoursAgo(200), null); await seed('gone', hoursAgo(49)); await seed('outage', hoursAgo(49))
-    await seed('archived', hoursAgo(49)); await db.prepare("UPDATE starters SET archived=1 WHERE id='archived'").run()
-    const rows = async () => Object.fromEntries((await db.prepare('SELECT starter_id AS id, latest_reply_excerpt AS text, latest_reply_read_at AS readAt FROM reply_branches').all<{ id: string; text: string | null; readAt: string | null }>()).results.map(row => [row.id, [row.text, row.readAt]]))
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    const mock = mockTumblr(fetchSpy, { postPreviews: { 'post-due.tumblr.com': 'New text.', 'post-cleared.tumblr.com': 'Back again.' } })
-    const answer = fetchSpy.getMockImplementation()!
-    fetchSpy.mockImplementation(async (input, init) => {
-      if (String(input).includes('id=post-gone')) return new Response('', { status: 404 })
-      if (String(input).includes('id=post-outage')) return new Response('', { status: 503 })
-      return answer(input, init)
-    })
-    await runRefreshBatch(env, now, 100, { fetchBudget: 60 })
-    expect(await rows()).toEqual({
-      fresh: ['Old text.', hoursAgo(47)], due: ['New text.', now.toISOString()], cleared: ['Back again.', now.toISOString()],
-      textless: [null, hoursAgo(200)], gone: [null, now.toISOString()], outage: ['Old text.', hoursAgo(49)], archived: ['Old text.', hoursAgo(49)],
-    })
-    expect(mock.postCalls()).toBe(2)
-    fetchSpy.mockRestore()
-    await clearOldPreviews(db, new Date(now.getTime() + 23 * 3_600_000))
-    const after = await rows()
-    expect(after.outage).toEqual([null, null]); expect(after.archived).toEqual([null, null]); expect(after.due[0]).toBe('New text.')
     await dispose()
   })
 

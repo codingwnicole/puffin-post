@@ -242,30 +242,10 @@ export async function updateStarterTitle(scope: WorkspaceScope, id: string, titl
   return getStarter(scope, id)
 }
 
-/** Refresh parsed values only when a writer has not edited the field. Existing premises stay stable. */
-export async function updateAutomaticStarterFields(scope: WorkspaceScope, id: string, input: {
-  title?: string | null; titleSource?: string; titleConfidence?: string; titleEvidence?: string | null
-  description?: string | null; descriptionSource?: string; descriptionConfidence?: string; descriptionEvidence?: string | null
-  premise?: string | null; premiseSource?: string; premiseConfidence?: string; premiseEvidence?: string | null
-}): Promise<Starter> {
+/** Refresh the parsed title, unless the writer edited it. Post text is never copied into the premise: Tumblr limits how long apps keep it. */
+export async function updateAutomaticStarterFields(scope: WorkspaceScope, id: string, input: { title: string; titleSource: string; titleConfidence: string; titleEvidence: string }): Promise<Starter> {
   await requireMembership(scope.db, scope.userId, scope.workspaceId)
-  await scope.db.prepare(`UPDATE starters SET
-    title=CASE WHEN title_manual_override_at IS NULL AND ? IS NOT NULL THEN ? ELSE title END,
-    title_source=CASE WHEN title_manual_override_at IS NULL AND ? IS NOT NULL THEN ? ELSE title_source END,
-    title_confidence=CASE WHEN title_manual_override_at IS NULL AND ? IS NOT NULL THEN ? ELSE title_confidence END,
-    title_evidence=CASE WHEN title_manual_override_at IS NULL AND ? IS NOT NULL THEN ? ELSE title_evidence END,
-    description=CASE WHEN description_manual_override_at IS NULL AND description='' AND ? IS NOT NULL THEN ? ELSE description END,
-    description_source=CASE WHEN description_manual_override_at IS NULL AND description='' AND ? IS NOT NULL THEN ? ELSE description_source END,
-    description_confidence=CASE WHEN description_manual_override_at IS NULL AND description='' AND ? IS NOT NULL THEN ? ELSE description_confidence END,
-    description_evidence=CASE WHEN description_manual_override_at IS NULL AND description='' AND ? IS NOT NULL THEN ? ELSE description_evidence END,
-    premise=CASE WHEN premise_manual_override_at IS NULL AND premise='' AND ? IS NOT NULL THEN ? ELSE premise END,
-    premise_source=CASE WHEN premise_manual_override_at IS NULL AND premise='' AND ? IS NOT NULL THEN ? ELSE premise_source END,
-    premise_confidence=CASE WHEN premise_manual_override_at IS NULL AND premise='' AND ? IS NOT NULL THEN ? ELSE premise_confidence END,
-    premise_evidence=CASE WHEN premise_manual_override_at IS NULL AND premise='' AND ? IS NOT NULL THEN ? ELSE premise_evidence END
-    WHERE workspace_id=? AND id=?`)
-    .bind(input.title ?? null, input.title ?? null, input.title ?? null, input.titleSource ?? 'unresolved', input.title ?? null, input.titleConfidence ?? 'none', input.title ?? null, input.titleEvidence ?? '',
-      input.description ?? null, input.description ?? null, input.description ?? null, input.descriptionSource ?? 'unresolved', input.description ?? null, input.descriptionConfidence ?? 'none', input.description ?? null, input.descriptionEvidence ?? '',
-      input.premise ?? null, input.premise ?? null, input.premise ?? null, input.premiseSource ?? 'unresolved', input.premise ?? null, input.premiseConfidence ?? 'none', input.premise ?? null, input.premiseEvidence ?? '',
-      scope.workspaceId, id).run()
+  await scope.db.prepare('UPDATE starters SET title=?,title_source=?,title_confidence=?,title_evidence=? WHERE workspace_id=? AND id=? AND title_manual_override_at IS NULL')
+    .bind(input.title, input.titleSource, input.titleConfidence, input.titleEvidence, scope.workspaceId, id).run()
   return getStarter(scope, id)
 }
