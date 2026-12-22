@@ -153,7 +153,7 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
     }).catch(() => undefined)
   }, [page])
 
-  const search = <button type="button" className="rd-search" aria-label={`Search / commands ${shortcutKey}`} onClick={() => setCommandOpen(true)} aria-keyshortcuts="Control+K Meta+K"><Icon name="search" /><span>Search / commands</span><kbd>{shortcutKey}</kbd></button>
+  const search = <button type="button" className="rd-search" aria-label={`Search / commands ${shortcutKey}`} onClick={() => setCommandOpen(true)} aria-keyshortcuts="Control+K Meta+K"><Icon name="search" /><span>Search / commands</span>{' '}<kbd>{shortcutKey}</kbd></button>
   const brand = <div className="rd-brand"><a href={signedIn ? '#dashboard' : '/'} className="rd-brand-home"><span className="rd-brand-mark" aria-hidden="true">RP</span><span className="rd-brand-name">RP Thread Buddy</span></a>{signedIn && <span className="rd-beta">Private beta</span>}</div>
 
   return <div className={`rd-shell${signedIn ? '' : ' rd-guest'}`}>
