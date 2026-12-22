@@ -37,6 +37,8 @@
   "r2_buckets": [
     { "binding": "ICONS", "bucket_name": "threadums-icons", "remote": false }
   ],
+  // Thread summaries need "ai": { "binding": "AI" }. Not set here: that binding always runs on Cloudflare, so local
+  // dev and tests would need a login. Without it the feature is hidden and nothing is sent.
   "triggers": { "crons": ["*/30 * * * *"] },
   "observability": { "enabled": true }
 }

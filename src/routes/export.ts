@@ -13,6 +13,7 @@ export function exportRoutes() {
       starterTitle: branch.title, character: branch.characterName, rootBlog: branch.rootBlogId,
       rootPostId: branch.rootPostId, partner: branch.partnerLabel ?? '', status: branch.status,
       notes: branch.notes, lastActivityAt: branch.lastActivityAt ?? '',
+      storySoFar: [branch.summaryCard, branch.summaryBody].filter(Boolean).join('\n\n'),
     })))
     c.header('Content-Disposition', 'attachment; filename="puffin-post-export.csv"')
     c.header('X-Content-Type-Options', 'nosniff')

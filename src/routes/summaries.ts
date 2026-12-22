@@ -1,0 +1,55 @@
+import { Hono, type Context } from 'hono'
+import { HTTPException } from 'hono/http-exception'
+import { z } from 'zod'
+import type { Env } from '../worker'
+import { requireWorkspace } from '../auth/sessions'
+import { checkRateLimit } from '../auth/rate-limits'
+import { listInboxBranches } from '../db/repositories/branches'
+import { runSummaries } from '../summaries/runner'
+
+const editSchema = z.object({ card: z.string().trim().max(300), body: z.string().trim().max(5000) }).refine(value => value.card || value.body)
+
+/** "Story so far" for one thread. Every reply is the updated inbox row. */
+export function summaryRoutes() {
+  const app = new Hono<{ Bindings: Env }>()
+  const load = async (c: Context<{ Bindings: Env }>) => {
+    const scope = await requireWorkspace(c)
+    const read = async () => (await listInboxBranches({ ...scope, branchId: c.req.param('branchId')!, includeArchived: true }))[0]
+    const branch = await read()
+    if (!branch) throw new Error('Branch not found')
+    return { scope, branch, read }
+  }
+  // Saving locks it: automatic updates skip any row with edited_at. The writer has seen the thread, so their words count as covering it.
+  app.put('/:branchId/summary', async c => {
+    const { scope, branch, read } = await load(c)
+    const { card, body } = editSchema.parse(await c.req.json())
+    const at = new Date().toISOString()
+    await scope.db.prepare(`INSERT INTO thread_summaries (workspace_id,reply_branch_id,card,body,last_post_id,last_post_at,edited_at,updated_at) VALUES (?,?,?,?,?,?,?,?)
+      ON CONFLICT (workspace_id,reply_branch_id) DO UPDATE SET card=excluded.card, body=excluded.body, last_post_id=excluded.last_post_id, last_post_at=excluded.last_post_at,
+        edited_at=excluded.edited_at, updated_at=excluded.updated_at, off=0, attempts=0, next_attempt_at=NULL, last_error=NULL`)
+      .bind(scope.workspaceId, branch.id, card, body, branch.latestPostId, branch.lastActivityAt, at, at).run()
+    return c.json(await read())
+  })
+  // Removing also keeps it off for this thread, or the next check would write it again.
+  app.delete('/:branchId/summary', async c => {
+    const { scope, branch, read } = await load(c)
+    await scope.db.prepare(`INSERT INTO thread_summaries (workspace_id,reply_branch_id,off) VALUES (?,?,1)
+      ON CONFLICT (workspace_id,reply_branch_id) DO UPDATE SET off=1, card='', body='', last_post_id=NULL, last_post_at=NULL, post_count=0, gaps=0, method=NULL, edited_at=NULL, attempts=0, next_attempt_at=NULL, last_error=NULL`)
+      .bind(scope.workspaceId, branch.id).run()
+    return c.json(await read())
+  })
+  // Write it now. fresh: from the first post; otherwise carry on from the text that is there, the writer's own included.
+  app.post('/:branchId/summary', async c => {
+    const { scope, branch, read } = await load(c)
+    const { fresh } = z.object({ fresh: z.boolean() }).parse(await c.req.json())
+    if (!c.env.AI || !branch.summariesOn) throw new HTTPException(409, { message: 'Automatic summaries are off for this thread. You can turn them on in Settings.' })
+    const gate = await checkRateLimit(scope.db, `summary:${scope.workspaceId}`, 10, 60 * 60_000)
+    if (!gate.allowed) throw new HTTPException(429, { message: `You can ask for 10 summaries an hour. Try again in ${Math.ceil(gate.retryAfterSeconds / 60)} minutes.` })
+    await scope.db.prepare(`UPDATE thread_summaries SET off=0, edited_at=NULL, attempts=0, next_attempt_at=NULL, last_error=NULL, last_post_id=CASE WHEN ? THEN NULL ELSE last_post_id END WHERE workspace_id=? AND reply_branch_id=?`)
+      .bind(fresh ? 1 : 0, scope.workspaceId, branch.id).run()
+    const { written } = await runSummaries(c.env, new Date(), { workspaceId: scope.workspaceId, branchId: branch.id })
+    if (!written) throw new HTTPException(503, { message: "The summary couldn't be written just now. We will try again in the background, and the rest of the thread is unaffected." })
+    return c.json(await read())
+  })
+  return app
+}

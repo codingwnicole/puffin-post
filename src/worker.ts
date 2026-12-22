@@ -31,8 +31,12 @@ import { sprintRoutes } from './routes/sprints'
 import { sprintRoomRoutes } from './routes/sprint-rooms'
 import { characterProfileRoutes } from './routes/character-profiles'
 import { goalRoutes } from './routes/goals'
+import { writingItemRoutes } from './routes/writing-items'
 import { notificationPreferenceRoutes } from './routes/notification-preferences'
 import { activityRequirementRoutes, sendActivityRequirementReminders } from './routes/activity-requirements'
+import { summaryRoutes } from './routes/summaries'
+import { runSummaries } from './summaries/runner'
+import type { SummaryAi } from './summaries/write'
 import type { SprintRoom } from './sprints/room'
 export { SprintRoom } from './sprints/room'
 
@@ -51,6 +55,8 @@ export interface Env {
   PUSH_VAPID_PRIVATE_KEY?: string
   BOOTSTRAP_OWNER_EMAIL?: string
   REFRESH_FETCH_BUDGET?: string
+  /** Workers AI, for "Story so far". Absent means the feature is hidden and nothing is sent anywhere. */
+  AI?: SummaryAi
   SPRINT_ROOMS: DurableObjectNamespace<SprintRoom>
 }
 
@@ -134,6 +140,7 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
   app.route('/api/workspaces', inviteRoutes(env, sender))
   app.route('/api/starters', starterRoutes())
   app.route('/api', branchRoutes())
+  app.route('/api/branches', summaryRoutes())
   app.route('/api/reply-drafts', replyDraftRoutes())
   app.route('/api/tumblr', tumblrRoutes())
   app.route('/api/connections', connectionRoutes())
@@ -151,6 +158,7 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
   app.route('/api/tumblr-activity',tumblrActivityRoutes())
   app.route('/api/character-planner',characterPlannerRoutes())
   app.route('/api/goals',goalRoutes())
+  app.route('/api/writing-items',writingItemRoutes())
   app.route('/api/feature-suggestions',featureSuggestionRoutes())
   app.route('/api/support',supportRoutes())
   app.route('/api/roadmap',roadmapRoutes())
@@ -182,7 +190,8 @@ export default {
     const runId = `sched-${Date.now()}-${Math.floor(Math.random()*1e6)}`
     const cleanupCutoff = new Date(Date.now() - 24 * 60 * 60_000).toISOString()
     ctx.waitUntil(Promise.all([
-      runRefreshBatch(env, new Date(), 60, { runId }),
+      // After the refresh, so a reply it just found is summarised in the same run.
+      runRefreshBatch(env, new Date(), 60, { runId }).finally(() => runSummaries(env, new Date())),
       sendDuePushes(env),
       sendActivityRequirementReminders(env),
       env.DB.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(cleanupCutoff).run(),

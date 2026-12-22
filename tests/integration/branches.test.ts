@@ -111,7 +111,7 @@ it('allows a character to use multiple blogs from the same Tumblr account', asyn
 it('persists RP membership and can remove a Tumblr account with its assignments', async () => {
   const group=await (await fixture.request('/api/rp-groups','POST',{name:'Avast'})).json() as {id:string}
   expect((await fixture.request(`/api/rp-groups/${group.id}/characters`,'POST',{characterId:'character-a'})).status).toBe(204)
-  expect(await (await fixture.request('/api/rp-groups')).json()).toEqual([{id:group.id,name:'Avast',characterIds:['character-a']}])
+  expect(await (await fixture.request('/api/rp-groups')).json()).toEqual([{id:group.id,name:'Avast',summariesOff:0,characterIds:['character-a']}])
   expect((await fixture.request('/api/connections/connection-a','DELETE')).status).toBe(204)
   const remaining = await (await fixture.request('/api/connections')).json() as Array<{ id: string; status: string }>
   // Disconnect keeps the row (characters/threads/drafts survive) but clears tokens.

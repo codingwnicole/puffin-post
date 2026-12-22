@@ -390,6 +390,21 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 }
 @media (prefers-reduced-motion:reduce){.scene-drawer[open],.scene-drawer::backdrop{animation:none}}
 
+/* Story so far: one line on the card, a block in the details drawer, a switch in Settings (StorySoFar.tsx). */
+.rd-story-line{margin:8px 0 0}
+.rd-story-line p{margin:2px 0 0;overflow-wrap:anywhere;font:400 15px/1.5 var(--f-read);color:var(--text)}
+.rd-story{display:grid;gap:10px;min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-tab)}
+.rd-story :is(h3,p){margin:0}
+.rd-story h3{font:400 18px/1.2 var(--f-display)}
+.rd-story form,.rd-story label{display:grid;gap:5px;min-width:0;font-size:13px}
+.rd-story form{gap:12px}
+.rd-story textarea{width:100%;min-height:0;resize:vertical;font:400 16px/1.5 var(--f-read)}
+.rd-story-actions{display:flex;flex-wrap:wrap;gap:8px}
+.rd-story-actions button{min-height:44px}
+.rd-story-settings fieldset{display:grid;gap:4px;min-width:0;margin:12px 0 0;padding:0;border:0}
+.rd-story-settings legend{padding:0;font:600 14px/1.4 var(--f-ui)}
+.rd-story-settings .rd-check{min-height:44px}
+
 /* inline alerts: the legacy rule gave every [role=alert] the floating toast entrance, whose translate(-50%) is only
    right for the centred toast and shoved inline alerts half their width to the left. Inline alerts fade up in place. */
 [role="alert"]{animation:rd-alert-in var(--motion-med) var(--ease-out) both}
@@ -1295,14 +1310,11 @@ body{background:radial-gradient(900px 520px at 8% -8%,var(--lamp),transparent 65
 .rd-add-form>*{min-width:0}
 .rd-add-form input[type=file]{width:100%;min-width:0}
 
-/* Character ideas: loose notes on the desk, one pinned square of paper each. */
-.rd-shell main :is(.planner-card-heading,.support-form,.support-item) h2{margin:2px 0 0;font:400 23px/1.2 var(--f-display);overflow-wrap:anywhere}
-.planner-actions{display:flex;flex-wrap:wrap;gap:8px}
-.planner-actions>*{flex:1 1 auto;margin:0}
-.archived-entry[style*="--cc"]{border-left:4px solid var(--cc)}
-.planner-card.tracking-card{background:linear-gradient(170deg,color-mix(in srgb,var(--accent) 10%,var(--card)),var(--card) 34%);box-shadow:var(--edge),var(--e2)}
-.planner-card-heading .initials-avatar{flex:0 0 56px;width:56px;height:56px;box-shadow:var(--e1)}
-.rd-shell main .sprint-entry h2{margin:0;font:400 23px/1.2 var(--f-display)}
-.rd-shell main .lane-filter select{max-width:260px}.rd-shell main .lane-filter{margin-bottom:16px}
-.planner-card-heading{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-.planner-card-heading>div{flex:1 1 160px;min-width:160px}
+/* Writing tools: a writer's favourites, recent draws and own names/prompts. */
+.rd-saved-items{border-top:1px solid var(--border);padding-top:10px}
+.rd-saved-items summary{cursor:pointer;font-weight:600}
+.rd-saved-items ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.rd-saved-items li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.rd-saved-items li span{flex:1 1 16rem;overflow-wrap:anywhere}
+.rd-saved-items form{display:grid;gap:10px;margin:10px 0}
+.rd-name-list li{display:inline-flex;align-items:center;gap:2px}
