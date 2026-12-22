@@ -62,7 +62,7 @@ test('a pasted link matched to one character gets a title with both names, and a
   await page.route('**/api/starters/resolve', async route => {
     const body = route.request().postDataJSON() as { characterId?: string }
     return route.fulfill({ json: body.characterId === characterId
-      ? { title: 'raw post text', suggestedTitle: 'Wren × Ash', preview: 'Rain on the docks.', sourceBlogAssigned: true, participants: ['ash.tumblr.com'], suggestedPartner: 'ash.tumblr.com', titleNeedsPartner: false, characterName: 'Wren', candidates: [{ characterId, characterName: 'Wren', characterTag: null }] }
+      ? { title: 'raw post text', suggestedTitle: 'Wren × Ash', partnerMuses: { value: ['Ash'], confidence: 'high' }, preview: 'Rain on the docks.', sourceBlogAssigned: true, participants: ['ash.tumblr.com'], suggestedPartner: 'ash.tumblr.com', characterName: 'Wren', candidates: [{ characterId, characterName: 'Wren', characterTag: null }] }
       : { title: 'raw post text', preview: 'Rain on the docks.', sourceBlogAssigned: true, participants: ['ash.tumblr.com'], suggestedPartner: 'ash.tumblr.com', candidates: [{ characterId, characterName: 'Wren', characterTag: null }] } })
   })
   await page.goto('/#inbox')

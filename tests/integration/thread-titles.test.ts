@@ -153,6 +153,11 @@ it('changes nothing from before the feature until the writer approves it', async
   await call('/starters/titles', 'POST', { apply: [one.id], keep: [two.id] })
   expect([await title(one.id), await title(two.id)]).toEqual(['Felix × June', 'The long goodbye'])
   expect((await call('/starters/titles')).items).toEqual([])
+  // Undo puts the old title back and the thread back on the list.
+  await call('/starters/titles', 'POST', { restore: [{ id: one.id, title: 'Felix × juneblog' }] })
+  expect(await title(one.id)).toBe('Felix × juneblog')
+  expect((await call('/starters/titles')).items).toMatchObject([{ id: one.id, unnamed: [] }])
+  expect((await call('/inbox')).titlesToReview).toBe(1)
 })
 
 it('"Refresh names" reads the names again and updates the partner characters too', async () => {

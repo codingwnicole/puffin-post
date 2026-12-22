@@ -10,6 +10,8 @@ import { cardTilt, runSceneMove, useSceneMoving } from '../lib/motion'
 import { tumblrThreadHref } from '../lib/tumblr-links'
 import StorySoFar, { StoryLine } from './StorySoFar'
 import ThreadRecap from './ThreadRecap'
+import ThreadTitle, { NameTheirCharacter } from './ThreadTitle'
+import { spokenTitle, splitNames } from '../../shared/thread-title'
 
 // 'queued' is the stored value; people read "On hold", because a queued post means something else on Tumblr.
 export const statusLabel = (status: string) => status === 'queued' ? 'On hold' : status.replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase())
@@ -92,7 +94,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
     setError('')
     setSaveState('saving')
     try {
-      const partnerMuses=String(data.get('partnerMuses')??'').split(',').map(name=>name.trim()).filter(Boolean).slice(0,8)
+      const partnerMuses=splitNames(String(data.get('partnerMuses')??''))
       const branchPatch:Record<string,unknown>={}
       const statusValue=String(data.get('status')??'')
       const partnerValue=String(data.get('partnerId')??'')||null
@@ -106,8 +108,12 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
       if(String(data.get('userRecap')??'') !== (branch.userRecap??'')) branchPatch.userRecap=data.get('userRecap')
       const requests:Promise<unknown>[]=[]
       if(Object.keys(branchPatch).length)requests.push(api(`/branches/${branch.id}`, 'PATCH', branchPatch))
-      const title=String(data.get('title')??''),description=String(data.get('description')??'')
-      if(title!==branch.title||description!==(branch.description??'')) requests.push(api(`/starters/${branch.starterId}`, 'PATCH', {...(title!==branch.title?{title}:{}),...(description!==(branch.description??'')?{description}:{})}))
+      const starterPatch:Record<string,unknown>={},title=String(data.get('title')??'').trim(),description=String(data.get('description')??''),label=String(data.get('label')??branch.titleLabel??'').trim()
+      if(title&&title!==branch.title)starterPatch.title=title
+      if(description!==(branch.description??''))starterPatch.description=description
+      if(label!==(branch.titleLabel??''))starterPatch.label=label
+      if(Object.keys(starterPatch).length)requests.push(api(`/starters/${branch.starterId}`, 'PATCH', starterPatch))
+      if(!title)requests.push(api('/starters/titles', 'POST', { apply:[branch.starterId] })) // a cleared title goes back to the names
       if(!requests.length){savedSnapshot.current=current;setSaveState('saved');return}
       await Promise.all(requests)
       savedSnapshot.current = current
@@ -128,6 +134,10 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
     try { const tag = await api<{ id: string }>('/tags', 'POST', { label }); await api(`/tags/${tag.id}/starters/${branch.starterId}`, 'POST'); await loadTags(); setAddingLabel(false) }
     catch (problem) { setError((problem as Error).message) }
   }
+  async function titleChoice(choice: 'apply' | 'keep') {
+    try { setBusy(true); setError(''); await api('/starters/titles', 'POST', { [choice]: [branch.starterId] }); await onChange() }
+    catch (problem) { setError((problem as Error).message) } finally { setBusy(false) }
+  }
   async function deleteThread() {
     try { setBusy(true); await api(`/starters/${branch.starterId}`, 'DELETE'); setExpanded(false); await onChange() }
     catch (problem) { setError((problem as Error).message) } finally { setBusy(false); setConfirmDelete(false) }
@@ -144,7 +154,12 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
   // The card leads with who is writing with whom; the partner blog and the user's own label sit underneath.
   const pairing = `${branch.characterName} × ${muses.length ? muses.join(' & ') : partner}`
   const displayTitle = customTitle || pairing
-  const secondary = [muses.length ? `@${partner}` : '', customTitle].filter(Boolean)
+  // A title made from names already says who is writing with whom. A title of the writer's own sits under the pairing.
+  const isAuto = branch.titleAuto === 1, isBlog = Boolean(branch.partnerBlog && !branch.partnerBlog.startsWith('manual:')), handle = isBlog || !isAuto ? `@${partner}` : partner
+  const lead = isAuto ? branch.title : pairing
+  const secondary = [isAuto ? (branch.partnerLabel && !lead.includes(partner) ? handle : '') : muses.length ? handle : '', isAuto ? '' : customTitle].filter(Boolean)
+  const unnamed = isAuto && !archived && !muses.length && (lead.includes(`@${partner}`) || lead.includes('× ?') || lead.includes('& ?'))
+  const titleOffer = !archived && branch.titleOffer ? <div className="rd-name-ask"><span>The characters changed. Use <strong><ThreadTitle title={branch.titleOffer} /></strong> as the title?</span><button type="button" className="secondary-button" disabled={busy} onClick={() => void titleChoice('apply')}>Update title</button><button type="button" className="text-button" disabled={busy} onClick={() => void titleChoice('keep')}>Keep mine</button></div> : null
   // ponytail: the excerpt Tumblr refresh already stored; no placeholder sentence when there is nothing to show.
   const excerpt = branch.latestReplyExcerpt || branch.description
   const displayedStatus = archived ? 'archived' : status
@@ -158,14 +173,15 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
       : <><button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('your_turn')}>Your turn</button><button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('their_turn')}>Their turn</button></>
 
   return <article data-pick-id={branch.id} {...(status === 'your_turn' && !archived && !expanded ? cardTilt : {})} className={`tracking-card branch-card status-${displayedStatus}${expanded ? ' is-expanded' : ''}`} style={{ ...(color ? { '--cc': color } : {}), ...(index === undefined ? {} : { '--i': index }), ...(sceneMoving ? { viewTransitionName: `scene-${branch.id}`, viewTransitionClass: 'scene' } : {}) } as React.CSSProperties}>
-    <div className="branch-heading">{showAvatar && <InitialsAvatar name={branch.characterName} color={color ?? undefined} imageUrl={branch.iconObjectKey ? `/api/characters/${branch.characterId}/icon?v=${encodeURIComponent(branch.iconObjectKey)}` : null}/>}<span className="branch-title"><strong>{pairing}</strong>{secondary.length > 0 && <span className="branch-meta">{secondary.map((part, index) => <span key={part}>{index ? ' · ' : ''}<span>{part}</span></span>)}</span>}</span>{days !== null && <span className="rd-wait" data-stale={stale || undefined}><Icon name="their-turn" /><span className="visually-hidden">{status === 'your_turn' ? 'You have owed this for' : 'Last post'} </span>{days === 0 ? 'today' : `${days}d`}{stale && <span> · long wait</span>}</span>}{archived ? <span className="status-badge turn-badge turn-archived">{branch.starterArchived === 1 ? 'Archived thread' : 'Archived reply'}</span> : <TurnBadge key={displayedStatus} status={displayedStatus} pop={pop}/>}</div>
+    <div className="branch-heading">{showAvatar && <InitialsAvatar name={branch.characterName} color={color ?? undefined} imageUrl={branch.iconObjectKey ? `/api/characters/${branch.characterId}/icon?v=${encodeURIComponent(branch.iconObjectKey)}` : null}/>}<span className="branch-title"><strong><ThreadTitle title={lead} /></strong>{secondary.length > 0 && <span className="branch-meta">{secondary.map((part, index) => <span key={part}>{index ? ' · ' : ''}<span>{part}</span></span>)}</span>}</span>{days !== null && <span className="rd-wait" data-stale={stale || undefined}><Icon name="their-turn" /><span className="visually-hidden">{status === 'your_turn' ? 'You have owed this for' : 'Last post'} </span>{days === 0 ? 'today' : `${days}d`}{stale && <span> · long wait</span>}</span>}{archived ? <span className="status-badge turn-badge turn-archived">{branch.starterArchived === 1 ? 'Archived thread' : 'Archived reply'}</span> : <TurnBadge key={displayedStatus} status={displayedStatus} pop={pop}/>}</div>
+    {titleOffer}{unnamed && <NameTheirCharacter branchId={branch.id} partner={branch.partnerId ? handle : 'your partner'} ideas={branch.nameIdeas} onSaved={onChange} />}
     <StoryLine branch={branch} />
     {excerpt && <p className="rd-excerpt">{excerpt}</p>}
     {/* One clear action per state: "I replied" on owed scenes, "Their reply came in" on waiting ones. Queued scenes
         have no current turn yet, so both choices show. The scene drawer's Status field still sets any state. */}
-    <div className="branch-turn-actions">{!archived && turnButtons()}{tumblr && <a className="button secondary-button" href={tumblr} target="_blank" rel="noopener noreferrer">Open on Tumblr</a>}<button ref={triggerRef} type="button" className="text-button scene-card-trigger" aria-label={`${expanded ? 'Hide' : 'Show'} thread details: ${displayTitle}, ${archived ? 'archived' : statusLabel(displayedStatus)}`} aria-expanded={expanded} aria-controls={`scene-details-${branch.id}`} onClick={toggleExpanded}><span className="scene-card-hint">Details</span></button></div>
+    <div className="branch-turn-actions">{!archived && turnButtons()}{tumblr && <a className="button secondary-button" href={tumblr} target="_blank" rel="noopener noreferrer">Open on Tumblr</a>}<button ref={triggerRef} type="button" className="text-button scene-card-trigger" aria-label={`${expanded ? 'Hide' : 'Show'} thread details: ${spokenTitle(displayTitle)}, ${archived ? 'archived' : statusLabel(displayedStatus)}`} aria-expanded={expanded} aria-controls={`scene-details-${branch.id}`} onClick={toggleExpanded}><span className="scene-card-hint">Details</span></button></div>
     {expanded && <dialog ref={dialogRef} className="scene-drawer" aria-labelledby={`scene-title-${branch.id}`} onCancel={event => { event.preventDefault(); closeDetails() }} onClick={event => { if (event.target === event.currentTarget) closeDetails() }}><div className="scene-card-expanded" id={`scene-details-${branch.id}`}>
-      <header className="scene-drawer-head"><div><span className="branch-meta">{pairing}</span><h2 id={`scene-title-${branch.id}`}>{displayTitle}</h2></div><button type="button" className="secondary-button scene-drawer-close" onClick={closeDetails}>Close</button></header>
+      <header className="scene-drawer-head"><div>{(!isAuto || secondary[0]) && <span className="branch-meta">{isAuto ? secondary[0] : <ThreadTitle title={pairing} />}</span>}<h2 id={`scene-title-${branch.id}`}><ThreadTitle title={displayTitle} /></h2></div><button type="button" className="secondary-button scene-drawer-close" onClick={closeDetails}>Close</button></header>
       <div className="branch-details">
         {isManual ? <span className="manual-scene">Added by hand</span> : <><a className="open-tumblr button" href={tumblrHref()} target="_blank" rel="noopener noreferrer">Open on Tumblr</a><button type="button" className="secondary-button" disabled={busy} onClick={async () => { try { setBusy(true); setError(''); await api(`/starters/${branch.starterId}/reparse`, 'POST'); await onChange() } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) } }}>Refresh names</button></>}
         {branch.lastActivityAt && <span>Updated <time dateTime={branch.lastActivityAt}>{new Date(branch.lastActivityAt).toLocaleString()}</time></span>}
@@ -183,7 +199,8 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
         <form ref={formRef} className="tracking-form branch-editor" onSubmit={event => event.preventDefault()} onFocus={event => { savedSnapshot.current ??= snapshot(event.currentTarget) }} onChange={() => setSaveState('unsaved')} onBlur={event => void save(event.currentTarget)}>
           <fieldset className="drawer-fieldset">
             <legend>Thread</legend>
-            <label>Thread title<input name="title" maxLength={300} defaultValue={branch.title}/><span className="field-help">Anything that helps you recognise it.</span></label>
+            <label>Thread title<input key={isAuto ? 'names' : 'own'} name="title" maxLength={300} defaultValue={branch.title}/><span className="field-help">{isAuto ? 'Made from the character names, and kept up to date. Type over it to use your own.' : 'Your title stays as you typed it. Clear it to use character names.'}</span></label>
+            {isAuto && <label>Short label <span className="field-help">(optional)</span><input name="label" maxLength={40} defaultValue={branch.titleLabel ?? ''}/><span className="field-help">Goes after the names, to tell apart threads with the same characters.</span></label>}
             <label className="drawer-field-wide">Premise<textarea ref={premiseRef} name="description" rows={3} maxLength={20000} defaultValue={branch.description ?? ''} onInput={event => { event.currentTarget.style.height = 'auto'; event.currentTarget.style.height = Math.min(event.currentTarget.scrollHeight, 360) + 'px' }} placeholder="What is this thread about?"/></label>
           </fieldset>
           <fieldset className="drawer-fieldset">

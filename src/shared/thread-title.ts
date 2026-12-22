@@ -71,3 +71,6 @@ export function spokenTitle(title: string): string {
   const words = names.split(' × ').map(name => name === UNNAMED ? 'a character not named yet' : name)
   return [`${words.slice(0, -1).join(', ')} and ${words.at(-1)}`, ...tail].join(', ')
 }
+
+/** "June, Theo" as typed in a form. */
+export const splitNames = (value: string) => value.split(',').map(name => name.trim().slice(0, 80)).filter(Boolean).slice(0, 8)

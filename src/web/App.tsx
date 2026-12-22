@@ -18,6 +18,7 @@ const SupportPage = lazyPage(() => import('./pages/SupportPage'))
 const LegalPage = lazy(async () => ({ default: (await import('./pages/LegalPage')).LegalPage }))
 const RoadmapPage = lazyPage(() => import('./pages/RoadmapPage'))
 const WritingSprintsPage = lazyPage(() => import('./pages/WritingSprintsPage'))
+const ThreadTitlesPage = lazyPage(() => import('./pages/ThreadTitlesPage'))
 const FocusPage = lazyPage(() => import('./pages/FocusPage'))
 const CharacterProfileStudioPage = lazyPage(() => import('./pages/CharacterProfileStudioPage'))
 const WritingGoalsPage = lazyPage(() => import('./pages/WritingGoalsPage'))
@@ -41,6 +42,7 @@ const PAGES: Partial<Record<AppPage, () => ReactNode>> = {
   roadmap: () => <RoadmapPage />,
   settings: () => <SettingsPage />,
   goals: () => <WritingGoalsPage />,
+  'thread-titles': () => <ThreadTitlesPage />,
 }
 
 // Shown while a page's code chunk downloads; before, the main area sat blank.

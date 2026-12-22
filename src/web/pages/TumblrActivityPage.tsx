@@ -1,3 +1,4 @@
+import ThreadTitle from '../components/ThreadTitle'
 import { useEffect, useState } from 'react'
 import { api, staleGet, type TrackingOptions } from '../lib/api'
 import type { InboxBranch } from '../../db/repositories/branches'
@@ -180,8 +181,8 @@ export default function TumblrActivityPage() {
     {trackedRows && (tracked.length ? <section className="tracking-card rd-activity-known" aria-labelledby="known-title">
       <h2 id="known-title">From your tracked threads</h2>
       <h3>Needs your eye</h3>
-      {needsEye.length ? <ul className="rd-plain-list">{needsEye.map(branch => { const href = tumblrThreadHref(branch); return <li key={branch.id}><a href={href ?? `#starter/${branch.starterId}`} {...(href ? { target: '_blank', rel: 'noopener noreferrer' } : {})}><strong>{branch.characterName} × {blogLabel(branch.partnerLabel ?? 'writing partner')}</strong></a> <span>{branch.refreshError ? `Refresh needs attention: ${branch.refreshError}` : `Your turn for ${daysSince(branch.lastActivityAt)} days`}</span></li> })}</ul> : <p>Nothing overdue or broken: every tracked thread refreshed, and none has waited on you {STALE_DAYS}+ days.</p>}
-      {recent.length > 0 && <><h3>Latest tracked posts</h3><ul className="rd-plain-list">{recent.map(branch => <li key={branch.id}><strong>{branch.characterName} × {blogLabel(branch.partnerLabel ?? 'writing partner')}</strong> <time dateTime={branch.lastActivityAt!}>{new Date(branch.lastActivityAt!).toLocaleDateString()}</time><p className="activity-preview">{branch.latestReplyExcerpt}</p></li>)}</ul></>}
+      {needsEye.length ? <ul className="rd-plain-list">{needsEye.map(branch => { const href = tumblrThreadHref(branch); return <li key={branch.id}><a href={href ?? `#starter/${branch.starterId}`} {...(href ? { target: '_blank', rel: 'noopener noreferrer' } : {})}><strong><ThreadTitle title={branch.title} /></strong></a> <span>{branch.refreshError ? `Refresh needs attention: ${branch.refreshError}` : `Your turn for ${daysSince(branch.lastActivityAt)} days`}</span></li> })}</ul> : <p>Nothing overdue or broken: every tracked thread refreshed, and none has waited on you {STALE_DAYS}+ days.</p>}
+      {recent.length > 0 && <><h3>Latest tracked posts</h3><ul className="rd-plain-list">{recent.map(branch => <li key={branch.id}><strong><ThreadTitle title={branch.title} /></strong> <time dateTime={branch.lastActivityAt!}>{new Date(branch.lastActivityAt!).toLocaleDateString()}</time><p className="activity-preview">{branch.latestReplyExcerpt}</p></li>)}</ul></>}
       {partners.length > 0 && <><h3>Partner blogs</h3><ul className="rd-chips">{partners.map(([name, count]) => <li key={name} className="rd-chip">@{name} <span className="rd-chip-count">{count} {count === 1 ? 'scene' : 'scenes'}</span></li>)}</ul></>}
     </section> : <section className="tracking-card"><h2>From your tracked threads</h2><p>Once you track a thread, overdue replies, refresh problems, the latest posts and your partner blogs show up here.</p><a className="button" href="#quick-add">Track a thread</a></section>)}
     <section className="tracking-card">

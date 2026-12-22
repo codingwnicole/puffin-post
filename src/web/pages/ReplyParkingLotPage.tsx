@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type CSSProperties } from 
 import type { ReplyDraft } from '../../db/repositories/reply-drafts'
 import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal, type TrackingOptions, PARKING_LOT_CHANGED } from '../lib/api'
 import StarterFields from '../components/StarterFields'
+import { splitNames } from '../../shared/thread-title'
 
 // One plain label per kind of notebook item, used on cards, the summary wheel and the add form.
 const KIND_LABEL = { reply: 'Reply you owe', plotting: 'Plot or DM follow-up', starter_idea: 'Thread idea', note: 'Note' } as const
@@ -81,7 +82,7 @@ function DraftCard({ draft, options, reload, converted, selected, selectionHandl
       <label>Reminder date<input type="date" name="reminder" defaultValue={draft.reminderAt?.slice(0, 10) ?? ''} /></label>
       <button disabled={busy}>Save draft</button>
     </form>}
-    {converting && <form className="tracking-form" onSubmit={async event => { event.preventDefault(); const data = new FormData(event.currentTarget); setBusy(true); setError(''); try { await api(`/reply-drafts/${draft.id}/convert`, 'POST', { starter: { title: data.get('title'), characterId: data.get('characterId'), postUrl: data.get('postUrl'), groupId: data.get('groupId') || null }, branch: { notes: data.get('notes'), partnerId: data.get('partnerId') || null } }); await reload(); converted() } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) } }}>
+    {converting && <form className="tracking-form" onSubmit={async event => { event.preventDefault(); const data = new FormData(event.currentTarget); setBusy(true); setError(''); try { await api(`/reply-drafts/${draft.id}/convert`, 'POST', { starter: { title: data.get('title'), characterId: data.get('characterId'), postUrl: data.get('postUrl'), groupId: data.get('groupId') || null }, branch: { notes: data.get('notes'), partnerId: data.get('partnerId') || null, ...(data.has('partnerMuses') ? { partnerMuses: splitNames(String(data.get('partnerMuses'))) } : {}) } }); await reload(); converted() } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) } }}>
       <p>Already posted this on Tumblr? Turn it into a tracked thread. This cannot be undone.</p>
       <StarterFields options={options} title={draft.title} characterId={draft.characterId ?? ''} />
       <label>Partner<select name="partnerId" defaultValue={draft.partnerId ?? ''}><option value="">No partner</option>{options.partners.map(partner => <option key={partner.id} value={partner.id}>{partner.name}</option>)}</select></label>

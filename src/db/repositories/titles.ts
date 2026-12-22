@@ -1,11 +1,11 @@
 import type { Database } from '../client'
 import { composeTitle, threadTitles, type TitleRow } from '../../shared/thread-title'
 
-type BranchNames = { starterId: string; partnerId: string | null; musesJson: string; source: string; confidence: string; blog: string | null; label: string | null; ownCharacter: string | null }
+type BranchNames = { branchId: string; starterId: string; partnerId: string | null; musesJson: string; source: string; confidence: string; blog: string | null; label: string | null; ownCharacter: string | null }
 type StarterTitle = { id: string; title: string; own: string; auto: number; seen: string | null; storedNames: string | null; label: string; startedAt: string; archived: number }
 /** How one partner's part of the title was found, worst last. */
 export type NameSource = 'you' | 'post' | 'tag' | 'remembered' | 'own_character' | 'partner_name' | 'blog' | 'nobody'
-export type TitledThread = StarterTitle & { proposed: string; names: string; sources: NameSource[]; handles: string[] }
+export type TitledThread = StarterTitle & { proposed: string; names: string; sources: NameSource[]; handles: string[]; unnamed: { branchId: string; partner: string }[] }
 
 const list = (json: string): string[] => { try { const value: unknown = JSON.parse(json); return Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string') : [] } catch { return [] } }
 const SOURCES: Record<string, NameSource> = { manual: 'you', high_confidence_tag: 'tag', learned: 'remembered' }
@@ -24,7 +24,7 @@ export async function computeTitles(db: Database, workspaceId: string): Promise<
       COALESCE(s.thread_started_at, s.created_at) AS startedAt, s.archived
       FROM starters s JOIN characters c ON c.workspace_id=s.workspace_id AND c.id=s.character_id WHERE s.workspace_id=?`).bind(workspaceId).all<StarterTitle>(),
     // One of the writer's own blogs with a single character on it says who that partner is.
-    db.prepare(`SELECT b.starter_id AS starterId, b.partner_id AS partnerId, b.partner_muses_json AS musesJson, b.partner_muses_source AS source, b.partner_muses_confidence AS confidence,
+    db.prepare(`SELECT b.id AS branchId, b.starter_id AS starterId, b.partner_id AS partnerId, b.partner_muses_json AS musesJson, b.partner_muses_source AS source, b.partner_muses_confidence AS confidence,
       p.blog_identifier AS blog, p.display_label AS label,
       (SELECT MIN(c.name) FROM character_blogs cb JOIN characters c ON c.workspace_id=cb.workspace_id AND c.id=cb.character_id
         WHERE cb.workspace_id=b.workspace_id AND cb.blog_identifier=p.blog_identifier HAVING COUNT(DISTINCT c.id)=1) AS ownCharacter
@@ -36,20 +36,23 @@ export async function computeTitles(db: Database, workspaceId: string): Promise<
   ])
   const tagsOf = byStarter(tags.results), branchesOf = byStarter(branches.results)
   const rows = starters.results.map(starter => {
-    const sources: NameSource[] = [], handles: string[] = []
+    const sources: NameSource[] = [], handles: string[] = [], unnamed: TitledThread['unnamed'] = []
     const partners = (branchesOf.get(starter.id) ?? []).flatMap(branch => {
       const known = branch.confidence === 'high' ? list(branch.musesJson) : []
       if (branch.blog && !branch.blog.startsWith('manual:')) handles.push(bareBlog(branch.blog))
       const add = (source: NameSource, names: string[]) => { sources.push(source); return names }
       if (known.length) return add(SOURCES[branch.source] ?? 'post', known)
       if (branch.ownCharacter && branch.ownCharacter !== starter.own) return add('own_character', [branch.ownCharacter])
-      if (branch.blog && !branch.blog.startsWith('manual:')) return add('blog', [`@${bareBlog(branch.blog)}`])
+      if (branch.blog && !branch.blog.startsWith('manual:')) {
+        unnamed.push({ branchId: branch.branchId, partner: `@${bareBlog(branch.blog)}` })
+        return add('blog', [`@${bareBlog(branch.blog)}`])
+      }
       return branch.label ? add('partner_name', [branch.label]) : []
     })
-    return { starter, sources: sources.length ? sources : ['nobody' as const], handles, row: { id: starter.id, own: starter.own, partners, label: starter.label, tags: (tagsOf.get(starter.id) ?? []).map(tag => tag.label), startedAt: starter.startedAt } satisfies TitleRow }
+    return { starter, sources: sources.length ? sources : ['nobody' as const], handles, unnamed, row: { id: starter.id, own: starter.own, partners, label: starter.label, tags: (tagsOf.get(starter.id) ?? []).map(tag => tag.label), startedAt: starter.startedAt } satisfies TitleRow }
   })
   const titles = threadTitles(rows.map(({ row }) => row), workspace?.joiner)
-  return rows.map(({ starter, sources, handles }) => ({ ...starter, sources, handles, proposed: titles.get(starter.id)!.title, names: titles.get(starter.id)!.names }))
+  return rows.map(({ starter, sources, handles, unnamed }) => ({ ...starter, sources, handles, unnamed, proposed: titles.get(starter.id)!.title, names: titles.get(starter.id)!.names }))
 }
 
 const CONFIDENCE: Record<NameSource, string> = { you: 'high', post: 'high', tag: 'high', remembered: 'high', own_character: 'high', partner_name: 'medium', blog: 'low', nobody: 'none' }
@@ -86,12 +89,19 @@ export async function setTitleOwnership(db: Database, workspaceId: string, input
   await keep('title_names_seen=title_names')
 }
 
+/** Undo for a review: puts the old titles back and returns the threads to the list. */
+export async function restoreTitles(db: Database, workspaceId: string, titles: { id: string; title: string }[]): Promise<void> {
+  await db.prepare(`UPDATE starters SET title_auto=0, title_names_seen=NULL, title_source='manual',
+    title=(SELECT json_extract(value,'$.title') FROM json_each(?1) WHERE json_extract(value,'$.id')=starters.id)
+    WHERE workspace_id=?2 AND id IN (SELECT json_extract(value,'$.id') FROM json_each(?1))`).bind(JSON.stringify(titles), workspaceId).run()
+}
+
 /** Threads from before this feature that nobody has reviewed. `handwritten` guesses that a person wrote the title, so approving everything skips it. */
 export async function titlesToReview(db: Database, workspaceId: string) {
   const plain = (value: string) => value.normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
   return (await computeTitles(db, workspaceId)).filter(thread => !thread.auto && thread.seen === null && !thread.archived).map(thread => {
     const machine = [thread.names, ...thread.handles.map(handle => composeTitle(thread.own, [handle])), ...thread.handles, 'Tumblr thread', 'Untitled scene', composeTitle(thread.own, ['Tumblr thread'])].map(plain)
-    return { id: thread.id, current: thread.title, proposed: thread.proposed, sources: thread.sources, handwritten: !machine.includes(plain(thread.title)) }
+    return { id: thread.id, current: thread.title, proposed: thread.proposed, sources: thread.sources, unnamed: thread.unnamed, handwritten: !machine.includes(plain(thread.title)) }
   })
 }
 

@@ -14,7 +14,7 @@ import { createTumblrClient } from '../tumblr/client'
 import { decryptToken } from '../tumblr/oauth'
 import { groupChainTurns, latestDirectExchange, latestOwnReplies } from '../tumblr/refresh'
 import { attributeStarterAuthor, ownedTumblrBlogs } from '../tumblr/blog-identities'
-import { rememberedNames, setTitleOwnership, titlesToReview, updateAutoTitles } from '../db/repositories/titles'
+import { rememberedNames, restoreTitles, setTitleOwnership, titlesToReview, updateAutoTitles } from '../db/repositories/titles'
 import { composeTitle } from '../shared/thread-title'
 import { extractDirectReplyText, extractStablePremise, extractWhere, parsePartnerMuses, storedEvidence, type ParsedField } from '../tumblr/thread-parser'
 
@@ -164,12 +164,13 @@ export function starterRoutes() {
 
   app.get('/options', async c => {
     const scope = await requireWorkspace(c)
-    const [characters, partners, groups] = await Promise.all([
+    const [characters, partners, groups, workspace] = await Promise.all([
       scope.db.prepare("SELECT id,name FROM characters WHERE workspace_id=? AND state != 'archived' ORDER BY name").bind(scope.workspaceId).all(),
       scope.db.prepare('SELECT id,display_label AS name FROM partners WHERE workspace_id=? ORDER BY display_label').bind(scope.workspaceId).all(),
       scope.db.prepare('SELECT id,name FROM rp_groups WHERE workspace_id=? ORDER BY name COLLATE NOCASE').bind(scope.workspaceId).all(),
+      scope.db.prepare('SELECT title_joiner AS titleJoiner FROM workspaces WHERE id=?').bind(scope.workspaceId).first<{ titleJoiner:string }>(),
     ])
-    return c.json({ characters:characters.results, partners:partners.results, groups:groups.results })
+    return c.json({ characters:characters.results, partners:partners.results, groups:groups.results, titleJoiner:workspace?.titleJoiner })
   })
 
   app.post('/', async c => {
@@ -301,7 +302,9 @@ export function starterRoutes() {
   app.get('/titles', async c => { const scope = await requireWorkspace(c); return c.json({ items: await titlesToReview(scope.db, scope.workspaceId) }) })
   app.post('/titles', async c => {
     const scope = await requireWorkspace(c), ids = z.array(reference).max(2000).optional()
-    await setTitleOwnership(scope.db, scope.workspaceId, z.object({ apply:ids, keep:ids }).strict().parse(await c.req.json()))
+    const { restore, ...choice } = z.object({ apply:ids, keep:ids, restore:z.array(z.object({ id:reference, title:z.string().min(1).max(300) })).max(2000).optional() }).strict().parse(await c.req.json())
+    if (restore) await restoreTitles(scope.db, scope.workspaceId, restore)
+    await setTitleOwnership(scope.db, scope.workspaceId, choice)
     return c.body(null, 204)
   })
   app.patch('/:starterId', async c => {
