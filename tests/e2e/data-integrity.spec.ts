@@ -86,7 +86,7 @@ test('existing data survives the redesign: every page shows it and nothing is ch
   const zohra = page.locator('article.branch-card').filter({ hasText: 'nora × Zohra' })
   await expect(zohra.locator('.turn-badge')).toHaveText('Their turn')
   await zohra.getByRole('button', { name: /Show thread details/ }).click()
-  const drawer = page.getByRole('dialog', { name: 'nora × Zohra — The Pit' })
+  const drawer = page.getByRole('dialog', { name: 'nora and Zohra, The Pit' })
   await expect(drawer.getByLabel('Thread notes')).toHaveValue('Remember the knife.')
   await expect(drawer.getByLabel('Story so far, in your words')).toHaveValue('Next: Zohra spots the bet.')
   await expect(drawer.getByLabel('Partner characters')).toHaveValue('Zohra, Mateo')
@@ -96,7 +96,7 @@ test('existing data survives the redesign: every page shows it and nothing is ch
   await expect(drawer).toBeHidden()
   const catherine = page.locator('article.branch-card').filter({ hasText: 'nora × Catherine' })
   await catherine.getByRole('button', { name: /Show thread details/ }).click()
-  await expect(page.getByRole('dialog', { name: 'nora × Catherine' }).getByText('w. elinor 01')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'nora and Catherine' }).getByText('w. elinor 01')).toBeVisible()
   await page.keyboard.press('Escape')
 
   // ---------- Characters: details (icons, quicklinks, sections) and cards ----------
