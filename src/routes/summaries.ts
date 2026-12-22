@@ -5,7 +5,10 @@ import type { Env } from '../worker'
 import { requireWorkspace } from '../auth/sessions'
 import { checkRateLimit } from '../auth/rate-limits'
 import { listInboxBranches } from '../db/repositories/branches'
-import { runSummaries } from '../summaries/runner'
+import { runSummaries, threadClient } from '../summaries/runner'
+import { readChain } from '../summaries/chain'
+import { buildRecap } from '../summaries/recap'
+import { TumblrRateLimitedError } from '../tumblr/client'
 
 const editSchema = z.object({ card: z.string().trim().max(300), body: z.string().trim().max(5000) }).refine(value => value.card || value.body)
 
@@ -19,6 +22,27 @@ export function summaryRoutes() {
     if (!branch) throw new Error('Branch not found')
     return { scope, branch, read }
   }
+  // The recap without AI. Read live and never saved; opening a thread's details asks for it.
+  app.get('/:branchId/recap', async c => {
+    const { db, workspaceId } = await requireWorkspace(c)
+    const thread = await db.prepare(`SELECT s.source, s.character_id AS characterId, b.latest_post_id AS latestPostId, b.last_poster AS latestBlog,
+        COALESCE(s.thread_root_id, s.root_post_id) AS rootPostId, COALESCE(s.thread_root_blog_id, s.root_blog_id) AS rootBlog
+      FROM reply_branches b JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id WHERE b.workspace_id=? AND b.id=?`)
+      .bind(workspaceId, c.req.param('branchId')).first<{ source: string; characterId: string; latestPostId: string | null; latestBlog: string | null; rootPostId: string; rootBlog: string }>()
+    if (!thread) throw new Error('Branch not found')
+    if (thread.source !== 'tumblr' || thread.rootBlog === 'manual') throw new HTTPException(409, { message: 'This thread was added by hand, so there are no posts to quote.' })
+    const gate = await checkRateLimit(db, `recap:${workspaceId}`, 60, 60 * 60_000)
+    if (!gate.allowed) throw new HTTPException(429, { message: `You have opened a lot of recaps this hour. Try again in ${Math.ceil(gate.retryAfterSeconds / 60)} minutes.` })
+    // The same pause the refresh and the summaries obey.
+    const hold = await db.prepare('SELECT rate_limited_until AS until FROM refresh_scheduler_state WHERE id=1').first<{ until: string | null }>()
+    const wait = hold?.until ? Date.parse(hold.until) - Date.now() : 0
+    if (wait > 0) throw new TumblrRateLimitedError(Math.ceil(wait / 1000))
+    const client = await threadClient(c.env, workspaceId, thread.characterId)
+    if (!client) throw new HTTPException(409, { message: 'Connect Tumblr again to see quotes from this thread.' })
+    const replied = thread.latestPostId && thread.latestBlog
+    return c.json(buildRecap(await readChain(client, { blog: replied ? thread.latestBlog! : thread.rootBlog, postId: replied ? thread.latestPostId! : thread.rootPostId,
+      rootBlog: thread.rootBlog, rootPostId: thread.rootPostId, covered: null, maxFetches: 6 })))
+  })
   // Saving locks it: automatic updates skip any row with edited_at. The writer has seen the thread, so their words count as covering it.
   app.put('/:branchId/summary', async c => {
     const { scope, branch, read } = await load(c)

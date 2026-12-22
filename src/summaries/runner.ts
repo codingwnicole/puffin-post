@@ -23,8 +23,10 @@ class DailyCapError extends Error {}
 
 /** Which RP a thread belongs to: its own, or the only one its character is in (the inbox uses the same rule). */
 export const THREAD_GROUP_SQL = `COALESCE(s.rp_group_id, (SELECT CASE WHEN COUNT(*)=1 THEN MIN(rgc.group_id) END FROM rp_group_characters rgc WHERE rgc.workspace_id=s.workspace_id AND rgc.character_id=s.character_id))`
+/** Nobody can opt in for somebody else, so a workspace with more than one member gets no summaries. */
+export const soleMemberSql = (workspaceId: string) => `(SELECT COUNT(*) FROM memberships m WHERE m.workspace_id=${workspaceId})=1`
 /** 1 when automatic summaries apply to this thread's account and RP. */
-export const SUMMARIES_ON_SQL = `((SELECT w.summaries_on FROM workspaces w WHERE w.id=s.workspace_id)=1 AND NOT EXISTS (SELECT 1 FROM rp_groups sg WHERE sg.workspace_id=s.workspace_id AND sg.summaries_off=1 AND sg.id=${THREAD_GROUP_SQL}))`
+export const SUMMARIES_ON_SQL = `((SELECT w.summaries_on FROM workspaces w WHERE w.id=s.workspace_id)=1 AND ${soleMemberSql('s.workspace_id')} AND NOT EXISTS (SELECT 1 FROM rp_groups sg WHERE sg.workspace_id=s.workspace_id AND sg.summaries_off=1 AND sg.id=${THREAD_GROUP_SQL}))`
 
 /**
  * Write or update "Story so far" for threads with posts it hasn't read. What is due is worked out from the data, so a
@@ -92,15 +94,20 @@ export async function runSummaries(env: Env, now: Date, only?: { workspaceId: st
   return result
 }
 
+/** A Tumblr client for one thread, or null when the workspace has no working connection. */
+export async function threadClient(env: Env, workspaceId: string, characterId: string, budget?: { remaining(): number; consume(): void }) {
+  // Prefer the account that owns this character's blog, as the thread import does.
+  const access = await env.DB.prepare(`SELECT tc.token_encrypted AS token, tc.token_secret_encrypted AS secret FROM tumblr_connections tc WHERE tc.workspace_id=? AND tc.status='active'
+    ORDER BY EXISTS (SELECT 1 FROM character_blogs cb WHERE cb.workspace_id=tc.workspace_id AND cb.tumblr_connection_id=tc.id AND cb.character_id=?) DESC LIMIT 1`)
+    .bind(workspaceId, characterId).first<{ token: string; secret: string }>()
+  return access && createTumblrClient({ consumerKey: env.TUMBLR_CONSUMER_KEY, consumerSecret: env.TUMBLR_CONSUMER_SECRET,
+    token: await decryptToken(access.token, env.TOKEN_ENCRYPTION_KEY), tokenSecret: await decryptToken(access.secret, env.TOKEN_ENCRYPTION_KEY), budget })
+}
+
 async function summariseThread(env: Env, ai: NonNullable<Env['AI']>, thread: DueThread, now: Date, budget: { remaining(): number; consume(): void }) {
   const { DB: db } = env
-  // Prefer the account that owns this character's blog, as the thread import does.
-  const access = await db.prepare(`SELECT tc.token_encrypted AS token, tc.token_secret_encrypted AS secret FROM tumblr_connections tc WHERE tc.workspace_id=? AND tc.status='active'
-    ORDER BY EXISTS (SELECT 1 FROM character_blogs cb WHERE cb.workspace_id=tc.workspace_id AND cb.tumblr_connection_id=tc.id AND cb.character_id=?) DESC LIMIT 1`)
-    .bind(thread.workspaceId, thread.characterId).first<{ token: string; secret: string }>()
-  if (!access) throw new Error('No connection')
-  const client = createTumblrClient({ consumerKey: env.TUMBLR_CONSUMER_KEY, consumerSecret: env.TUMBLR_CONSUMER_SECRET,
-    token: await decryptToken(access.token, env.TOKEN_ENCRYPTION_KEY), tokenSecret: await decryptToken(access.secret, env.TOKEN_ENCRYPTION_KEY), budget })
+  const client = await threadClient(env, thread.workspaceId, thread.characterId, budget)
+  if (!client) throw new Error('No connection')
   const chain = await readChain(client, { blog: thread.latestBlog, postId: thread.latestPostId, rootBlog: thread.rootBlog, rootPostId: thread.rootPostId,
     covered: thread.covered, maxFetches: Math.min(FETCHES_PER_THREAD, budget.remaining()) })
 

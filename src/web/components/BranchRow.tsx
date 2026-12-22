@@ -9,6 +9,7 @@ import { toast } from '../lib/toast'
 import { cardTilt, runSceneMove, useSceneMoving } from '../lib/motion'
 import { tumblrThreadHref } from '../lib/tumblr-links'
 import StorySoFar, { StoryLine } from './StorySoFar'
+import ThreadRecap from './ThreadRecap'
 
 // 'queued' is the stored value; people read "On hold", because a queued post means something else on Tumblr.
 export const statusLabel = (status: string) => status === 'queued' ? 'On hold' : status.replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase())
@@ -168,14 +169,15 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
       <div className="branch-details">
         {isManual ? <span className="manual-scene">Added by hand</span> : <><a className="open-tumblr button" href={tumblrHref()} target="_blank" rel="noopener noreferrer">Open on Tumblr</a><button type="button" className="secondary-button" disabled={busy} onClick={async () => { try { setBusy(true); setError(''); await api(`/starters/${branch.starterId}/reparse`, 'POST'); await onChange() } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) } }}>Refresh names</button></>}
         {branch.lastActivityAt && <span>Updated <time dateTime={branch.lastActivityAt}>{new Date(branch.lastActivityAt).toLocaleString()}</time></span>}
-        {branch.latestReplyExcerpt && <p className="preserve-lines branch-excerpt">{branch.latestReplyExcerpt}</p>}
+        {isManual && branch.latestReplyExcerpt && <p className="preserve-lines branch-excerpt">{branch.latestReplyExcerpt}</p>}
         {(branch.partnerMuses??[]).length>0&&<span className="branch-muses">Partner character{branch.partnerMuses!.length===1?'':'s'}: {branch.partnerMuses!.join(', ')}</span>}
         <a className="button secondary-button" href={`#starter/${branch.starterId}`}>Thread details &amp; archive settings</a>
       </div>
       <div className="thread-tags">{tags.map(tag => <span key={tag.id}>{tag.displayLabel}<button type="button" aria-label={`Remove ${tag.displayLabel}`} onClick={() => void api(`/tags/${tag.id}/starters/${branch.starterId}`, 'DELETE').then(loadTags, problem => setError((problem as Error).message))}>×</button></span>)}{addingLabel ? <form className="label-add" onSubmit={event => void addLabel(event)}><label>New label<input name="label" maxLength={60} autoFocus placeholder="important, event, past…" /></label><button type="submit">Add</button><button type="button" className="secondary-button" onClick={() => setAddingLabel(false)}>Cancel</button></form> : <button type="button" className="text-button" onClick={() => setAddingLabel(true)}>+ Add label</button>}</div>
       {!archived&&<div className="scene-drawer-turn-actions" aria-label="Update thread turn">{turnButtons()}</div>}
       {branch.refreshError && <p className="refresh-warning" role="status"><strong>Refresh needs attention:</strong> {branch.refreshError}</p>}
-      <StorySoFar branch={branch} status={displayedStatus} days={days} onChange={onChange} />
+      <ThreadRecap branch={branch} status={displayedStatus} days={days} />
+      <StorySoFar branch={branch} status={displayedStatus} onChange={onChange} />
       <div className="branch-manage">
         <p className="field-help">Changes save when you leave a field.</p>
         <form ref={formRef} className="tracking-form branch-editor" onSubmit={event => event.preventDefault()} onFocus={event => { savedSnapshot.current ??= snapshot(event.currentTarget) }} onChange={() => setSaveState('unsaved')} onBlur={event => void save(event.currentTarget)}>
@@ -185,8 +187,8 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
             <label className="drawer-field-wide">Premise<textarea ref={premiseRef} name="description" rows={3} maxLength={20000} defaultValue={branch.description ?? ''} onInput={event => { event.currentTarget.style.height = 'auto'; event.currentTarget.style.height = Math.min(event.currentTarget.scrollHeight, 360) + 'px' }} placeholder="What is this thread about?"/></label>
           </fieldset>
           <fieldset className="drawer-fieldset">
-            <legend>Your next step</legend>
-            <label className="drawer-field-wide">Your recap / next step<textarea name="userRecap" rows={3} maxLength={1000} defaultValue={branch.userRecap ?? ''} placeholder="What do you want to remember before your next reply?"/></label>
+            <legend>Your notes</legend>
+            <label className="drawer-field-wide">Story so far, in your words<textarea name="userRecap" rows={3} maxLength={1000} defaultValue={branch.userRecap ?? ''} placeholder="What do you want to remember before your next reply?"/><span className="field-help">Shows on the thread's card.</span></label>
             <label className="drawer-field-wide">Thread notes<textarea name="notes" rows={3} maxLength={20000} defaultValue={branch.notes}/></label>
           </fieldset>
           <fieldset className="drawer-fieldset">

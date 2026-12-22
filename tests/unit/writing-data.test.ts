@@ -71,15 +71,22 @@ const withAny = (values: string[]) => ['', ...values]
 describe('coverage matrix', () => {
   it('names: count matches generation for all combinations, and zero combinations relax to a match', () => {
     let combos = 0
+    // relax() asks about the same few filters over and over (3 in 4 calls), so each count is worked out once.
+    const counts = new Map<string, number>()
+    const count = (f: NameFilters) => {
+      const key = JSON.stringify([f.part, f.origin, f.era, f.gender, f.theme])
+      if (!counts.has(key)) counts.set(key, countNames(f))
+      return counts.get(key)!
+    }
     for (const part of ['first', 'last', 'full'] as NamePart[]) for (const origin of withAny(ORIGINS.map(o => o.id))) for (const era of withAny(ERAS)) for (const gender of withAny(GENDERS)) for (const theme of withAny(THEMES)) {
       const filters = { part, origin, era, gender, theme }
-      const n = countNames(filters)
+      const n = count(filters)
       combos++
       expect(generateNames(filters).length > 0, JSON.stringify(filters)).toBe(n > 0)
-      if (!n) expect(countNames(relax(filters, 'theme', ['origin', 'era', 'gender', 'theme'], countNames).filters)).toBeGreaterThan(0)
+      if (!n) expect(count(relax(filters, 'theme', ['origin', 'era', 'gender', 'theme'], count).filters)).toBeGreaterThan(0)
     }
     expect(combos).toBe(61824)
-  }, 120_000) // ponytail: full enumeration grows with every origin; ~45s locally for 61,824 combinations
+  }, 120_000) // ponytail: full enumeration grows with every origin (61,824 combinations now)
   it('prompts: count matches drawing for all combinations, and zero combinations relax to a match', () => {
     let combos = 0
     const count = (f: PromptFilters) => filterCards(f).length

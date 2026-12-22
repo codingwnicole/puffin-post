@@ -88,7 +88,7 @@ test('existing data survives the redesign: every page shows it and nothing is ch
   await zohra.getByRole('button', { name: /Show thread details/ }).click()
   const drawer = page.getByRole('dialog', { name: 'nora × Zohra — The Pit' })
   await expect(drawer.getByLabel('Thread notes')).toHaveValue('Remember the knife.')
-  await expect(drawer.getByLabel('Your recap / next step')).toHaveValue('Next: Zohra spots the bet.')
+  await expect(drawer.getByLabel('Story so far, in your words')).toHaveValue('Next: Zohra spots the bet.')
   await expect(drawer.getByLabel('Partner characters')).toHaveValue('Zohra, Mateo')
   await expect(drawer.getByLabel('Remind me on')).toHaveValue('2026-12-01')
   await expect(drawer.getByLabel('Premise')).toHaveValue('Watching a fight in the Pit.')

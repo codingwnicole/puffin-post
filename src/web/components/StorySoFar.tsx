@@ -3,16 +3,16 @@ import type { InboxBranch } from '../../db/repositories/branches'
 import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
 
-/** The one-line version on a thread card. Renders nothing when there is no summary. */
+/** The story so far on a thread card: the AI summary where that is switched on, otherwise the writer's own note. Nothing when both are empty. */
 export function StoryLine({ branch }: { branch: InboxBranch }) {
-  const text = branch.summaryCard || branch.summaryBody
+  const text = branch.summaryCard || branch.summaryBody || branch.userRecap
   if (!text) return null
-  const source = !branch.summaryEditedAt ? 'Written by AI' : branch.summaryBehind ? 'New post since your edit' : 'Your version'
+  const source = !branch.summaryCard && !branch.summaryBody ? 'Your note' : !branch.summaryEditedAt ? 'Written by AI' : branch.summaryBehind ? 'New post since your edit' : 'Your version'
   return <div className="rd-story-line"><span className="branch-meta">Story so far · {source}</span><p>{text}</p></div>
 }
 
 /** The full summary in thread details, with everything the writer can do to it. */
-export default function StorySoFar({ branch, status, days, onChange }: { branch: InboxBranch; status: string; days: number | null; onChange: () => Promise<void> }) {
+export default function StorySoFar({ branch, status, onChange }: { branch: InboxBranch; status: string; onChange: () => Promise<void> }) {
   const draftKey = `story-${branch.id}`
   const [draft, setDraft] = useState<{ card: string; body: string } | null>(() => { try { return JSON.parse(restoreDraftLocal(draftKey) ?? 'null') } catch { return null } })
   const [busy, setBusy] = useState<'' | 'saving' | 'writing' | 'removing'>('')
@@ -41,10 +41,6 @@ export default function StorySoFar({ branch, status, days, onChange }: { branch:
     await send('writing', 'POST', { fresh })
   }
   const button = (label: string, onClick: () => void, focus = false) => <button type="button" autoFocus={focus} className="secondary-button" disabled={busy !== ''} onClick={onClick}>{label}</button>
-  const turn = status === 'your_turn' ? 'Your turn.' : status === 'their_turn' ? 'Their turn.' : ''
-  const why = branch.statusManualOverrideAt && branch.statusManualOverrideAt >= (branch.lastActivityAt ?? '') ? 'You set this yourself.'
-    : branch.lastPoster && days !== null ? `${branch.lastPoster.replace(/\.tumblr\.com$/i, '')} posted last, ${days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`}.` : ''
-
   return <section className="rd-story" aria-labelledby={`story-title-${branch.id}`}>
     <h3 id={`story-title-${branch.id}`}>Story so far</h3>
     {draft ? <form onSubmit={event => { event.preventDefault(); void send('saving', 'PUT', draft) }}>
@@ -54,7 +50,6 @@ export default function StorySoFar({ branch, status, days, onChange }: { branch:
       <div className="rd-story-actions"><button type="submit" disabled={busy !== ''}>{busy === 'saving' ? 'Saving...' : 'Save summary'}</button>{button('Cancel', () => void cancel())}</div>
     </form> : <>
       {hasText && <>
-        {turn && <p className="rd-story-turn"><strong>{turn}</strong> {why}</p>}
         <p className="preserve-lines branch-excerpt">{branch.summaryBody || branch.summaryCard}</p>
         <p className="field-help">{edited ? "You edited this, so automatic updates won't change it." : 'Written by an AI model from the posts. It can miss things or get them wrong.'}</p>
         {!!branch.summaryGaps && <p className="field-help">Some posts couldn't be read (deleted, private or cut off by Tumblr), so parts of the story may be missing.</p>}
@@ -86,10 +81,24 @@ export function StorySettings({ on, groups, onChange, setGroups }: { on: boolean
     if (on && !await confirmAction('Turn summaries off? The automatic ones are deleted. The ones you edited stay.')) return
     await save(async () => { await api('/settings/summaries', 'PUT', { on: !on }); await onChange() })
   }
-  return <section className="tracking-card rd-story-settings" aria-labelledby="story-settings-title"><h2 id="story-settings-title">Story so far</h2>
-    <p>A short summary on each Tumblr thread that updates when someone posts, so you can pick it up without rereading.</p>
-    <p>To write one, the text of the thread, including your partners' posts, is sent to an AI model run by Cloudflare, the company that hosts this site. Cloudflare says it doesn't keep the text or train on it. Summaries can miss things or get them wrong, and you can edit or remove any of them.</p>
-    <label className="rd-check"><input type="checkbox" checked={on} disabled={busy} onChange={() => void toggle()} />Write summaries of my threads</label>
+  return <section className="tracking-card rd-story-settings" aria-labelledby="story-settings-title"><h2 id="story-settings-title">Story so far (AI summaries)</h2>
+    <p>This feature uses AI. It is optional and off until you turn it on here. While it is off, none of your threads are sent to the AI model.</p>
+    <p>If you turn it on, each Tumblr thread gets a short summary that updates when someone posts, so you can pick it up without rereading.</p>
+    <h3>What happens to the writing</h3>
+    <ul>
+      <li><strong>What is sent:</strong> the text of your tracked Tumblr threads and the blog names on each post. That includes your partners' posts. Your notes and drafts are not sent.</li>
+      <li><strong>Where it goes:</strong> to an AI model called Gemma. Google made it, but it runs on servers at Cloudflare, the company that already hosts this site.</li>
+      <li><strong>Training:</strong> we don't train AI on anyone's writing. Cloudflare says it doesn't either, in its <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noreferrer">Workers AI data policy</a>.</li>
+      <li><strong>What is kept:</strong> we save the summary, and not the text we sent to get it. Cloudflare says it doesn't keep that text once the summary is written, unless the law or its own agreements require it.</li>
+    </ul>
+    <h3>Before you decide</h3>
+    <ul>
+      <li>Your partners haven't agreed to this, and we don't tell them. Please ask them first. You can leave out any RP once summaries are on.</li>
+      <li>Gemma already existed before this site used it. Google trained it on a large collection that includes public web pages.</li>
+      <li>We are relying on Cloudflare's published policy. We can't inspect its servers ourselves.</li>
+      <li>Summaries can miss things or get them wrong. You can edit or remove any of them, or turn this off at any time.</li>
+    </ul>
+    <label className="rd-check"><input type="checkbox" checked={on} disabled={busy} onChange={() => void toggle()} />Use AI to write summaries of my threads</label>
     {on && groups.length > 0 && <fieldset><legend>RPs to include</legend>{groups.map(group => <label key={group.id} className="rd-check"><input type="checkbox" checked={!group.summariesOff} disabled={busy} onChange={() => void save(async () => { await api(`/rp-groups/${group.id}/summaries`, 'PUT', { on: Boolean(group.summariesOff) }); setGroups(groups.map(each => each.id === group.id ? { ...each, summariesOff: group.summariesOff ? 0 : 1 } : each)) })} />{group.name}</label>)}</fieldset>}
     {error && <p role="alert">{error}</p>}
   </section>
