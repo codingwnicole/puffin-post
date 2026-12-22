@@ -1217,3 +1217,12 @@ body{background:radial-gradient(900px 520px at 8% -8%,var(--lamp),transparent 65
 /* Add character step 3: the file input's intrinsic width pushed the Icon row and the first colour swatch under the preview. */
 .rd-add-form>*{min-width:0}
 .rd-add-form input[type=file]{width:100%;min-width:0}
+
+/* Writing tools: a writer's favourites, recent draws and own names/prompts. */
+.rd-saved-items{border-top:1px solid var(--border);padding-top:10px}
+.rd-saved-items summary{cursor:pointer;font-weight:600}
+.rd-saved-items ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.rd-saved-items li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.rd-saved-items li span{flex:1 1 16rem;overflow-wrap:anywhere}
+.rd-saved-items form{display:grid;gap:10px;margin:10px 0}
+.rd-name-list li{display:inline-flex;align-items:center;gap:2px}
