@@ -1313,6 +1313,18 @@ body{background:radial-gradient(900px 520px at 8% -8%,var(--lamp),transparent 65
 .rd-add-form>*{min-width:0}
 .rd-add-form input[type=file]{width:100%;min-width:0}
 
+/* Character ideas: loose notes on the desk, one pinned square of paper each. */
+.rd-shell main :is(.planner-card-heading,.support-form,.support-item) h2{margin:2px 0 0;font:400 23px/1.2 var(--f-display);overflow-wrap:anywhere}
+.planner-actions{display:flex;flex-wrap:wrap;gap:8px}
+.planner-actions>*{flex:1 1 auto;margin:0}
+.archived-entry[style*="--cc"]{border-left:4px solid var(--cc)}
+.planner-card.tracking-card{background:linear-gradient(170deg,color-mix(in srgb,var(--accent) 10%,var(--card)),var(--card) 34%);box-shadow:var(--edge),var(--e2)}
+.planner-card-heading .initials-avatar{flex:0 0 56px;width:56px;height:56px;box-shadow:var(--e1)}
+.rd-shell main .sprint-entry h2{margin:0;font:400 23px/1.2 var(--f-display)}
+.rd-shell main .lane-filter select{max-width:260px}.rd-shell main .lane-filter{margin-bottom:16px}
+.planner-card-heading{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.planner-card-heading>div{flex:1 1 160px;min-width:160px}
+
 /* Writing tools: a writer's favourites, recent draws and own names/prompts. */
 .rd-saved-items{border-top:1px solid var(--border);padding-top:10px}
 .rd-saved-items summary{cursor:pointer;font-weight:600}
