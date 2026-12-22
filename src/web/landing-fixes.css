@@ -12,13 +12,13 @@
 .planner-grid { grid-template-columns:repeat(auto-fill,minmax(27rem,1fr)); gap:1.5rem; }.planner-card { padding:1.5rem; }.planner-card-heading { align-items:center; }.planner-card-heading>div { min-width:0; flex:1; }.planner-card .icon-picker { min-width:0; } @media (max-width:760px) { .planner-grid { grid-template-columns:1fr; }.planner-card { padding:1.1rem; } }.text-button { padding:0; border:0; background:transparent; color:var(--accent); justify-self:start; }.connection-remove { margin-left:auto; min-height:2.2rem; padding:.35rem .55rem; font-size:.75rem; }
 
 /* Final responsive guardrails: no viewport can force a desktop-width panel off-screen. */
-html,body,#root{min-width:0;max-width:100%}main,section,form,.tracking-card,.settings-section{min-width:0}.activity-preview{max-width:48rem;color:var(--text)!important;line-height:1.5}@media (min-width:1025px) and (max-width:1260px){.brand{width:15.5rem}.brand{padding-left:1.15rem;padding-right:1.15rem}main{margin-left:15.5rem;padding-left:clamp(1.25rem,3vw,2.5rem);padding-right:clamp(1.25rem,3vw,2.5rem)}.inbox-workspace{grid-template-columns:minmax(0,1fr) minmax(16rem,19rem)}}@media (max-width:760px){.activity-preview{font-size:.9rem}}@media(max-width:760px){}
+html,body,#root{min-width:0;max-width:100%}main,section,form,.tracking-card,.settings-section{min-width:0}.activity-preview{max-width:48rem;color:var(--text)!important;line-height:1.5}@media (min-width:1025px) and (max-width:1260px){.brand{width:15.5rem}.brand{padding-left:1.15rem;padding-right:1.15rem}main{margin-left:15.5rem;padding-left:clamp(1.25rem,3vw,2.5rem);padding-right:clamp(1.25rem,3vw,2.5rem)}.inbox-workspace{grid-template-columns:minmax(0,1fr) minmax(16rem,19rem)}}@media (max-width:760px){.activity-preview{font-size:.9rem}}
 .activity-actions .secondary-button{grid-column:1/-1;min-height:2.2rem;padding:.38rem .55rem;font-size:.78rem}
 .activity-actions [role="alert"],.activity-actions .field-help{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
 .connections-heading+[role="alert"]{position:relative;z-index:1;margin:1rem 0;padding:.75rem 1rem;border-left:.3rem solid var(--danger);border-radius:.5rem;background:color-mix(in srgb,var(--danger) 10%,var(--surface));color:var(--text);overflow-wrap:anywhere}
-.branch-editor input{width:100%;min-height:2.65rem;padding:.55rem .65rem;border:1px solid var(--border);border-radius:.6rem;background:var(--surface);color:var(--text)}@media(max-width:760px){.planner-card>.actions{grid-template-columns:1fr}}
+.branch-editor input{width:100%;min-height:2.65rem;padding:.55rem .65rem;border:1px solid var(--border);border-radius:.6rem;background:var(--surface);color:var(--text)}
 .planner-grid{grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));align-items:start}.planner-card{height:auto}.thread-tags{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:.65rem}.thread-tags span{display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .5rem;border-radius:999px;background:var(--subtle);color:var(--text);font-size:.75rem;font-weight:800}.thread-tags button{min-height:auto;padding:0;border:0;background:transparent;color:inherit;font-size:1rem;line-height:1}
-.planner-card>@media(max-width:760px){.planner-card>}
+
 .planner-grid{display:block;column-count:3;column-width:auto;column-gap:1.5rem}.planner-grid>.planner-card{display:inline-grid;width:100%;margin:0 0 1.5rem;break-inside:avoid;page-break-inside:avoid;vertical-align:top}@media(min-width:1800px){.planner-grid{column-count:4}}@media(max-width:1180px){.planner-grid{column-count:2}}@media(max-width:760px){.planner-grid{column-count:1;column-width:auto}.planner-grid>.planner-card{margin-bottom:1rem}}
 /* Card shelves should retain their natural height. Character groups remain horizontal,
    but no longer stretch every card to the tallest neighbor. */
@@ -40,7 +40,7 @@ html,body,#root{min-width:0;max-width:100%}main,section,form,.tracking-card,.set
 
 /* Planner card: heading wraps so the name gets the full card width on narrow cards instead of being squeezed between avatar and stage badge. */
 .planner-card-heading{flex-wrap:wrap;align-items:flex-start}
-.planner-card-heading>
+
 .planner-card-heading>div{flex:1 1 12rem;min-width:0}
 
 .starter-premise textarea{width:100%;min-height:2.75rem;padding:.65rem .75rem;border:1px solid var(--border);border-radius:.65rem;background:var(--surface);color:var(--text);margin-top:.5rem}

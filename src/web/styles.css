@@ -123,8 +123,6 @@ dialog.onboarding-overlay::backdrop{background:transparent}
 .planner-faceclaim{min-width:0;overflow-wrap:anywhere}
 .planner-stage{flex:none;white-space:nowrap}
 
-
-
 .planner-resources a{min-width:0;overflow-wrap:anywhere}
 @media (max-width:1100px){.planner-grid{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}}
 
@@ -181,15 +179,12 @@ input:focus,select:focus,textarea:focus{scroll-margin-bottom:7rem}
 
 /* Toast / alert entrance. */
 
-
 /* Skeleton shimmer for loading states. */
-
 
 /* Refresh progress ring: a single element that pulses while a fetch is in flight. */
 
 @keyframes spin{to{transform:rotate(360deg)}}
 /* Attention pulse for the "do next" affordance when a reply is waiting. */
-
 
 /* Item 8: one short pulse when a success message appears. opacity+scale, runs once. */
 @keyframes success-pulse{0%{opacity:.35;transform:scale(.97)}45%{opacity:1;transform:scale(1.015)}100%{opacity:1;transform:scale(1)}}
@@ -281,8 +276,6 @@ p{text-wrap:pretty}
 /* Form controls keep a solid boundary that clears the 3:1 contrast floor in both
    themes, independent of the soft 12% surface borders (T8d item 14). */
 
-
-
 /* T9d: turn markers with personality. Your turn = filled accent pill with a quill; Their turn = quiet outlined pill with an hourglass. */
 
 .turn-your_turn{background:var(--accent);color:var(--on-accent);box-shadow:0 1px 6px color-mix(in oklab,var(--accent) 35%,transparent)}
@@ -318,7 +311,6 @@ p{text-wrap:pretty}
 
 /* Critique pass: character cards show initials when there is no icon, and keep one everyday action visible. */
 
-
 .reply-donut strong,.plotting-donut strong{font-variant-numeric:tabular-nums}
 .reply-donut strong,.plotting-donut strong{font-variant-numeric:tabular-nums!important}
 /* Trading cards (Characters ▸ Cards view and the card editor) */
@@ -343,8 +335,6 @@ p{text-wrap:pretty}
 .profile-page{display:grid;gap:1.75rem;max-width:76rem}
 
 /* share panel */
-
-
 
 /* Responsive foundation: every page uses these same two reflow points instead of
    making phone layouts out of isolated page-specific patches. */
@@ -375,11 +365,7 @@ button,.button,.open-tumblr{max-inline-size:100%;overflow-wrap:anywhere}
   .theme-menu,.tool-grid,.planner-grid,.activity-controls,.thread-format-inputs{grid-template-columns:1fr!important}
   .connection-card>div{align-items:flex-start;flex-wrap:wrap}
   .status-badge{margin-left:auto}
-  
   .planner-card-heading{gap:.7rem}
-  
-  
-  
   .activity-row{grid-template-columns:1fr!important}
   .activity-actions{justify-content:stretch}
   .activity-actions>*{flex:1 1 auto}
