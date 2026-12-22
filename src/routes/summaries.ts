@@ -9,8 +9,16 @@ import { runSummaries, threadClient } from '../summaries/runner'
 import { readChain } from '../summaries/chain'
 import { buildRecap } from '../summaries/recap'
 import { TumblrRateLimitedError } from '../tumblr/client'
+import { PREVIEWS_PER_REQUEST, PREVIEW_DUE_SQL, PREVIEW_READS_PER_DAY, PREVIEW_READS_PER_HOUR, rereadPreviews, type DuePreview } from '../tumblr/previews'
 
 const editSchema = z.object({ card: z.string().trim().max(300), body: z.string().trim().max(5000) }).refine(value => value.card || value.body)
+
+/** The same pause the refresh and the summaries obey. */
+async function obeyTumblrPause(db: D1Database) {
+  const hold = await db.prepare('SELECT rate_limited_until AS until FROM refresh_scheduler_state WHERE id=1').first<{ until: string | null }>()
+  const wait = hold?.until ? Date.parse(hold.until) - Date.now() : 0
+  if (wait > 0) throw new TumblrRateLimitedError(Math.ceil(wait / 1000))
+}
 
 /** "Story so far" for one thread. Every reply is the updated inbox row. */
 export function summaryRoutes() {
@@ -22,6 +30,22 @@ export function summaryRoutes() {
     if (!branch) throw new Error('Branch not found')
     return { scope, branch, read }
   }
+  // Pages that show previews ask for the ones marked previewDue. Asking for others reads nothing.
+  app.post('/previews', async c => {
+    const { db, workspaceId } = await requireWorkspace(c)
+    const { ids } = z.object({ ids: z.array(z.string().max(100)).min(1).max(PREVIEWS_PER_REQUEST) }).parse(await c.req.json())
+    const due = (await db.prepare(`SELECT b.id, b.latest_post_id AS postId, b.last_poster AS blog, s.character_id AS characterId
+      FROM reply_branches b JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id
+      WHERE b.workspace_id=? AND s.source='tumblr' AND b.id IN (SELECT value FROM json_each(?)) AND ${PREVIEW_DUE_SQL}`)
+      .bind(workspaceId, JSON.stringify(ids)).all<DuePreview & { characterId: string }>()).results
+    const client = due.length ? await threadClient(c.env, workspaceId, due[0].characterId) : null
+    if (!client) return c.json({ previews: {} })
+    await obeyTumblrPause(db)
+    // The first limit keeps one account from using up everyone's share.
+    for (const [key, limit, hours] of [[workspaceId, PREVIEW_READS_PER_HOUR / 2, 1], ['site-hour', PREVIEW_READS_PER_HOUR, 1], ['site-day', PREVIEW_READS_PER_DAY, 24]] as const)
+      if (!(await checkRateLimit(db, `previews:${key}`, limit, hours * 3_600_000, due.length)).allowed) throw new HTTPException(429, { message: 'Previews are taking a break. They will be back later.' })
+    return c.json({ previews: await rereadPreviews(db, workspaceId, client, due) })
+  })
   // The recap without AI. Read live and never saved; opening a thread's details asks for it.
   app.get('/:branchId/recap', async c => {
     const { db, workspaceId } = await requireWorkspace(c)
@@ -33,10 +57,7 @@ export function summaryRoutes() {
     if (thread.source !== 'tumblr' || thread.rootBlog === 'manual') throw new HTTPException(409, { message: 'This thread was added by hand, so there are no posts to quote.' })
     const gate = await checkRateLimit(db, `recap:${workspaceId}`, 60, 60 * 60_000)
     if (!gate.allowed) throw new HTTPException(429, { message: `You have opened a lot of recaps this hour. Try again in ${Math.ceil(gate.retryAfterSeconds / 60)} minutes.` })
-    // The same pause the refresh and the summaries obey.
-    const hold = await db.prepare('SELECT rate_limited_until AS until FROM refresh_scheduler_state WHERE id=1').first<{ until: string | null }>()
-    const wait = hold?.until ? Date.parse(hold.until) - Date.now() : 0
-    if (wait > 0) throw new TumblrRateLimitedError(Math.ceil(wait / 1000))
+    await obeyTumblrPause(db)
     const client = await threadClient(c.env, workspaceId, thread.characterId)
     if (!client) throw new HTTPException(409, { message: 'Connect Tumblr again to see quotes from this thread.' })
     const replied = thread.latestPostId && thread.latestBlog

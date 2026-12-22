@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import type { Env } from '../../src/worker'
 import { requireMembership } from '../../src/db/repositories/workspaces'
-import { createStarter, getStarter, updateAutomaticStarterFields, updateStarterTitle } from '../../src/db/repositories/starters'
+import { createStarter, getStarter, updateStarterTitle } from '../../src/db/repositories/starters'
+import { updateAutoTitles } from '../../src/db/repositories/titles'
 import { createReplyBranch, listInboxBranches, restoreReplyBranch, updateReplyBranch, upsertReplyBranch } from '../../src/db/repositories/branches'
 import { sqlStatements } from './sql-statements'
 
@@ -140,14 +141,11 @@ describe('tenant-safe repositories against local D1', () => {
     await updateStarterTitle(scope, starter.id, 'My title', 'My premise')
     await updateReplyBranch(scope, branch.id, { partnerMuses: ['M.'], userRecap: 'Answer the last question next.' })
 
-    const refreshed = await updateAutomaticStarterFields(scope, starter.id, {
-      title: 'Ilyas × Renamed', titleSource: 'explicit_header', titleConfidence: 'high',
-      description: 'Reparsed setup.', descriptionSource: 'root_starter', descriptionConfidence: 'high',
-      premise: 'Reparsed setup.', premiseSource: 'root_starter', premiseConfidence: 'high',
-    })
     await upsertReplyBranch({ ...scope, starterId: starter.id, partnerId: 'partner-a', status: 'their_turn',
       latestPostId: 'new-reply-2', latestReplyExcerpt: 'New direct reply.', partnerMuses: ['Different name'],
       partnerMusesSource: 'explicit_header', partnerMusesConfidence: 'high' })
+    await updateAutoTitles(db, 'a')
+    const refreshed = await getStarter(scope, starter.id)
     const refreshedBranch = (await listInboxBranches(scope))[0]
     expect(refreshed).toMatchObject({ title: 'My title', description: 'My premise', premise: 'My premise', titleSource: 'manual', descriptionSource: 'manual', premiseSource: 'manual' })
     expect(refreshedBranch).toMatchObject({ partnerMuses: ['M.'], partnerMusesSource: 'manual', userRecap: 'Answer the last question next.' })

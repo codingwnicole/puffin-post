@@ -5,7 +5,7 @@ import type { Env } from '../worker'
 import type { WorkspaceScope } from '../db/client'
 import { requireWorkspace } from '../auth/sessions'
 import { checkRateLimit } from '../auth/rate-limits'
-import { createStarter, findTrackedThread, getStarter, updateAutomaticStarterFields, updateStarterAttribution, updateStarterTitle } from '../db/repositories/starters'
+import { createStarter, findTrackedThread, getStarter, updateStarterAttribution, updateStarterTitle } from '../db/repositories/starters'
 import { createReplyBranch, listInboxBranches, updateReplyBranch, upsertReplyBranch } from '../db/repositories/branches'
 import { branchSchema, reference, starterSchema } from './tracking-validation'
 import { canonicalBlogIdentifier, normalizeTumblrTag } from '../tumblr/normalize'
@@ -231,7 +231,7 @@ export function starterRoutes() {
     })
     const manualTitle = Boolean(input.title?.trim())
     const manualDescription = Boolean(input.description?.trim())
-    const description = input.description?.trim() ?? found?.summary ?? ''
+    const description = input.description?.trim() ?? ''
     const starter = existing ?? await createStarter({ ...scope, characterId:input.characterId, groupId,
       title:input.title?.trim() || found?.suggestedTitle || character.name,
       titleSource:manualTitle ? 'manual' : 'character_names', titleConfidence:manualTitle ? 'high' : 'none',
@@ -239,12 +239,12 @@ export function starterRoutes() {
       rootBlogId:found?.reference.blogIdentifier ?? 'manual', rootPostId:found?.reference.postId ?? manualId,
       threadRootId:found?.threadRootId ?? manualId, threadRootBlogId:found?.threadRootBlogId ?? 'manual',
       description, premise:description,
-      descriptionSource:manualDescription ? 'manual' : found?.premise.source ?? 'unresolved',
-      descriptionConfidence:manualDescription ? 'high' : found?.premise.confidence ?? 'none',
-      descriptionEvidence:manualDescription ? 'Entered by the writer' : found?.premise.evidence ?? '',
-      premiseSource:manualDescription ? 'manual' : found?.premise.source ?? 'unresolved',
-      premiseConfidence:manualDescription ? 'high' : found?.premise.confidence ?? 'none',
-      premiseEvidence:manualDescription ? 'Entered by the writer' : found?.premise.evidence ?? '',
+      descriptionSource:manualDescription ? 'manual' : 'unresolved',
+      descriptionConfidence:manualDescription ? 'high' : 'none',
+      descriptionEvidence:manualDescription ? 'Entered by the writer' : '',
+      premiseSource:manualDescription ? 'manual' : 'unresolved',
+      premiseConfidence:manualDescription ? 'high' : 'none',
+      premiseEvidence:manualDescription ? 'Entered by the writer' : '',
       starterAuthorStatus:found?.starterAuthor.status ?? 'unresolved',
       starterAuthorBlogId:found?.starterAuthor.blogIdentifier ?? null,
       starterAuthorBlogUuid:found?.starterAuthor.blogUuid ?? null,
@@ -292,9 +292,9 @@ export function starterRoutes() {
       // Every group branch records the same latest post, so it gets that post's excerpt (or none).
       const excerpt = latest?.activity.postId === turn.activity.postId ? latestReplyExcerpt : null
       await scope.db.prepare(`UPDATE reply_branches SET status=?, latest_post_id=?, last_poster=?, last_activity_at=?, status_manual_override_at=NULL,
-        latest_reply_excerpt=?, latest_reply_source=?, latest_reply_confidence=?, latest_reply_evidence=? WHERE workspace_id=? AND id=?`)
+        latest_reply_excerpt=?, latest_reply_read_at=?, latest_reply_source=?, latest_reply_confidence=?, latest_reply_evidence=? WHERE workspace_id=? AND id=?`)
         .bind(turn.status, turn.activity.postId, turn.activity.blogIdentifier, turn.activity.timestamp,
-          excerpt, excerpt ? 'structured_metadata' : 'unresolved', excerpt ? 'high' : 'none', `Post ${turn.activity.postId} by ${turn.activity.blogIdentifier}`, scope.workspaceId, other.id).run()
+          excerpt, excerpt ? new Date().toISOString() : null, excerpt ? 'structured_metadata' : 'unresolved', excerpt ? 'high' : 'none', `Post ${turn.activity.postId} by ${turn.activity.blogIdentifier}`, scope.workspaceId, other.id).run()
     }
     if (!existing) await setTitleOwnership(scope.db, scope.workspaceId, manualTitle ? { keep:[starter.id] } : { apply:[starter.id] })
     else await updateAutoTitles(scope.db, scope.workspaceId)
@@ -368,10 +368,7 @@ export function starterRoutes() {
       WHERE workspace_id=? AND starter_id=? AND partner_id IN (SELECT id FROM partners WHERE workspace_id=? AND blog_identifier=?) AND partner_muses_manual_override_at IS NULL AND (?='high' OR partner_muses_confidence<>'high')`)
       .bind(JSON.stringify(names.value), names.source, names.confidence, storedEvidence(names), scope.workspaceId, starter.id, scope.workspaceId, blog, names.confidence).run()
     await updateAutoTitles(scope.db, scope.workspaceId)
-    return c.json(await updateAutomaticStarterFields(scope, starter.id, {
-      description:found.premise.value, descriptionSource:found.premise.source, descriptionConfidence:found.premise.confidence, descriptionEvidence:found.premise.evidence,
-      premise:found.premise.value, premiseSource:found.premise.source, premiseConfidence:found.premise.confidence, premiseEvidence:found.premise.evidence,
-    }))
+    return c.json(await getStarter(scope, starter.id))
   })
   app.delete('/:starterId', async c => {
     const scope=await requireWorkspace(c),id=c.req.param('starterId')

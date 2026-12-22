@@ -9,19 +9,19 @@ export async function opaqueRateLimitKey(secret: string, value: string): Promise
 }
 
 /**
- * Small D1-backed fixed-window limiter: `limit` hits per `windowMs`, keyed by caller.
+ * Small D1-backed fixed-window limiter: `limit` hits per `windowMs`, keyed by caller. One call can count as several (`cost`).
  */
-export async function checkRateLimit(db: Env['DB'], key: string, limit: number, windowMs: number): Promise<RateLimitDecision> {
+export async function checkRateLimit(db: Env['DB'], key: string, limit: number, windowMs: number, cost = 1): Promise<RateLimitDecision> {
   const now = Date.now()
   const iso = new Date(now).toISOString()
   const cutoff = new Date(now - windowMs).toISOString()
   const row = await db.prepare(`
-    INSERT INTO rate_limits (key, count, window_start) VALUES (?, 1, ?)
+    INSERT INTO rate_limits (key, count, window_start) VALUES (?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET
-      count=CASE WHEN rate_limits.window_start <= ? THEN 1 ELSE MIN(rate_limits.count + 1, ?) END,
+      count=CASE WHEN rate_limits.window_start <= ? THEN excluded.count ELSE MIN(rate_limits.count + excluded.count, ?) END,
       window_start=CASE WHEN rate_limits.window_start <= ? THEN excluded.window_start ELSE rate_limits.window_start END
     RETURNING count, window_start AS windowStart
-  `).bind(key, iso, cutoff, limit + 1, cutoff).first<{count:number; windowStart:string}>()
+  `).bind(key, cost, iso, cutoff, limit + 1, cutoff).first<{count:number; windowStart:string}>()
   if (!row) throw new Error('Rate limit update did not return a row')
   const allowed = row.count <= limit
   const retryAfterSeconds = allowed ? 0 : Math.max(1, Math.ceil((new Date(row.windowStart).getTime() + windowMs - now) / 1000))

@@ -401,8 +401,8 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
             excerptCache.set(activity.postId, excerpt)
           }
           writes.push(
-            db.prepare(`UPDATE reply_branches SET latest_post_id=?,last_poster=?,last_activity_at=?,latest_reply_excerpt=?,latest_reply_source=?,latest_reply_confidence=?,latest_reply_evidence=?,last_refresh_at=?,refresh_error=NULL,status=?,status_manual_override_at=? WHERE workspace_id=? AND id=?`)
-              .bind(activity.postId, activity.blogIdentifier, activity.timestamp, excerpt ?? null, excerpt ? 'structured_metadata' : 'unresolved', excerpt ? 'high' : 'none', `Post ${activity.postId} by ${activity.blogIdentifier}`, now.toISOString(), finalStatus, clearedOverride ? null : branch.statusManualOverrideAt, target.workspaceId, branch.id),
+            db.prepare(`UPDATE reply_branches SET latest_post_id=?,last_poster=?,last_activity_at=?,latest_reply_excerpt=?,latest_reply_read_at=?,latest_reply_source=?,latest_reply_confidence=?,latest_reply_evidence=?,last_refresh_at=?,refresh_error=NULL,status=?,status_manual_override_at=? WHERE workspace_id=? AND id=?`)
+              .bind(activity.postId, activity.blogIdentifier, activity.timestamp, excerpt ?? null, excerpt ? now.toISOString() : null, excerpt ? 'structured_metadata' : 'unresolved', excerpt ? 'high' : 'none', `Post ${activity.postId} by ${activity.blogIdentifier}`, now.toISOString(), finalStatus, clearedOverride ? null : branch.statusManualOverrideAt, target.workspaceId, branch.id),
             db.prepare(`INSERT INTO activities (id,workspace_id,starter_id,reply_branch_id,type,actor,source,metadata_json,created_at) VALUES (?,?,?,?,?,?,?,?,?)`)
               .bind(crypto.randomUUID(), target.workspaceId, starter.id, branch.id, 'tumblr_reply_detected', activity.blogIdentifier, 'tumblr', JSON.stringify({ postId: activity.postId }), now.toISOString()),
           )

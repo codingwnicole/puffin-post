@@ -52,6 +52,10 @@ New accounts are created through the email-link flow. Password sign-in is availa
 
 Every 30 minutes `runRefreshBatch` takes up to 60 blogs: rank 1 of every workspace first (stalest first), then rank 2, so a big account cannot starve a small one. Blogs in backoff (`refresh_cursors.next_retry_at`) are skipped. Per blog: one notifications call, one notes call per thread (shared across the character's blogs), one post read per new reply. Budgets: Tumblr fetches (default 30, `REFRESH_FETCH_BUDGET`) and D1 calls (800). A Tumblr 429 stops the run and holds the next one until Retry-After. Ceiling: Tumblr allows 1,000 calls/hour and 5,000/day for the whole app.
 
+## Latest-reply previews
+
+Tumblr's API agreement limits keeping post text to three days without reading it again (`src/tumblr/previews.ts`). The cron clears any stored preview (`latest_reply_excerpt`) not read for 71 hours (`latest_reply_read_at`). Pages that show previews (Dashboard, thread page, Tumblr activity) ask `POST /api/branches/previews` for rows marked `previewDue`: missing, or two days old. So the cost follows the threads people look at, not all threads. Limits: 20 posts a request, 200 an hour per account, 400 an hour and 2,000 a day for the site, on top of the cron's 1,440 a day. That keeps about 4,000 viewed threads fresh; past it, cards show the premise instead.
+
 ## Thread recap (no AI)
 
 Opening a thread's details calls `GET /api/branches/:id/recap`: it reads the reblog chain (`src/summaries/chain.ts`) live and returns the opening, the last lines from up to four writers and a post count (`recap.ts`). Nothing is stored, on the server or in the browser, because Tumblr's API agreement limits keeping post content to three days. At most 60 an hour per workspace, and none while Tumblr has asked us to slow down. The writer's own "Story so far" note is `reply_branches.user_recap` and shows on the card.

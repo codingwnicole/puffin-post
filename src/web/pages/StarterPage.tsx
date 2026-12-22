@@ -5,12 +5,15 @@ import type { InboxBranch } from '../../db/repositories/branches'
 import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal, type TrackingOptions } from '../lib/api'
 import { toast, undoStarterArchive } from '../lib/toast'
 import ThreadTitle from '../components/ThreadTitle'
+import { usePreviews } from '../lib/previews'
 import StarterBranches from '../components/StarterBranches'
 
+const NO_BRANCHES: InboxBranch[] = []
 export default function StarterPage({ id }: { id:string }) {
   const [detail,setDetail] = useState<{ starter:Starter; branches:InboxBranch[] }>()
   const [options,setOptions] = useState<TrackingOptions>({ characters:[],partners:[] }), [error,setError] = useState('')
   const [premise,setPremise] = useState(''), [premiseBusy,setPremiseBusy] = useState(false), [premiseSaved,setPremiseSaved] = useState(false)
+  usePreviews(detail?.branches ?? NO_BRANCHES, update => setDetail(current => current && { ...current, branches: current.branches.map(update) }))
   async function reload() { setDetail(await api(`/starters/${encodeURIComponent(id)}`)) }
   useEffect(() => {
     setDetail(undefined); setError(''); setPremise(''); setPremiseSaved(false)
