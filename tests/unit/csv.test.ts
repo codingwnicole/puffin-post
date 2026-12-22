@@ -12,3 +12,7 @@ it('quotes CSV values and protects formula-leading cells', () => {
   expect(serializeWorkspaceCsv([{ starterTitle: '=danger', character: 'A', rootBlog: 'a.tumblr.com', rootPostId: '1', partner: '', status: 'your_turn', notes: '"note"', lastActivityAt: '' }]))
     .toContain(`"'=danger"`)
 })
+
+it('heads the title column the way the app names it', () => {
+  expect(serializeWorkspaceCsv([]).split(',')[0]).toBe('"Thread title"')
+})

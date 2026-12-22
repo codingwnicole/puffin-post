@@ -248,3 +248,30 @@ test('desk rail: the focus timer keeps running across pages, music checks the li
   await bar.getByRole('button', { name: 'Pause focus' }).click()
   await expect(bar).toContainText('Paused')
 })
+
+test('a new writing partner can be typed while editing a thread, is created once, and a known one is reused', async ({ page }) => {
+  const created: unknown[] = [], patches: unknown[] = [], known = [{ id: 'p1', displayLabel: 'inkwell.tumblr.com' }]
+  let failPatch = true
+  await signIn(page, [])
+  await page.route('**/api/partners', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: known })
+    const body = route.request().postDataJSON(); created.push(body); known.push({ id: 'p2', displayLabel: body.displayLabel })
+    return route.fulfill({ status: 201, json: { id: 'p2' } })
+  })
+  await page.route('**/api/branches/b1', route => {
+    if (failPatch) { failPatch = false; return route.fulfill({ status: 500, json: { error: 'Could not save that.' } }) }
+    patches.push(route.request().postDataJSON()); return route.fulfill({ json: {} })
+  })
+  await page.getByRole('button', { name: /Show thread details/ }).click()
+  const drawer = page.getByRole('dialog', { name: 'Harbor at dusk' }), partner = drawer.getByLabel('Writing partner')
+  await expect(partner).toHaveValue('ash.tumblr.com')
+  await partner.fill('Marlowe'); await partner.blur()
+  await expect(drawer.getByRole('alert')).toBeVisible()
+  // The retry reuses the partner that was already made.
+  await partner.focus(); await partner.blur()
+  await expect.poll(() => patches).toEqual([{ partnerId: 'p2' }])
+  expect(created).toEqual([{ blogIdentifier: expect.stringMatching(/^manual:/), displayLabel: 'Marlowe' }])
+  await partner.fill('@Inkwell'); await partner.blur()
+  await expect.poll(() => patches.at(-1)).toEqual({ partnerId: 'p1' })
+  expect(created).toHaveLength(1)
+})
