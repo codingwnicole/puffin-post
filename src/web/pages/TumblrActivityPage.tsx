@@ -5,6 +5,7 @@ import { daysSince, STALE_DAYS } from '../components/BranchRow'
 import { tumblrThreadHref } from '../lib/tumblr-links'
 import AddThreadDialog, { starterPayload } from '../components/AddThreadDialog'
 import { toast } from '../lib/toast'
+import { usePreviews } from '../lib/previews'
 
 type Activity = { id: string; blogIdentifier: string; actor: string; timestamp: string; postId: string | null; preview: string | null; sourceUrl: string | null; threadKey?: string | null }
 type Character = { id: string; name: string }
@@ -27,6 +28,7 @@ function fetchActivity(blog?: string | null, before?: string | null) {
   return api<ActivityResponse>(`/tumblr-activity${query ? `?${query}` : ''}`)
 }
 
+const NO_BRANCHES: InboxBranch[] = []
 export default function TumblrActivityPage() {
   const [asks, setAsks] = useState<Activity[]>([])
   const [mentions, setMentions] = useState<Activity[]>([])
@@ -69,6 +71,7 @@ export default function TumblrActivityPage() {
   }
 
   const [trackedRows, setTracked] = useState<InboxBranch[] | null>(null)
+  usePreviews(trackedRows ?? NO_BRANCHES, update => setTracked(current => current && current.map(update)))
   useEffect(() => { let active = true; staleGet<{ branches: InboxBranch[] }>('/inbox').then(next => { if (active) setTracked(Array.isArray(next?.branches) ? next.branches : []) }).catch(() => { if (active) setTracked([]) }); return () => { active = false } }, [])
   useEffect(() => {
     let active = true

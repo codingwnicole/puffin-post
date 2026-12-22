@@ -15,6 +15,7 @@ import CastStrip, { type CastMember } from '../components/CastStrip'
 import SetupChecklist from '../components/SetupChecklist'
 import type { Connection } from '../components/AssignBlogForm'
 import { useEntered } from '../lib/motion'
+import { usePreviews } from '../lib/previews'
 
 
 type GroupedBranches = Record<string, InboxBranch[]>
@@ -88,6 +89,7 @@ function GuestSignIn({busy,setBusy,sentLink,setSentLink,sentEmail,setSentEmail,e
 }
 export default function InboxPage() {
   const [inbox,setInbox]=useState<{branches:InboxBranch[];yourTurnCount:number;overdueDraftCount:number;dueSoonCount:number;hasMore?:boolean}>(()=>seedInbox()??{branches:[],yourTurnCount:0,overdueDraftCount:0,dueSoonCount:0})
+  usePreviews(inbox.branches,update=>setInbox(current=>({...current,branches:current.branches.map(update)})))
   const [pageOffset,setPageOffset]=useState(0)
   const [loadMoreBusy,setLoadMoreBusy]=useState(false)
   // `query` never carries offset: only loadMore pages, and every other fetch (filters, reload) starts at page 1.

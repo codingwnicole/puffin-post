@@ -222,7 +222,7 @@ export function starterRoutes() {
     const manualDescription = Boolean(input.description?.trim())
     const autoTitleSource = found?.partnerMuses.value?.length ? found.partnerMuses.source : partnerBlog ? 'blog_fallback' : found?.characterName ? 'confirmed_character_assignment' : 'unresolved'
     const autoTitleConfidence = found?.partnerMuses.value?.length ? found.partnerMuses.confidence : partnerBlog ? 'medium' : found?.characterName ? 'low' : 'none'
-    const description = input.description?.trim() ?? found?.summary ?? ''
+    const description = input.description?.trim() ?? ''
     const starter = existing ?? await createStarter({ ...scope, characterId:input.characterId, groupId,
       title:input.title?.trim() || found?.suggestedTitle || 'Untitled scene',
       titleSource:manualTitle ? 'manual' : autoTitleSource, titleConfidence:manualTitle ? 'high' : autoTitleConfidence,
@@ -230,12 +230,12 @@ export function starterRoutes() {
       rootBlogId:found?.reference.blogIdentifier ?? 'manual', rootPostId:found?.reference.postId ?? manualId,
       threadRootId:found?.threadRootId ?? manualId, threadRootBlogId:found?.threadRootBlogId ?? 'manual',
       description, premise:description,
-      descriptionSource:manualDescription ? 'manual' : found?.premise.source ?? 'unresolved',
-      descriptionConfidence:manualDescription ? 'high' : found?.premise.confidence ?? 'none',
-      descriptionEvidence:manualDescription ? 'Entered by the writer' : found?.premise.evidence ?? '',
-      premiseSource:manualDescription ? 'manual' : found?.premise.source ?? 'unresolved',
-      premiseConfidence:manualDescription ? 'high' : found?.premise.confidence ?? 'none',
-      premiseEvidence:manualDescription ? 'Entered by the writer' : found?.premise.evidence ?? '',
+      descriptionSource:manualDescription ? 'manual' : 'unresolved',
+      descriptionConfidence:manualDescription ? 'high' : 'none',
+      descriptionEvidence:manualDescription ? 'Entered by the writer' : '',
+      premiseSource:manualDescription ? 'manual' : 'unresolved',
+      premiseConfidence:manualDescription ? 'high' : 'none',
+      premiseEvidence:manualDescription ? 'Entered by the writer' : '',
       starterAuthorStatus:found?.starterAuthor.status ?? 'unresolved',
       starterAuthorBlogId:found?.starterAuthor.blogIdentifier ?? null,
       starterAuthorBlogUuid:found?.starterAuthor.blogUuid ?? null,
@@ -279,9 +279,9 @@ export function starterRoutes() {
       // Every group branch records the same latest post, so it gets that post's excerpt (or none).
       const excerpt = latest?.activity.postId === turn.activity.postId ? latestReplyExcerpt : null
       await scope.db.prepare(`UPDATE reply_branches SET status=?, latest_post_id=?, last_poster=?, last_activity_at=?, status_manual_override_at=NULL,
-        latest_reply_excerpt=?, latest_reply_source=?, latest_reply_confidence=?, latest_reply_evidence=? WHERE workspace_id=? AND id=?`)
+        latest_reply_excerpt=?, latest_reply_read_at=?, latest_reply_source=?, latest_reply_confidence=?, latest_reply_evidence=? WHERE workspace_id=? AND id=?`)
         .bind(turn.status, turn.activity.postId, turn.activity.blogIdentifier, turn.activity.timestamp,
-          excerpt, excerpt ? 'structured_metadata' : 'unresolved', excerpt ? 'high' : 'none', `Post ${turn.activity.postId} by ${turn.activity.blogIdentifier}`, scope.workspaceId, other.id).run()
+          excerpt, excerpt ? new Date().toISOString() : null, excerpt ? 'structured_metadata' : 'unresolved', excerpt ? 'high' : 'none', `Post ${turn.activity.postId} by ${turn.activity.blogIdentifier}`, scope.workspaceId, other.id).run()
     }
     return c.json({ ...persistedStarter, branch }, 201)
   })
@@ -334,14 +334,11 @@ export function starterRoutes() {
     const starter = await getStarter(scope, c.req.param('starterId'))
     if (starter.rootBlogId === 'manual') throw new HTTPException(400, { message:'Manual scenes do not have a Tumblr post to read' })
     const found = await findPost(scope, c.env, `https://www.tumblr.com/${starter.rootBlogId.replace(/\.tumblr\.com$/i, '')}/${starter.rootPostId}`, starter.characterId)
-    if (!found.suggestedTitle && !found.premise.value) throw new HTTPException(400, { message:'No reliable title or root starter details were available to refresh' })
     return c.json(await updateAutomaticStarterFields(scope, starter.id, {
-      title:found.suggestedTitle ?? null,
+      title:found.suggestedTitle,
       titleSource:found.partnerMuses.value?.length ? found.partnerMuses.source : found.suggestedPartner ? 'blog_fallback' : 'confirmed_character_assignment',
       titleConfidence:found.partnerMuses.value?.length ? found.partnerMuses.confidence : found.suggestedPartner ? 'medium' : 'low',
       titleEvidence:found.partnerMuses.evidence ?? (found.suggestedPartner ? `Tumblr blog ${found.suggestedPartner}` : found.characterName ? `Character assignment ${starter.characterId}` : ''),
-      description:found.premise.value, descriptionSource:found.premise.source, descriptionConfidence:found.premise.confidence, descriptionEvidence:found.premise.evidence,
-      premise:found.premise.value, premiseSource:found.premise.source, premiseConfidence:found.premise.confidence, premiseEvidence:found.premise.evidence,
     }))
   })
   app.delete('/:starterId', async c => {

@@ -141,9 +141,7 @@ describe('tenant-safe repositories against local D1', () => {
     await updateReplyBranch(scope, branch.id, { partnerMuses: ['M.'], userRecap: 'Answer the last question next.' })
 
     const refreshed = await updateAutomaticStarterFields(scope, starter.id, {
-      title: 'Ilyas × Renamed', titleSource: 'explicit_header', titleConfidence: 'high',
-      description: 'Reparsed setup.', descriptionSource: 'root_starter', descriptionConfidence: 'high',
-      premise: 'Reparsed setup.', premiseSource: 'root_starter', premiseConfidence: 'high',
+      title: 'Ilyas × Renamed', titleSource: 'explicit_header', titleConfidence: 'high', titleEvidence: '',
     })
     await upsertReplyBranch({ ...scope, starterId: starter.id, partnerId: 'partner-a', status: 'their_turn',
       latestPostId: 'new-reply-2', latestReplyExcerpt: 'New direct reply.', partnerMuses: ['Different name'],

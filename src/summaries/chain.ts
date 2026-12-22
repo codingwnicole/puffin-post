@@ -10,7 +10,7 @@ export interface ChainTarget {
 export interface Chain { posts: ChainPost[]; continues: boolean; gaps: boolean }
 
 /** Deleted, private or renamed. Anything else (5xx, a revoked token) is an outage and must be retried, not recorded as a missing post. */
-function isGone(error: unknown) {
+export function isGone(error: unknown) {
   const status = (error as { status?: number }).status
   return error instanceof Error && error.message === 'Tumblr post not found' && (status === undefined || status === 403 || status === 404 || status === 410)
 }
