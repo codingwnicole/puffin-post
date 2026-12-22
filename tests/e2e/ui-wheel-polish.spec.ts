@@ -68,7 +68,7 @@ async function openWheel(page: Page, route = 'dashboard') {
 test('Details stays still through hover, pointer press and keyboard focus', async ({ page }) => {
   await mock(page)
   await page.goto('/#dashboard')
-  const trigger = page.getByRole('button', { name: /Show scene details: Harbor/ })
+  const trigger = page.getByRole('button', { name: /Show thread details: Harbor/ })
   const hint = trigger.locator('.scene-card-hint')
   await hint.scrollIntoViewIfNeeded()
   await page.mouse.move(0, 0)

@@ -47,7 +47,7 @@ export default function CharacterShortcutPage({ id }: { id: string }) {
         <div>
           <h1 id="shortcut-title" className="page-heading">{character.name}</h1>
           <p className="page-description">
-            {character.rpGroupNames.length > 0 ? character.rpGroupNames.join(' · ') : 'No RP group'}
+            {character.rpGroupNames.length > 0 ? character.rpGroupNames.join(' · ') : 'No RP yet'}
             {' · '}{character.threadCount} thread{character.threadCount === 1 ? '' : 's'} preserved
           </p>
         </div>

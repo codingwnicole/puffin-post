@@ -19,9 +19,9 @@ test('empty inbox offers the add-thread form; a filter with no matches keeps its
   await expect(page.locator('.onboarding')).toBeVisible()
   // The hero link opens the add-thread panel (it is shown via :target); it used to point at nothing.
   await page.getByRole('link', { name: '+ Add a thread' }).click()
-  await expect(page.locator('#quick-add').getByLabel(/Scene label/)).toBeVisible()
+  await expect(page.locator('#quick-add').getByLabel(/Thread title/)).toBeVisible()
   await page.goto('/#inbox?status=their_turn'); await page.reload()
-  await expect(page.getByRole('heading', { name: 'No scenes match these filters' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No threads match these filters' })).toBeVisible()
   await expect(page.locator('.filter-bar select').first()).toHaveValue('their_turn')
   await ctx.close()
 })

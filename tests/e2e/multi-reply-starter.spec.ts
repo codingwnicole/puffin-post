@@ -85,9 +85,9 @@ test('creates a shared starter and adds a participant without duplicating it', a
   // Quick Add is hidden until its #quick-add anchor is targeted.
   await page.getByRole('link',{ name:'+ Add a thread' }).click()
   const quickAdd = page.locator('#quick-add')
-  await quickAdd.getByLabel('Scene label').fill('Rooftop scene')
+  await quickAdd.getByLabel('Thread title').fill('Rooftop scene')
   await quickAdd.getByLabel('Character',{ exact:true }).selectOption('c')
-  await quickAdd.getByLabel('Scene summary').fill('Shared by every branch')
+  await quickAdd.getByLabel('Premise').fill('Shared by every branch')
   await quickAdd.getByRole('button',{ name:'Add thread',exact:true }).click()
   await expect(page.getByRole('heading',{ name:'Rooftop scene',exact:true })).toBeVisible()
   expect(saved).toMatchObject({ title:'Rooftop scene',characterId:'c',description:'Shared by every branch' })
@@ -96,7 +96,7 @@ test('creates a shared starter and adds a participant without duplicating it', a
   await addForm.getByLabel('Notes for this reply').fill('Only for this participant')
   await addForm.getByRole('button',{ name:'Add partner',exact:true }).click()
   await expect(page.locator('article.branch-card')).toHaveCount(1)
-  await expect(page.getByLabel('Scene summary')).toHaveValue(/Shared by every branch/)
+  await expect(page.getByLabel('Premise')).toHaveValue(/Shared by every branch/)
   expect(added).toEqual({ partnerId:'p',notes:'Only for this participant' })
 })
 
@@ -169,7 +169,7 @@ test('shows a refresh warning only on the affected branch in inbox and starter d
     await expect(card(page,'Friend').locator('.refresh-warning')).toHaveText('Refresh needs attention: Tumblr refresh failed (503)')
     await page.keyboard.press('Escape')
     await expand(page,'Other')
-    await expect(card(page,'Other').getByLabel('Status')).toBeVisible()
+    await expect(card(page,'Other').getByLabel('Whose turn')).toBeVisible()
     await expect(card(page,'Other').locator('.refresh-warning')).toHaveCount(0)
     await page.keyboard.press('Escape')
   }

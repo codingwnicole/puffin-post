@@ -172,7 +172,7 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
         </div>
       })}
       <div className="rd-foot">
-        <span>Track scenes, not spreadsheets.</span>
+        <span>Track threads, not spreadsheets.</span>
         <span><a href="#terms">Terms</a> · <a href="#privacy">Privacy</a> · <a href="#cookies">Cookies</a></span>
         <span>Icons by <a href="https://www.svgrepo.com/collection/chikin-variety-glyph-icons/" target="_blank" rel="noopener noreferrer">chikin icons</a>, <a href="https://www.svgrepo.com/collection/jumpicon-glyph-icons/" target="_blank" rel="noopener noreferrer">Ayub Irawan</a> and <a href="https://www.svgrepo.com/collection/communication-glyphs-icons/" target="_blank" rel="noopener noreferrer">wishforge.games</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, modified)</span>
         <button type="button" className="rd-signout" disabled={signingOut} onClick={signOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
