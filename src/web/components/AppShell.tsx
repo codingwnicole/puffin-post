@@ -9,7 +9,7 @@ import DeskRail, { DeskBar } from './DeskRail'
 import OnboardingTour from './OnboardingTour'
 import SprintStats from './SprintStats'
 
-export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'parking-lot' | 'connections' | 'tools' | 'activity' | 'support' | 'roadmap' | 'starter' | 'goals'
+export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'parking-lot' | 'connections' | 'tools' | 'activity' | 'support' | 'roadmap' | 'starter' | 'goals' | 'thread-titles'
 
 type NavItem = readonly [page: AppPage, label: string, icon: 'inbox' | 'parking' | 'characters' | 'activity' | 'tools' | 'planner' | 'connections' | 'settings' | 'roadmap' | 'support']
 // Desktop groups the pages into folder drawers; the phone tab bar shows `tabs`, the rest live in the More sheet.

@@ -6,6 +6,7 @@ import { remix, type Remix } from '../lib/prompt-remix'
 import { useWritingItems, type WritingItem } from '../lib/writing-items'
 import { FilterSelect } from './FilterSelect'
 import { SavedItems } from './SavedItems'
+import { spokenTitle } from '../../shared/thread-title'
 
 type Key = 'category' | 'tone' | 'genre' | 'characters'
 type PromptPayload = { text: string; category?: string; tone?: string[]; genre?: string[]; characterCount?: '1' | '2' | '3+'; rating?: 'general' | 'mature'; contentWarnings?: string[]; credit?: string }
@@ -69,7 +70,7 @@ export function PromptDeck({ copy }: { copy: (value: string, message: string) =>
     const notes = [thread.notes?.trim(), `Prompt idea: ${withCredit(shown)}`].filter(Boolean).join('\n\n')
     await api(`/branches/${thread.id}`, 'PATCH', { notes })
     setThreads(current => current?.map(item => item.id === thread.id ? { ...item, notes } : item) ?? null)
-    return `Added to the notes on “${thread.title}”.`
+    return `Added to the notes on “${spokenTitle(thread.title)}”.`
   })
   async function addOwn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -104,7 +105,7 @@ export function PromptDeck({ copy }: { copy: (value: string, message: string) =>
       <button type="button" className="secondary-button" onClick={() => { const next = remix(card, locked); if (next) show(next); else setNote('No remix fits this kind and cast yet.') }}>Remix</button>
       <button type="button" className="secondary-button" aria-pressed={Boolean(favorite)} disabled={busy === 'favorite'} onClick={() => void toggleFavorite(card)}>{favorite ? '★ Favourite' : '☆ Favourite'}</button>
       <button type="button" className="secondary-button" disabled={busy === 'notebook'} onClick={() => void saveToNotebook(card)}>Save to Notebook</button>
-      <label>Add to a thread<select value={threadId} onChange={event => setThreadId(event.target.value)}><option value="">Choose a thread</option>{threads?.map(thread => <option key={thread.id} value={thread.id}>{thread.title}</option>)}{threads === null && <option disabled>Loading threads…</option>}{threads?.length === 0 && <option disabled>No threads yet</option>}</select></label>
+      <label>Add to a thread<select value={threadId} onChange={event => setThreadId(event.target.value)}><option value="">Choose a thread</option>{threads?.map(thread => <option key={thread.id} value={thread.id}>{spokenTitle(thread.title)}</option>)}{threads === null && <option disabled>Loading threads…</option>}{threads?.length === 0 && <option disabled>No threads yet</option>}</select></label>
       <button type="button" className="secondary-button" disabled={!threads?.some(thread => thread.id === threadId) || busy === 'thread'} onClick={() => void addToThread(card)}>Add to thread notes</button>
     </div>}
     {error && <p role="alert">{error}</p>}

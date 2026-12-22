@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { staleGet } from '../lib/api'
 import { clock } from '../components/DeskRail'
 import { FOCUS_LENGTHS, breakMinutes, isPaused, pause, phaseLength, resume, setLength, start, stop, timeLeft, update, useFocus } from '../lib/focus'
+import ThreadTitle from '../components/ThreadTitle'
+import { spokenTitle } from '../../shared/thread-title'
 
 type Scene = { starterId: string; title: string; characterName: string; status: string }
 
@@ -76,8 +78,8 @@ export default function FocusPage() {
             update(s => ({ ...s, link: scene ? { id: scene.starterId, title: scene.title } : null }))
           }}>
             <option value="">Free writing</option>
-            {focus.link && !scenes.some(scene => scene.starterId === focus.link!.id) && <option value={focus.link.id}>{focus.link.title}</option>}
-            {scenes.map(scene => <option key={scene.starterId} value={scene.starterId}>{scene.title} ({scene.characterName}){scene.status === 'your_turn' ? ', your turn' : ''}</option>)}
+            {focus.link && !scenes.some(scene => scene.starterId === focus.link!.id) && <option value={focus.link.id}>{spokenTitle(focus.link.title)}</option>}
+            {scenes.map(scene => <option key={scene.starterId} value={scene.starterId}>{spokenTitle(scene.title)} ({scene.characterName}){scene.status === 'your_turn' ? ', your turn' : ''}</option>)}
           </select>
         </label>
         {focus.link && <a className="text-button" href={`#starter/${focus.link.id}`}>Open this thread</a>}
@@ -85,7 +87,7 @@ export default function FocusPage() {
           <h2 id="focus-history-title">Recent sessions</h2>
           {focus.history.length === 0
             ? <p className="field-help">Finished sessions show here. Stopped ones don't count.</p>
-            : <ul>{focus.history.map(session => <li key={session.endedAt}><span><strong>{session.title}</strong><small>{new Date(session.endedAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small></span><span>{session.minutes} min</span></li>)}</ul>}
+            : <ul>{focus.history.map(session => <li key={session.endedAt}><span><strong><ThreadTitle title={session.title} /></strong><small>{new Date(session.endedAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small></span><span>{session.minutes} min</span></li>)}</ul>}
         </section>
         <a className="text-button" href="#tools/sprints">Writing several replies? Use timed writing</a>
       </div>

@@ -304,7 +304,7 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .branch-heading{display:flex;gap:10px;align-items:flex-start}
 .branch-title{display:grid;gap:2px;flex:1;min-width:0}
 .branch-meta{font:600 12px/1.3 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--subtle)}
-.branch-title strong{font:600 15px/1.35 var(--f-ui);color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.branch-title strong{font:600 15px/1.35 var(--f-ui);color:var(--text)}
 .turn-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border:0;border-radius:var(--r-chip);font:600 12px/1.5 var(--f-ui);white-space:nowrap;background:var(--wait-t);color:var(--wait)}
 .turn-badge.turn-your_turn{background:var(--turn-t);color:var(--turn)}
 .turn-badge.turn-archived{background:var(--dorm-t);color:var(--dorm)}
@@ -1117,7 +1117,6 @@ body{background:radial-gradient(900px 520px at 8% -8%,var(--lamp),transparent 65
 @keyframes rd-cascade-a{from{opacity:0;transform:translateY(10px)}}
 @keyframes rd-cascade-b{from{opacity:0;transform:translateY(10px)}}
 .rd-dashboard .branch-list,.rd-dashboard .owed-lane .branch-list{gap:var(--card-gap)}
-.branch-title strong{-webkit-line-clamp:2}
 .rd-excerpt{margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font:400 15px/1.5 var(--f-read);color:var(--muted)}
 .rd-wait{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:var(--r-chip);background:var(--sheet-3);color:var(--muted);font:600 12px/1.5 var(--f-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rd-wait .icon{--icon-size:.9rem}
@@ -1339,3 +1338,21 @@ label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
 .rd-saved-items li span{flex:1 1 16rem;overflow-wrap:anywhere}
 .rd-saved-items form{display:grid;gap:10px;margin:10px 0}
 .rd-name-list li{display:inline-flex;align-items:center;gap:2px}
+
+/* Thread titles: asking for a missing name, and reviewing titles from before automatic ones. */
+.rd-name-ask{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0;color:var(--muted);font:400 14px/1.45 var(--f-ui)}
+.rd-name-ask>[role=group]{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.rd-name-ask summary{display:flex;align-items:center;min-height:40px;color:var(--focus);font-weight:600;cursor:pointer}
+.rd-name-ask details[open]{flex-basis:100%}
+.rd-name-ask [role=alert]{flex-basis:100%;margin:0}
+.rd-name-ask button{min-height:40px}
+@media (pointer:coarse){.rd-name-ask :is(summary,button){min-height:44px}}
+.rd-title-review{display:grid;gap:12px;margin:0 0 16px;padding:0;list-style:none}
+.rd-title-review label{display:flex;align-items:flex-start;gap:12px;cursor:pointer}
+.rd-title-review label>span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.rd-title-review input[type=checkbox]{flex:none;width:24px;height:24px;margin:2px 0 0}
+.rd-title-review .field-help{margin:8px 0 0}
+.rd-title-review strong{font:600 16px/1.4 var(--f-ui)}
+/* Reminders beside it are red because they are late. This one is only an offer. */
+.rd-shell main .reminder-summary .rd-review-link{color:var(--focus)}
+.rd-title-was{color:var(--muted);font:400 14px/1.4 var(--f-ui)}

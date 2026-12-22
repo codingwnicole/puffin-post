@@ -32,7 +32,7 @@ it('counts every participant independently and archives/restores only the select
 })
 
 it('validates payloads and denies foreign references and anonymous requests', async () => {
-  expect(await (await fixture.request('/api/starters/options')).json()).toEqual({ characters:[{ id:'character-a',name:'Character a' }],partners:[{ id:'partner-a',name:'Partner a' }],groups:[] })
+  expect(await (await fixture.request('/api/starters/options')).json()).toEqual({ characters:[{ id:'character-a',name:'Character a' }],partners:[{ id:'partner-a',name:'Partner a' }],groups:[],titleJoiner:'×' })
   expect((await fixture.request('/api/starters','POST',null)).status).toBe(400)
   expect((await fixture.request('/api/starters','POST',{ ...starterInput, characterId: 'character-b' })).status).toBe(404)
   const starter = await (await fixture.request('/api/starters','POST',starterInput)).json() as any
@@ -71,7 +71,7 @@ it('tracks another writer’s starter for an assigned character', async () => {
   const starter = await response.json() as any
   // No declared "who:" header in this stub, so Puffin titles it with both sides: the assigned
   // character and the partner's blog name, never the raw post text. The premise is filled in too.
-  expect(starter).toMatchObject({ characterId:'character-a', rootBlogId:'partner.tumblr.com', rootPostId:'45678', title:'Character a × partner' })
+  expect(starter).toMatchObject({ characterId:'character-a', rootBlogId:'partner.tumblr.com', rootPostId:'45678', title:'Character a × @partner' })
 })
 
 it('hydrates the latest direct exchange as soon as a thread is added', async () => {

@@ -2,6 +2,8 @@ import { PREVIEW_DUE_SQL } from '../../tumblr/previews'
 import { REPLY_STATUSES, type ReplyStatus } from '../../shared/domain'
 import type { WorkspaceScope } from '../client'
 import { requireMembership } from './workspaces'
+import { updateAutoTitles } from './titles'
+import { shownNames } from '../../tumblr/thread-parser'
 import { SUMMARIES_ON_SQL } from '../../summaries/runner'
 
 export interface ReplyBranch {
@@ -26,6 +28,8 @@ export interface ReplyBranch {
   latestReplyConfidence?: string
   latestReplyEvidence?: string
   partnerMuses?: string[]
+  /** Names to offer for a partner whose character isn't known: a weak clue in the post, or who they played in other threads. */
+  nameIdeas?: string[]
   partnerMusesSource?: string
   partnerMusesConfidence?: string
   partnerMusesEvidence?: string
@@ -73,6 +77,12 @@ export type RpUnsortedReason = 'none' | 'no_rps' | 'multiple_rps'
 
 export interface InboxBranch extends ReplyBranch {
   title: string
+  /** 1 when the title is made from character names and kept up to date. */
+  titleAuto?: number
+  titleLabel?: string
+  /** The names now, when the writer keeps their own title and the characters have changed since. */
+  titleOffer?: string | null
+  partnerBlog?: string | null
   description: string
   characterId: string
   characterName: string
@@ -103,14 +113,16 @@ export interface InboxBranch extends ReplyBranch {
   summaryFailed?: number
 }
 
-function parseBranch<T extends { partnerMusesJson?: string | null }>(row: T): Omit<T, 'partnerMusesJson'> & { partnerMuses: string[] } {
+function parseBranch<T extends { partnerMusesJson?: string | null; partnerMusesSource?: string; partnerMusesConfidence?: string }>(row: T): Omit<T, 'partnerMusesJson'> & { partnerMuses: string[]; nameIdeas: string[] } {
   let partnerMuses: string[] = []
   try {
     const parsed: unknown = JSON.parse(row.partnerMusesJson ?? '[]')
-    if (Array.isArray(parsed)) partnerMuses = parsed.filter((name): name is string => typeof name === 'string')
+    if (Array.isArray(parsed)) partnerMuses = shownNames(parsed.filter((name): name is string => typeof name === 'string'), row.partnerMusesSource)
   } catch { /* Invalid historical metadata is treated as unresolved. */ }
   const { partnerMusesJson: _ignored, ...rest } = row
-  return { ...rest, partnerMuses }
+  // A medium name is a guess to confirm, so nothing downstream may show it as the partner's character.
+  const guess = row.partnerMusesConfidence === 'medium'
+  return { ...rest, partnerMuses: guess ? [] : partnerMuses, nameIdeas: guess ? partnerMuses : [] }
 }
 
 export function prepareOwnReplyActivity(db: D1Database, workspaceId: string, branchId: string, replies: ReadonlyMap<string, string>) {
@@ -143,6 +155,8 @@ export async function upsertReplyBranch(input: CreateReplyBranchInput): Promise<
   if (existing) {
     const branchArchived = Boolean(existing.archivedAt) || existing.status === 'archived'
     const nextStatus: ReplyStatus = branchArchived ? 'archived' : input.status ?? existing.status
+    // Adding a thread again never replaces the writer's names, or a sure name with a guess.
+    const takeNames = input.partnerMuses !== undefined && !existing.partnerMusesManualOverrideAt && (input.partnerMusesConfidence === 'high' || existing.partnerMusesConfidence !== 'high')
     const updatedAt = new Date().toISOString()
     const update = db.prepare(`UPDATE reply_branches SET
       status = ?,
@@ -156,10 +170,10 @@ export async function upsertReplyBranch(input: CreateReplyBranchInput): Promise<
       latest_reply_evidence = CASE WHEN ? THEN ? ELSE latest_reply_evidence END,
       status_manual_override_at = CASE WHEN ? = 'archived' THEN ? ELSE status_manual_override_at END,
       archived_at = CASE WHEN ? = 'archived' THEN COALESCE(archived_at, ?) ELSE archived_at END,
-      partner_muses_json=CASE WHEN partner_muses_manual_override_at IS NULL AND ? IS NOT NULL THEN ? ELSE partner_muses_json END,
-      partner_muses_source=CASE WHEN partner_muses_manual_override_at IS NULL AND ? IS NOT NULL THEN ? ELSE partner_muses_source END,
-      partner_muses_confidence=CASE WHEN partner_muses_manual_override_at IS NULL AND ? IS NOT NULL THEN ? ELSE partner_muses_confidence END,
-      partner_muses_evidence=CASE WHEN partner_muses_manual_override_at IS NULL AND ? IS NOT NULL THEN ? ELSE partner_muses_evidence END
+      partner_muses_json=CASE WHEN ? THEN ? ELSE partner_muses_json END,
+      partner_muses_source=CASE WHEN ? THEN ? ELSE partner_muses_source END,
+      partner_muses_confidence=CASE WHEN ? THEN ? ELSE partner_muses_confidence END,
+      partner_muses_evidence=CASE WHEN ? THEN ? ELSE partner_muses_evidence END
       WHERE workspace_id = ? AND id = ?`)
       .bind(nextStatus,
         input.latestPostId != null, input.latestPostId ?? null,
@@ -172,10 +186,10 @@ export async function upsertReplyBranch(input: CreateReplyBranchInput): Promise<
         input.latestPostId != null, input.latestReplyEvidence ?? '',
         nextStatus, updatedAt,
         nextStatus, updatedAt,
-        input.partnerMuses !== undefined, JSON.stringify(input.partnerMuses ?? []),
-        input.partnerMuses !== undefined, input.partnerMusesSource ?? 'unresolved',
-        input.partnerMuses !== undefined, input.partnerMusesConfidence ?? 'none',
-        input.partnerMuses !== undefined, input.partnerMusesEvidence ?? '',
+        takeNames, JSON.stringify(input.partnerMuses ?? []),
+        takeNames, input.partnerMusesSource ?? 'unresolved',
+        takeNames, input.partnerMusesConfidence ?? 'none',
+        takeNames, input.partnerMusesEvidence ?? '',
         workspaceId, existing.id)
     if (input.ownReplies?.size) await db.batch([update, prepareOwnReplyActivity(db, workspaceId, existing.id, input.ownReplies)])
     else await update.run()
@@ -258,7 +272,8 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
       b.latest_reply_source AS latestReplySource, b.latest_reply_confidence AS latestReplyConfidence, b.latest_reply_evidence AS latestReplyEvidence, ${PREVIEW_DUE_SQL} AS previewDue,
       b.last_refresh_at AS lastRefreshAt,
       b.refresh_error AS refreshError, b.status_manual_override_at AS statusManualOverrideAt,
-      b.archived_at AS archivedAt, b.created_at AS createdAt, b.next_check_at AS nextCheckAt, s.title, s.description, s.character_id AS characterId,
+      b.archived_at AS archivedAt, b.created_at AS createdAt, b.next_check_at AS nextCheckAt, s.title, s.title_auto AS titleAuto, s.title_label AS titleLabel,
+      CASE WHEN s.title_auto=0 AND s.title_names_seen<>s.title_names THEN s.title_names END AS titleOffer, p.blog_identifier AS partnerBlog, s.description, s.character_id AS characterId,
       b.partner_muses_json AS partnerMusesJson, b.partner_muses_source AS partnerMusesSource,
       b.partner_muses_confidence AS partnerMusesConfidence, b.partner_muses_evidence AS partnerMusesEvidence,
       b.partner_muses_manual_override_at AS partnerMusesManualOverrideAt, b.user_recap AS userRecap,
@@ -291,7 +306,14 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
     ORDER BY COALESCE(b.last_activity_at, b.created_at) ${input.oldestFirst ? 'ASC' : 'DESC'}, b.id
     LIMIT ${input.limit ?? 200} OFFSET ${input.offset ?? 0}
    `).bind(...[workspaceId, ...(status !== undefined && status !== 'archived' && !input.archivedOnly ? [status] : []), ...(input.starterId ? [input.starterId] : []), ...(input.branchId ? [input.branchId] : []), ...(input.characterId ? [input.characterId] : []), ...(input.tagId ? [input.tagId] : []), ...(input.q ? Array(6).fill(`%${input.q.toLocaleLowerCase()}%`) : [])]).all<InboxBranch & { partnerMusesJson?: string | null }>()
-  return result.results.map(row => parseBranch(row) as InboxBranch)
+  const branches = result.results.map(row => parseBranch(row) as InboxBranch)
+  if (branches.some(branch => branch.partnerId && !branch.partnerMuses?.length)) {
+    const played = await db.prepare(`SELECT DISTINCT partner_id AS partnerId, j.value AS name, b.partner_muses_source AS source FROM reply_branches b, json_each(b.partner_muses_json) j
+      WHERE b.workspace_id=? AND b.partner_id IS NOT NULL AND b.partner_muses_confidence='high'`).bind(workspaceId).all<{ partnerId: string; name: string; source: string }>()
+    for (const branch of branches) if (!branch.partnerMuses?.length)
+      branch.nameIdeas = [...new Set([...branch.nameIdeas ?? [], ...played.results.filter(row => row.partnerId === branch.partnerId && shownNames([row.name], row.source).length).map(row => row.name)])].slice(0, 6)
+  }
+  return branches
 }
 
 export async function updateReplyBranch(scope: WorkspaceScope, id: string,
@@ -302,6 +324,8 @@ export async function updateReplyBranch(scope: WorkspaceScope, id: string,
   if (patch.status !== undefined && !REPLY_STATUSES.includes(patch.status)) throw new Error('Invalid reply status')
   if (patch.status && patch.status !== 'archived' && await scope.db.prepare(`SELECT 1 FROM reply_branches b JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id
       WHERE b.workspace_id=? AND b.id=? AND s.archived=1`).bind(scope.workspaceId,id).first()) throw new Error('Restore the archived thread before restoring this reply')
+  const before = (patch.partnerMuses || patch.partnerId !== undefined) && await scope.db.prepare('SELECT partner_id AS partnerId, partner_muses_json AS json, partner_muses_manual_override_at AS confirmedAt FROM reply_branches WHERE workspace_id=? AND id=?')
+    .bind(scope.workspaceId,id).first<{ partnerId: string | null; json: string; confirmedAt: string | null }>()
   const result = await scope.db.prepare(`UPDATE reply_branches SET
     partner_id = CASE WHEN ? THEN ? ELSE partner_id END,
     notes = CASE WHEN ? THEN ? ELSE notes END,
@@ -325,6 +349,14 @@ export async function updateReplyBranch(scope: WorkspaceScope, id: string,
       patch.partnerMuses !== undefined,new Date().toISOString(),patch.userRecap !== undefined,patch.userRecap ?? null,
       scope.workspaceId,id).first()
   if (!result) throw new Error('Branch not found')
+  // Someone else is writing now, so the last partner's character goes with them.
+  if (before && patch.partnerMuses === undefined && before.partnerId && before.partnerId !== patch.partnerId) await scope.db.prepare(`UPDATE reply_branches SET partner_muses_json='[]',
+    partner_muses_source='unresolved',partner_muses_confidence='none',partner_muses_evidence='',partner_muses_manual_override_at=NULL WHERE workspace_id=? AND id=?`).bind(scope.workspaceId,id).run()
+  // Correcting a name the writer gave before also corrects the threads that were filled in from it.
+  if (before && before.confirmedAt && before.partnerId && patch.partnerMuses?.length) await scope.db.prepare(`UPDATE reply_branches SET partner_muses_json=?
+    WHERE workspace_id=? AND partner_id=? AND partner_muses_source='learned' AND partner_muses_manual_override_at IS NULL AND partner_muses_json=?`)
+    .bind(JSON.stringify(patch.partnerMuses),scope.workspaceId,before.partnerId,before.json).run()
+  if (patch.partnerMuses !== undefined || patch.partnerId !== undefined) await updateAutoTitles(scope.db,scope.workspaceId)
   return (await listInboxBranches({ ...scope, branchId: id, includeArchived: true }))[0]
 }
 

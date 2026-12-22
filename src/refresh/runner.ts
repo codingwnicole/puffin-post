@@ -6,6 +6,7 @@ import { canonicalBlogIdentifier } from '../tumblr/normalize'
 import { attributeStarterAuthor, ownedTumblrBlogs } from '../tumblr/blog-identities'
 import { latestOwnReplies, refreshStarterBranches, type RefreshBranch } from '../tumblr/refresh'
 import { prepareOwnReplyActivity } from '../db/repositories/branches'
+import { updateAutoTitles } from '../db/repositories/titles'
 import { sendWorkspacePush } from '../routes/push'
 import { redact } from '../shared/redact'
 import { extractDirectReplyText } from '../tumblr/thread-parser'
@@ -83,8 +84,9 @@ function countingDB(db: D1Database, budget: SubrequestBudget): D1Database {
 
 /** Partners rename their blogs often. Notes carry each blog's permanent uuid: learn a partner's
  * uuid the first time it appears under the tracked name, and when that uuid later shows up under a
- * new name, follow it (for this run's turn detection, and in the partners table). */
-function followPartnerRenames(branches: BranchRow[], activities: TumblrActivity[], writes: D1PreparedStatement[], db: D1Database, workspaceId: string) {
+ * new name, follow it (for this run's turn detection, and in the partners table). Returns whether any did. */
+function followPartnerRenames(branches: BranchRow[], activities: TumblrActivity[], writes: D1PreparedStatement[], db: D1Database, workspaceId: string): boolean {
+  let followed = false
   for (const branch of branches) {
     if (!branch.partnerId || !branch.partnerBlogIdentifier) continue
     if (!branch.partnerBlogUuid) {
@@ -103,7 +105,9 @@ function followPartnerRenames(branches: BranchRow[], activities: TumblrActivity[
     writes.push(db.prepare('UPDATE OR IGNORE partners SET blog_identifier=?, display_label=CASE WHEN display_label=? THEN ? ELSE display_label END WHERE workspace_id=? AND id=?')
       .bind(renamed.blogIdentifier, oldName, renamed.blogIdentifier, workspaceId, branch.partnerId))
     for (const other of branches) if (other.partnerId === branch.partnerId) other.partnerBlogIdentifier = renamed.blogIdentifier
+    followed = true
   }
+  return followed
 }
 
 export async function runRefreshBatch(env: Env, now: Date, limit: number, options: { fetchBudget?: number; targetLimit?: number; runId?: string; workspaceId?: string } = {}): Promise<RefreshBatchResult> {
@@ -294,7 +298,7 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
         })
       // All writes for this target go out in ONE batch (one subrequest).
       const writes: D1PreparedStatement[] = []
-      let starterAborted = false
+      let starterAborted = false, partnerRenamed = false
       for (const starter of starters) {
         if (doneStarterIds.has(starter.id)) continue
         if (budget.remaining() <= FINAL_WRITE_HEADROOM) { starterAborted = true; break }
@@ -366,7 +370,7 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
         // activity only get a last_refresh_at stamp so the stalest-first
         // ordering reaches each thread across runs.
         const updatedBranchIds = new Set<string>()
-        followPartnerRenames(starter.branches, activities, writes, db, target.workspaceId)
+        if (followPartnerRenames(starter.branches, activities, writes, db, target.workspaceId)) partnerRenamed = true
         // An older own reply can surface in the notes even when the branch's
         // latest post is unchanged. Record it independently of turn updates.
         for (const branch of starter.branches) {
@@ -425,6 +429,9 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
       if (!starterAborted) writes.push(cursor)
       if (writes.length) await db.batch(writes)
       refreshed++
+      // Titles that fall back to a partner's blog show its new name.
+      // The sync itself is saved by now, so a failure here is not a Tumblr failure.
+      if (partnerRenamed) await updateAutoTitles(db, target.workspaceId).catch(error => console.warn('title update failure', { workspaceId: target.workspaceId, error: redact(String(error)).slice(0, 300) }))
       if (starterAborted) break
     } catch (error) {
       if (error instanceof TumblrRateLimitedError) {

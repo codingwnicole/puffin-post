@@ -1,7 +1,8 @@
+import { setTitleOwnership } from './titles'
 import type { WorkspaceScope } from '../client'
 import { requireMembership } from './workspaces'
 import { findTrackedThread, getStarter, type Starter } from './starters'
-import { listInboxBranches, type ReplyBranch } from './branches'
+import { listInboxBranches, updateReplyBranch, type ReplyBranch } from './branches'
 import type { ReplyStatus } from '../../shared/domain'
 
 export interface ReplyDraft {
@@ -79,7 +80,7 @@ export async function deleteReplyDraft(scope: WorkspaceScope, id:string) {
 }
 export async function convertReplyDraft(scope: WorkspaceScope, id: string, input: {
   starter: Pick<Starter,'characterId'|'title'|'rootPostId'|'rootBlogId'> & { description?: string }
-  branch?: { partnerId?: string | null; notes?: string; status?: ReplyStatus }
+  branch?: { partnerId?: string | null; notes?: string; status?: ReplyStatus; partnerMuses?: string[] }
 }): Promise<{ draft: ReplyDraft; starter: Starter; branch: ReplyBranch }> {
   let draft = await getReplyDraft(scope,id)
   if (draft.state === 'archived') throw new Error('Draft is archived')
@@ -109,6 +110,9 @@ export async function convertReplyDraft(scope: WorkspaceScope, id: string, input
         .bind(starterId,branchId,now,scope.workspaceId,id,scope.workspaceId,branchId),
     ])
     draft = await getReplyDraft(scope,id)
+    if (input.branch?.partnerMuses?.length && draft.convertedBranchId === branchId) await updateReplyBranch(scope, branchId, { partnerMuses: input.branch.partnerMuses })
+    // The writer named the draft, so the thread keeps that name.
+    await setTitleOwnership(scope.db, scope.workspaceId, trackedId ? {} : { keep: [starterId] })
   }
   if (draft.state !== 'converted') throw new Error('Draft is archived')
   return { draft, starter: await getStarter(scope,draft.convertedStarterId!),

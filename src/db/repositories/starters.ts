@@ -242,10 +242,3 @@ export async function updateStarterTitle(scope: WorkspaceScope, id: string, titl
   return getStarter(scope, id)
 }
 
-/** Refresh the parsed title, unless the writer edited it. Post text is never copied into the premise: Tumblr limits how long apps keep it. */
-export async function updateAutomaticStarterFields(scope: WorkspaceScope, id: string, input: { title: string; titleSource: string; titleConfidence: string; titleEvidence: string }): Promise<Starter> {
-  await requireMembership(scope.db, scope.userId, scope.workspaceId)
-  await scope.db.prepare('UPDATE starters SET title=?,title_source=?,title_confidence=?,title_evidence=? WHERE workspace_id=? AND id=? AND title_manual_override_at IS NULL')
-    .bind(input.title, input.titleSource, input.titleConfidence, input.titleEvidence, scope.workspaceId, id).run()
-  return getStarter(scope, id)
-}

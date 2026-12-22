@@ -76,5 +76,5 @@ it('with no header or tag naming the partner muse, the title falls back to the p
   stubPost('a:701', { reblogged_root_id: '700', reblogged_root_name: 'stx', content: [{ text: 'relief at seeing mateo washes over him.' }],
     trail: [{ blog: { name: 'stx' }, post: { id: '699' }, content: [{ text: 'mateo recognizes him by voice. he steps closer.' }] }] })
   const found = await resolveFull('https://a.tumblr.com/post/701')
-  expect(found.suggestedTitle).toBe('Character a × stx')
+  expect(found.suggestedTitle).toBe('Character a × @stx')
 })

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { InboxBranch } from '../../db/repositories/branches'
 import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
+import { spokenTitle } from '../../shared/thread-title'
 
 /** The story so far on a thread card: the AI summary where that is switched on, otherwise the writer's own note. Nothing when both are empty. */
 export function StoryLine({ branch }: { branch: InboxBranch }) {
@@ -60,7 +61,7 @@ export default function StorySoFar({ branch, status, onChange }: { branch: Inbox
       <div className="rd-story-actions">
         {on && (hasText ? <>{!!branch.summaryBehind && button('Add the new post', () => void write(false))}{button('Write it again', () => void write(true))}</> : button(branch.summaryOff ? 'Write a summary' : 'Write it now', () => void write(true)))}
         {hasText && <>{button('Edit', () => type({ card: branch.summaryCard ?? '', body: branch.summaryBody ?? '' }), wasEditing.current)}
-          {button('Remove', async () => { if (await confirmAction(`Remove the summary of ${branch.title}? None will be written for this thread until you ask.`)) await send('removing', 'DELETE') })}</>}
+          {button('Remove', async () => { if (await confirmAction(`Remove the summary of ${spokenTitle(branch.title)}? None will be written for this thread until you ask.`)) await send('removing', 'DELETE') })}</>}
       </div>
     </>}
     <p className="field-help" role="status">{busy === 'writing' ? 'Reading the posts and writing. This can take a minute.' : ''}</p>

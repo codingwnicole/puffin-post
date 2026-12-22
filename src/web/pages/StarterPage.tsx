@@ -4,6 +4,7 @@ import type { Starter } from '../../db/repositories/starters'
 import type { InboxBranch } from '../../db/repositories/branches'
 import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal, type TrackingOptions } from '../lib/api'
 import { toast, undoStarterArchive } from '../lib/toast'
+import ThreadTitle from '../components/ThreadTitle'
 import { usePreviews } from '../lib/previews'
 import StarterBranches from '../components/StarterBranches'
 
@@ -55,7 +56,7 @@ export default function StarterPage({ id }: { id:string }) {
   }
   const latestReply = detail?.branches.reduce<InboxBranch | undefined>((latest, branch) => (!latest || (branch.lastActivityAt ?? '').localeCompare(latest.lastActivityAt ?? '') > 0) ? branch : latest, undefined)
   return <section aria-labelledby="starter-title"><a href="#dashboard">Back to Home</a>
-    <h1 className="page-heading" id="starter-title" style={{ viewTransitionName: `starter-${id}` }}>{detail?.starter.title ?? 'Starter'}</h1>
+    <h1 className="page-heading" id="starter-title" style={{ viewTransitionName: `starter-${id}` }}>{detail ? <ThreadTitle title={detail.starter.title} /> : 'Thread'}</h1>
     {error && <p role="alert">{error}</p>}
     {detail && <><div className="actions starter-actions"><p className="starter-character">Character: <strong>{options.characters.find(c => c.id === detail.starter.characterId)?.name ?? 'none'}</strong></p>
       {detail.starter.rootBlogId !== 'manual' && <a className="button secondary-button" href={detail.starter.postUrl} target="_blank" rel="noreferrer noopener">Open on Tumblr</a>}

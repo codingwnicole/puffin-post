@@ -1,4 +1,5 @@
 import { blogMetadata, type TumblrClient } from './client'
+import { updateAutoTitles } from '../db/repositories/titles'
 
 export const BLOG_LIST_MAX_AGE_MS = 10 * 60_000
 
@@ -34,5 +35,6 @@ export async function refreshBlogList(db: D1Database, workspaceId: string, conne
     )
   }
   await db.batch(writes)
+  if (writes.length > 1) await updateAutoTitles(db, workspaceId) // a title may show the old blog name
   return JSON.stringify(next)
 }

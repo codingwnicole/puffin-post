@@ -1,12 +1,13 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useNativeDialog } from '../lib/dialog'
 import { api } from '../lib/api'
+import ThreadTitle from './ThreadTitle'
 
 // Command menu (Ctrl/⌘K). A filter box plus a list of destinations/actions,
 // with live matches across threads and characters as you type.
 // Navigates via hash routes so the existing router picks them up.
 type Hit = { id: string; label: string; route: string; also?: string; meta?: string; group?: string }
-type ThreadHit = { id: string; title: string; characterName: string; partnerLabel: string | null; starterId: string }
+type ThreadHit = { id: string; title: string; characterName: string; partnerLabel: string | null; partnerMuses?: string[]; starterId: string }
 type CharacterHit = { id: string; name: string }
 
 const keepInView = (row: HTMLLIElement | null) => row?.scrollIntoView({ block: 'nearest' })
@@ -44,7 +45,7 @@ export default function CommandMenu({ open, onClose }: { open: boolean; onClose:
   // One list, so the arrow keys, Enter and the pointer all reach every kind of result.
   const hits: Hit[] = [
     ...COMMANDS.filter(command => has(command.label, command.also)),
-    ...(q ? threads.filter(t => has(t.title, t.characterName, t.partnerLabel)).map(t => ({ id: `t-${t.id}`, label: t.title, meta: `${t.characterName} · ${t.partnerLabel ?? 'Writing partner'}`, route: `starter/${t.starterId}`, group: 'Threads' })) : []),
+    ...(q ? threads.filter(t => has(t.title, t.characterName, t.partnerLabel, ...t.partnerMuses ?? [])).map(t => ({ id: `t-${t.id}`, label: t.title, meta: `${t.characterName} · ${t.partnerLabel ?? 'Writing partner'}`, route: `starter/${t.starterId}`, group: 'Threads' })) : []),
     ...(q ? characters.filter(c => has(c.name)).map(c => ({ id: `c-${c.id}`, label: c.name, route: `character/${c.id}`, group: 'Characters' })) : []),
   ]
 
@@ -61,7 +62,7 @@ export default function CommandMenu({ open, onClose }: { open: boolean; onClose:
     api<{ id: string; name: string }[]>('/characters')
       .then(options => { if (!cancelled) setCharacters(options) })
       .catch(() => undefined)
-    api<{ branches: { id: string; title: string; characterName: string; partnerLabel: string | null; starterId: string }[] }>('/inbox?q=')
+    api<{ branches: ThreadHit[] }>('/inbox?q=')
       .then(inbox => { if (!cancelled) setThreads(inbox.branches) })
       .catch(() => undefined)
     return () => { cancelled = true }
@@ -129,7 +130,7 @@ export default function CommandMenu({ open, onClose }: { open: boolean; onClose:
               className={'command-item' + (index === active ? ' command-item-active' : '')}
               onMouseEnter={() => setActive(index)}
               onClick={() => activate(hit)}>
-              {hit.label}{hit.meta && <span className="command-meta">{hit.meta}</span>}
+              <ThreadTitle title={hit.label} />{hit.meta && <span className="command-meta">{hit.meta}</span>}
             </li>
           </Fragment>)}
           {!hits.length && <li className="command-empty" role="presentation">Nothing matches "{query.trim()}". Try a page, a thread title or a character's name.</li>}

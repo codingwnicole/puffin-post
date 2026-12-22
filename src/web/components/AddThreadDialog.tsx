@@ -1,5 +1,6 @@
 import { useRef, type FormEvent } from 'react'
 import type { TrackingOptions } from '../lib/api'
+import { splitNames } from '../../shared/thread-title'
 import { useNativeDialog } from '../lib/dialog'
 import StarterFields, { LAST_THREAD_KEY } from './StarterFields'
 
@@ -21,7 +22,8 @@ export default function AddThreadDialog({ id = 'add-thread', options, busy, erro
 
 /** Turns the form into the POST /starters body, exactly as the Dashboard always has. */
 export function starterPayload(form: HTMLFormElement) {
-  const payload: Record<string, FormDataEntryValue | null> = Object.fromEntries(new FormData(form))
+  const payload: Record<string, FormDataEntryValue | string[] | null> = Object.fromEntries(new FormData(form))
+  if (typeof payload.partnerMuses === 'string') payload.partnerMuses = splitNames(payload.partnerMuses)
   payload.groupId = payload.groupId || null
   payload.partnerBlogIdentifier = payload.partnerBlogIdentifier || null
   try { localStorage.setItem(LAST_THREAD_KEY, JSON.stringify({ groupId: payload.groupId || undefined, characterId: payload.characterId || undefined })) } catch { /* convenience only */ }

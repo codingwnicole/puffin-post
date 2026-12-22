@@ -5,6 +5,8 @@ import { z } from 'zod'
 import { setCookie } from 'hono/cookie'
 import type { Env } from '../worker'
 import { requireWorkspace, requireSession } from '../auth/sessions'
+import { updateAutoTitles } from '../db/repositories/titles'
+import { TITLE_JOINERS } from '../shared/thread-title'
 
 export async function deleteWorkspaceUploads(bucket: R2Bucket, workspaceId: string) {
   for (const prefix of [`characters/${workspaceId}/`, `character-plans/${workspaceId}/`]) {
@@ -69,9 +71,15 @@ export function settingsRoutes() {
       `).bind(scope.workspaceId).all<{connectionId:string; lastSynced:string|null; lastError:string|null; lastErrorAt:string|null}>(),
     ])
     const invites = scope.role === 'owner' ? await scope.db.prepare('SELECT id,email,kind,expires_at AS expiresAt FROM invites WHERE workspace_id=? AND accepted_at IS NULL ORDER BY expires_at DESC').bind(scope.workspaceId).all() : { results:[] }
-    const summaries = await scope.db.prepare(`SELECT summaries_on AS isOn, ${soleMemberSql('id')} AS allowed FROM workspaces WHERE id=?`).bind(scope.workspaceId).first<{isOn:number;allowed:number}>()
+    const summaries = await scope.db.prepare(`SELECT title_joiner AS titleJoiner, summaries_on AS isOn, ${soleMemberSql('id')} AS allowed FROM workspaces WHERE id=?`).bind(scope.workspaceId).first<{titleJoiner:string;isOn:number;allowed:number}>()
     const available = Boolean(c.env.AI && summaries?.allowed)
-    return c.json({ workspaceId:scope.workspaceId, summaries: { available, on: available && summaries?.isOn === 1 }, role: scope.role, characters:characters.results, connections:connections.results.map(cn => { const sync = connectionSync.results.find(cs => cs.connectionId === cn.id); return { ...cn, lastSynced: sync?.lastSynced ?? null, lastError: sync?.lastError ?? null, lastErrorAt: sync?.lastErrorAt ?? null } }), invites:invites.results, lastSuccessfulSync: lastSuccess?.value ?? null, latestError:latestFailure?.error ?? null, latestErrorAt:latestFailure?.attemptedAt ?? null })
+    return c.json({ workspaceId:scope.workspaceId, titleJoiner: summaries?.titleJoiner, summaries: { available, on: available && summaries?.isOn === 1 }, role: scope.role, characters:characters.results, connections:connections.results.map(cn => { const sync = connectionSync.results.find(cs => cs.connectionId === cn.id); return { ...cn, lastSynced: sync?.lastSynced ?? null, lastError: sync?.lastError ?? null, lastErrorAt: sync?.lastErrorAt ?? null } }), invites:invites.results, lastSuccessfulSync: lastSuccess?.value ?? null, latestError:latestFailure?.error ?? null, latestErrorAt:latestFailure?.attemptedAt ?? null })
+  })
+  app.put('/title-joiner', async c => {
+    const scope = await requireWorkspace(c), { joiner } = z.object({ joiner: z.enum(TITLE_JOINERS) }).parse(await c.req.json())
+    await scope.db.prepare('UPDATE workspaces SET title_joiner=? WHERE id=?').bind(joiner, scope.workspaceId).run()
+    await updateAutoTitles(scope.db, scope.workspaceId)
+    return c.json({ joiner })
   })
   // Turning it off deletes what was written automatically; anything the writer edited is theirs and stays.
   app.put('/summaries', async c => {
