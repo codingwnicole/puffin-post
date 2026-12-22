@@ -31,6 +31,7 @@ import { sprintRoutes } from './routes/sprints'
 import { sprintRoomRoutes } from './routes/sprint-rooms'
 import { characterProfileRoutes } from './routes/character-profiles'
 import { goalRoutes } from './routes/goals'
+import { writingItemRoutes } from './routes/writing-items'
 import { notificationPreferenceRoutes } from './routes/notification-preferences'
 import { activityRequirementRoutes, sendActivityRequirementReminders } from './routes/activity-requirements'
 import type { SprintRoom } from './sprints/room'
@@ -151,6 +152,7 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
   app.route('/api/tumblr-activity',tumblrActivityRoutes())
   app.route('/api/character-planner',characterPlannerRoutes())
   app.route('/api/goals',goalRoutes())
+  app.route('/api/writing-items',writingItemRoutes())
   app.route('/api/feature-suggestions',featureSuggestionRoutes())
   app.route('/api/support',supportRoutes())
   app.route('/api/roadmap',roadmapRoutes())

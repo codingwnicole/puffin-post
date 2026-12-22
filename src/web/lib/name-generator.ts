@@ -6,11 +6,11 @@ import data from '../data/name-generator.json'
 import ingest from '../data/name-ingest.json'
 import gaps from '../data/name-gaps.json'
 import gapsWiktionary from '../data/name-gaps-wiktionary.json'
-import { inventedNames } from './invented-names'
+import { inventedNames, mulberry32 } from './invented-names'
 
 export type NameRecord = { id: string; name: string; part: 'first' | 'last'; gender: string | null; origin: string; originLabel: string; eras: string[]; themeTags: string[]; meaning: string | null; nativeScript: string | null; fictionalStyle: string | null; sources: { id: string; url?: string }[] }
 export type NamePart = 'first' | 'last' | 'full'
-export type NameFilters = { part: NamePart; origin: string; era: string; gender: string; theme: string }
+export type NameFilters = { part: NamePart; origin: string; era: string; gender: string; theme: string; search?: string }
 export type NameResult = { key: string; text: string; parts: NameRecord[] }
 
 // The hand-curated pack wins over the ingested slices (scripts/ingest_names.py) and the owner's gap packs
@@ -44,7 +44,8 @@ export const GENDERS = ['feminine', 'masculine', 'unisex-neutral']
 
 export const FAMILY_FIRST = new Set(['japanese', 'korean', 'chinese', 'vietnamese', 'hungarian'])
 const TWO_FAMILY = new Set(['mexico', 'spain'])
-const random = (n: number) => crypto.getRandomValues(new Uint32Array(1))[0] % n
+const cryptoRandom = (n: number) => crypto.getRandomValues(new Uint32Array(1))[0] % n
+let random = cryptoRandom
 const pick = <T,>(list: T[]) => list[random(list.length)]
 // A pool is one naming tradition: an origin, or one invented style.
 const poolOf = (name: NameRecord) => name.fictionalStyle ? 'invented:' + name.fictionalStyle : name.origin
@@ -57,7 +58,10 @@ for (const name of NAMES) {
   if (!BY_ORIGIN.has(name.origin)) BY_ORIGIN.set(name.origin, { first: [], last: [] })
   BY_ORIGIN.get(name.origin)![name.part].push(name)
 }
-const candidates = (filters: NameFilters, part: 'first' | 'last') => filters.origin ? BY_ORIGIN.get(filters.origin)?.[part] ?? [] : BY_PART[part]
+const candidates = (filters: NameFilters, part: 'first' | 'last', own: NameRecord[]) => {
+  const shipped = filters.origin ? BY_ORIGIN.get(filters.origin)?.[part] ?? [] : BY_PART[part]
+  return own.length ? shipped.concat(own.filter(name => name.part === part)) : shipped
+}
 
 // A family name fits a given name from the same pool and era. A gendered family name (Polish -ski/-ska)
 // only goes with a given name of that gender, or a unisex one.
@@ -70,6 +74,9 @@ function matches(name: NameRecord, filters: NameFilters, part: 'first' | 'last',
   if (filters.era && !usableIn(name, filters.era)) return false
   if (part === 'first' && filters.gender && name.gender !== filters.gender) return false
   if (filters.theme && !name.themeTags.includes(filters.theme) && !(lenientTheme && name.themeTags.length === 0)) return false
+  // Search narrows the name the writer sees first: the given name, or the family name when that's the kind asked for.
+  const query = filters.search?.trim().toLowerCase()
+  if (query && part === (filters.part === 'last' ? 'last' : 'first') && !name.name.toLowerCase().startsWith(query) && !name.meaning?.toLowerCase().includes(query)) return false
   return true
 }
 
@@ -83,15 +90,15 @@ function fullNames(given: NameRecord, family: NameRecord[]) {
 }
 
 // Pools of candidates by naming tradition, so a big pool can't crowd out small ones. Full names keep only given names that can pair.
-function namePools(filters: NameFilters) {
-  const lasts = candidates(filters, 'last').filter(name => matches(name, filters, 'last', filters.part === 'full'))
+function namePools(filters: NameFilters, own: NameRecord[] = []) {
+  const lasts = candidates(filters, 'last', own).filter(name => matches(name, filters, 'last', filters.part === 'full'))
   const lastsByPool = new Map<string, NameRecord[]>()
   for (const last of lasts) {
     if (!lastsByPool.has(poolOf(last))) lastsByPool.set(poolOf(last), [])
     lastsByPool.get(poolOf(last))!.push(last)
   }
   const pools = new Map<string, NameRecord[]>()
-  for (const name of filters.part === 'last' ? lasts : candidates(filters, 'first').filter(name => matches(name, filters, 'first', false))) {
+  for (const name of filters.part === 'last' ? lasts : candidates(filters, 'first', own).filter(name => matches(name, filters, 'first', false))) {
     if (filters.part === 'full' && !(lastsByPool.get(poolOf(name)) ?? []).some(last => fits(last, name))) continue
     if (!pools.has(poolOf(name))) pools.set(poolOf(name), [])
     pools.get(poolOf(name))!.push(name)
@@ -99,11 +106,25 @@ function namePools(filters: NameFilters) {
   return { pools, lasts: filters.part === 'full' ? lasts : [] }
 }
 
-export const countNames = (filters: NameFilters) => [...namePools(filters).pools.values()].reduce((n, pool) => n + pool.length, 0)
+export const countNames = (filters: NameFilters, own: NameRecord[] = []) => [...namePools(filters, own).pools.values()].reduce((n, pool) => n + pool.length, 0)
 
 // `avoid` holds the previous batch; it's skipped while there's room, so a small pool still fills a batch.
-export function generateNames(filters: NameFilters, count = 8, avoid = new Set<string>()): NameResult[] {
-  const { pools, lasts } = namePools(filters)
+// `own` is the writer's own list when they include it. A `seed` gives the same batch for the same filters and data.
+export function generateNames(filters: NameFilters, count = 8, avoid = new Set<string>(), own: NameRecord[] = [], seed = ''): NameResult[] {
+  // ponytail: swaps the module's random source for this synchronous call; pass an rng through if generation ever goes async.
+  random = seed ? seeded(seed) : cryptoRandom
+  try { return generate(filters, count, avoid, own) } finally { random = cryptoRandom }
+}
+
+function seeded(seed: string) {
+  let hash = 0
+  for (const char of seed) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) | 0
+  const next = mulberry32(hash)
+  return (n: number) => Math.floor(next() * n)
+}
+
+function generate(filters: NameFilters, count: number, avoid: Set<string>, own: NameRecord[]): NameResult[] {
+  const { pools, lasts } = namePools(filters, own)
   const results = new Map<string, NameResult>()
   const poolKeys = [...pools.keys()]
   for (let tries = 0; tries < count * 12 && results.size < count && poolKeys.length; tries++) {

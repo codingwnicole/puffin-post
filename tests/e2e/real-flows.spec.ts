@@ -127,3 +127,28 @@ test('e) the CSV export contains your thread and nothing of another user', async
   expect(csv).not.toContain(theirs)
   await a.context.close(); await b.context.close()
 })
+
+test('f) a drawn prompt can be favourited, saved to the Notebook and added to a thread; a name can be starred', async ({ browser }) => {
+  const { context, page } = await newUser(browser)
+  const { branchId } = await addThread(page, 'Prompt target')
+  await page.goto('/#tools')
+  const deck = page.locator('section[aria-labelledby="prompt-deck-title"]')
+  await expect(deck.getByText('Favourites (0)')).toBeVisible()
+  await deck.getByRole('button', { name: 'Draw a prompt' }).click()
+  const prompt = (await deck.locator('.rd-prompt').textContent())!
+  await deck.getByRole('button', { name: '☆ Favourite' }).click()
+  await expect(deck.getByText('Favourites (1)')).toBeVisible()
+  await deck.getByRole('button', { name: 'Save to Notebook' }).click()
+  await expect(deck.getByText('Saved to your Notebook as a thread idea.')).toBeVisible()
+  await deck.getByLabel('Add to a thread').selectOption({ label: 'Prompt target' })
+  await deck.getByRole('button', { name: 'Add to thread notes' }).click()
+  await expect(deck.getByText('Added to the notes on “Prompt target”.')).toBeVisible()
+  expect(await (await page.request.get('/api/reply-drafts')).text()).toContain(JSON.stringify(prompt).slice(1, 30))
+  const inbox = await (await page.request.get('/api/inbox')).json() as { branches: { id: string; notes: string | null }[] }
+  expect(inbox.branches.find(branch => branch.id === branchId)?.notes).toContain(prompt)
+  const names = page.locator('section[aria-labelledby="name-gen-title"]')
+  await names.getByRole('button', { name: 'Generate names' }).click()
+  await names.getByRole('button', { name: /^Save .* to favourites$/ }).first().click()
+  await expect(names.getByText('Favourites (1)')).toBeVisible()
+  await context.close()
+})

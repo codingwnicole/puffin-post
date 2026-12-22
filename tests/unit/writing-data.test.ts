@@ -3,7 +3,7 @@ import { countNames, ERAS, FAMILY_FIRST, generateNames, GENDERS, NAMES, ORIGINS,
 import { inventedNames } from '../../src/web/lib/invented-names'
 import nameData from '../../src/web/data/name-generator.json'
 import sourceData from '../../src/web/data/sources.json'
-import { CATEGORIES, CHARACTER_COUNTS, drawCard, filterCards, GENRES, relax, TONES, type PromptFilters } from '../../src/web/lib/prompt-deck'
+import { CATEGORIES, CHARACTER_COUNTS, dailyCard, drawCard, filterCards, GENRES, relax, TONES, type PromptFilters } from '../../src/web/lib/prompt-deck'
 
 const STYLES = nameData.fictionalStyles
 const any: NameFilters = { part: 'first', origin: '', era: '', gender: '', theme: '' }
@@ -124,5 +124,27 @@ describe('phase 2 names', () => {
     expect(generated.every(name => name.fictionalStyle && name.origin === 'invented' && name.sources[0].id === 'original-names')).toBe(true)
     const shippedRecords = NAMES.filter(name => !name.id.startsWith('gen-'))
     expect(inventedNames(shippedRecords, STYLES).map(name => name.name)).toEqual(generated.map(name => name.name))
+  })
+})
+
+describe('writing tools extras', () => {
+  it('the same seed and filters give the same names, and search narrows by start or meaning', () => {
+    const filters: NameFilters = { part: 'full', origin: '', era: '', gender: '', theme: '' }
+    expect(generateNames(filters, 8, new Set(), [], 'kettle').map(r => r.text)).toEqual(generateNames(filters, 8, new Set(), [], 'kettle').map(r => r.text))
+    const found = generateNames({ ...filters, part: 'first', search: 'ma' }, 8)
+    expect(found.length).toBeGreaterThan(0)
+    expect(found.every(r => r.text.toLowerCase().startsWith('ma') || r.parts[0].meaning?.toLowerCase().includes('ma'))).toBe(true)
+  })
+  it("a writer's own names and prompts join only when included", () => {
+    const own = [{ id: 'own-1', name: 'Zzyra', part: 'first' as const, gender: null, origin: 'mine', originLabel: 'Your names', eras: [], themeTags: [], meaning: null, nativeScript: null, fictionalStyle: null, sources: [] }]
+    const filters: NameFilters = { part: 'first', origin: 'mine', era: '', gender: '', theme: '' }
+    expect(countNames(filters)).toBe(0)
+    expect(generateNames(filters, 8, new Set(), own).map(r => r.text)).toEqual(['Zzyra'])
+    const card = { id: 'own-p', text: 'Mine.', category: 'dialogue', tone: ['fluff'], genre: ['noir'], characterCount: '2', rating: 'general' as const, contentWarnings: [], own: true }
+    const base = { category: '', tone: '', genre: '', characters: '', mature: false }
+    expect(filterCards({ ...base, deck: 'mine' }, [card])).toEqual([card])
+    expect(filterCards(base, [card])).not.toContain(card)
+    expect(dailyCard('2026-12-22')).toBe(dailyCard('2026-12-22'))
+    expect(dailyCard('2026-12-22').rating).toBe('general')
   })
 })
