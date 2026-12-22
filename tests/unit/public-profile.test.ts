@@ -4,7 +4,7 @@ import { emptyCard, THEMES } from '../../src/web/components/TradingCard'
 import { emptyCharacterProfile } from '../../src/shared/character-profile'
 
 const share = { id: 's', workspaceId: 'w', characterId: 'c', slug: 'publicslug', style: 'card' as const, showMoodboard: 1, showPlaylist: 1, showStats: 1, indexable: 0, previewObjectKey: null, disabledByModerator: 0, publicProfileJson: '{}', publicProfilePublishedAt: null }
-const char = { name: 'Wren', iconObjectKey: null, portraitObjectKey: null, cardJson: null }
+const char = { name: 'Wren', color: null, iconObjectKey: null, portraitObjectKey: null, cardJson: null }
 const stats = { total: 3, mine: 2, theirs: 1, rps: ['Tortuga Harbor', 'The Pit & Beyond'] }
 const card = { ...emptyCard(), playlistUrl: 'https://open.spotify.com/playlist/1234567890123456789012', boardUrl: 'https://www.pinterest.com/wren/moodboard/' }
 
@@ -15,6 +15,15 @@ describe('public profile presentation', () => {
     expect(html).toContain(`--sheet:${THEMES[theme].panel[0]}`)
     expect(html).toContain(`--ink:${THEMES[theme].ink}`)
     expect(html).toContain(`--accent:${THEMES[theme].accent}`)
+  })
+  it("shows the character's own color, and ignores a stored value that isn't a color", () => {
+    const own = renderPage(share, { ...char, color: '#2E7D78' }, card, stats, [], 'https://example.test')
+    expect(own).toContain('fill="#2E7D78"')
+    expect(own).toContain('--cc:#2E7D78')
+    expect(renderPage({ ...share, style: 'stats' }, { ...char, color: '#2E7D78' }, card, stats, [], 'https://example.test')).toContain('--cc:#2E7D78')
+    const bad = renderPage(share, { ...char, color: 'red;}body{display:none' }, card, stats, [], 'https://example.test')
+    expect(bad).not.toContain('display:none}body')
+    expect(bad).toBe(renderPage(share, char, card, stats, [], 'https://example.test'))
   })
   it('loads Spotify immediately, stretches the board, and labels turns from the owner perspective', () => {
     const html = renderPage(share, char, card, stats, [], 'https://example.test')

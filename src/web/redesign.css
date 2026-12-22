@@ -371,7 +371,7 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .scene-drawer .branch-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0}
 .scene-drawer .drawer-fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0;margin:0;padding:12px;border:1px solid var(--border);border-radius:12px}
 .scene-drawer .drawer-fieldset legend{padding:0 6px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.scene-drawer .drawer-fieldset label{display:grid;gap:5px;min-width:0;color:var(--text);font-size:13px}
+.scene-drawer .drawer-fieldset label{display:grid;align-content:start;gap:5px;min-width:0;color:var(--text);font-size:13px}
 .scene-drawer .drawer-fieldset .drawer-field-wide{grid-column:1/-1}
 .scene-drawer .drawer-fieldset textarea{width:100%;min-height:92px;max-height:360px;resize:vertical;overflow-y:auto}
 .scene-drawer .branch-editor-footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -406,7 +406,6 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-recap dd{margin:2px 0 0;overflow-wrap:anywhere;font:400 15px/1.5 var(--f-read)}
 .rd-story-settings fieldset{display:grid;gap:4px;min-width:0;margin:12px 0 0;padding:0;border:0}
 .rd-story-settings legend{padding:0;font:600 14px/1.4 var(--f-ui)}
-.rd-story-settings .rd-check{min-height:44px}
 
 /* inline alerts: the legacy rule gave every [role=alert] the floating toast entrance, whose translate(-50%) is only
    right for the centred toast and shoved inline alerts half their width to the left. Inline alerts fade up in place. */
@@ -1266,7 +1265,14 @@ body{background:radial-gradient(900px 520px at 8% -8%,var(--lamp),transparent 65
 
 /* Name generator and prompt deck (owner's research pack, 2026-12-21). */
 .rd-tool-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 16px;align-items:end}
-.rd-check{display:flex;align-items:center;gap:8px}
+.rd-tool-filters>*,.rd-tool-filters :is(select,input){min-width:0}
+.rd-tool-filters>label>:is(select,input:not([type=checkbox])){width:100%}
+label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
+.rd-check input[type=checkbox]{flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0}
+.tool-details summary{display:list-item;align-content:center;min-height:44px;cursor:pointer} /* the phone rule in styles.css turns summaries into flex, which hides their triangle */
+.tool-details>summary h3{display:inline}
+.tool-details[open]>summary{margin-bottom:8px}
+.tool-details>div{display:grid;gap:12px}
 .rd-name-list{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0}
 .rd-name-native{color:var(--muted);font-weight:400}
 .rd-prompt-card{margin:0;display:grid;gap:6px}

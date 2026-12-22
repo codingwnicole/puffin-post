@@ -133,6 +133,7 @@ test('f) a drawn prompt can be favourited, saved to the Notebook and added to a 
   const { branchId } = await addThread(page, 'Prompt target')
   await page.goto('/#tools')
   const deck = page.locator('section[aria-labelledby="prompt-deck-title"]')
+  await deck.getByRole('heading', { name: 'Prompt deck' }).click()
   await expect(deck.getByText('Favourites (0)')).toBeVisible()
   await deck.getByRole('button', { name: 'Draw a prompt' }).click()
   const prompt = (await deck.locator('.rd-prompt').textContent())!
@@ -154,6 +155,7 @@ test('f) a drawn prompt can be favourited, saved to the Notebook and added to a 
   await deck.getByRole('button', { name: 'Remix' }).click()
   await expect(deck.locator('.rd-prompt')).toContainText(keptText.slice(1)) // the first letter may be capitalised in the sentence
   const names = page.locator('section[aria-labelledby="name-gen-title"]')
+  await names.getByRole('heading', { name: 'Name generator' }).click()
   await names.getByRole('button', { name: 'Generate names' }).click()
   await names.getByRole('button', { name: /^Save .* to favourites$/ }).first().click()
   await expect(names.getByText('Favourites (1)')).toBeVisible()

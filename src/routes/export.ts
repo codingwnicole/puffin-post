@@ -15,7 +15,7 @@ export function exportRoutes() {
       notes: branch.notes, lastActivityAt: branch.lastActivityAt ?? '',
       storySoFar: [branch.summaryCard, branch.summaryBody].filter(Boolean).join('\n\n'),
     })))
-    c.header('Content-Disposition', 'attachment; filename="puffin-post-export.csv"')
+    c.header('Content-Disposition', 'attachment; filename="rp-thread-buddy-export.csv"')
     c.header('X-Content-Type-Options', 'nosniff')
     return c.text(csv, 200, { 'Content-Type': 'text/csv; charset=utf-8' })
   })
