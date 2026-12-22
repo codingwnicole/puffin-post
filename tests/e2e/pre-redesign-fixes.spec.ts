@@ -83,3 +83,52 @@ test('the phone quick note is saved to the Notebook on Enter', async ({ browser 
   expect(drafts.some(draft => draft.title === 'Ask Ash about the heist' && draft.purpose === 'note')).toBe(true)
   await ctx.close()
 })
+
+test('command menu arrows run through threads and characters, not only pages', async ({ browser }) => {
+  const { ctx, page } = await signedIn(browser)
+  await page.request.post('/api/characters', { data: { name: 'Settling Wren' } })
+  await page.goto('/#dashboard'); await page.reload()
+  await page.locator('.rd-side .rd-search').click()
+  const menu = page.getByRole('dialog', { name: 'Command menu' })
+  const input = menu.getByRole('combobox')
+  await input.fill('settling')
+  await expect(menu.getByRole('option', { name: 'Settling Wren', selected: true })).toBeVisible()
+  await input.fill('sett')
+  await expect(menu.getByRole('option')).toHaveText(['Settings', 'Settling Wren'])
+  await input.press('ArrowDown')
+  await expect(menu.getByRole('option', { selected: true })).toHaveText('Settling Wren')
+  await input.press('Enter')
+  await expect(page).toHaveURL(/#character\//)
+
+  // Tools are found by what they do, wherever they live.
+  await page.locator('.rd-side .rd-search').click()
+  for (const [words, target] of [['focus', 'Focus timer'], ['prompt', 'Writing tools'], ['dice', 'Writing tools']]) {
+    await input.fill(words)
+    await expect(menu.getByRole('option').first()).toContainText(target)
+  }
+  await ctx.close()
+})
+
+test('word count and case converter keep separate text', async ({ browser }) => {
+  const { ctx, page } = await signedIn(browser)
+  await page.goto('/#tools'); await page.reload()
+  await page.getByLabel('Word count draft').fill('one two three')
+  await expect(page.getByLabel('Case converter draft')).toHaveValue('')
+  await page.getByLabel('Case converter draft').fill('LOUD WORDS')
+  await expect(page.locator('.tool-output', { hasText: 'Loud words' })).toBeVisible()
+  await expect(page.getByLabel('Word count draft')).toHaveValue('one two three')
+  await ctx.close()
+})
+
+test('a character idea shows its stage once, in the same words as the form', async ({ browser }) => {
+  const { ctx, page } = await signedIn(browser)
+  await page.request.post('/api/character-planner', { data: { name: 'A tired harbour pilot', notes: '', state: 'idea' } })
+  await page.goto('/#planner'); await page.reload()
+  const card = page.locator('.planner-card', { hasText: 'A tired harbour pilot' })
+  await expect(card.getByRole('heading', { level: 2 })).toBeVisible()
+  await expect(card.getByText('Idea', { exact: true })).toHaveCount(1)
+  await expect(page.getByText('Spark')).toHaveCount(0)
+  const add = card.getByRole('button', { name: 'Add to characters' })
+  expect(await add.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await ctx.close()
+})

@@ -1,6 +1,6 @@
 import { confirmAction } from '../lib/confirm'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { api, type TrackingOptions } from '../lib/api'
+import { api } from '../lib/api'
 import { useEntered } from '../lib/motion'
 import { humanTag } from '../lib/tumblr-links'
 import AssignBlogForm, { blogLabel, type Assignment, type Connection } from '../components/AssignBlogForm'
@@ -16,12 +16,12 @@ const CONNECT_ERRORS:Record<string,string>={
 const fmtTime=(value:string)=>new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(value))
 
 export default function ConnectionsPage() {
-  const [connections, setConnections] = useState<Connection[]>([]), [loaded, setLoaded] = useState(false), [characters, setCharacters] = useState<TrackingOptions['characters']>([])
+  const [connections, setConnections] = useState<Connection[]>([]), [loaded, setLoaded] = useState(false), [characters, setCharacters] = useState<{ id: string; name: string; color?: string | null }[]>([])
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [assigning, setAssigning] = useState(false), [busy, setBusy] = useState(false)
   const alive = useRef(true)
-  const load = () => Promise.all([api<Connection[]>('/connections'), api<TrackingOptions>('/starters/options')]).then(([nextConnections, options]) => {
+  const load = () => Promise.all([api<Connection[]>('/connections'), api<typeof characters>('/characters')]).then(([nextConnections, cast]) => {
     if (!alive.current) return
-    setConnections(nextConnections); setCharacters(options.characters); setLoaded(true)
+    setConnections(nextConnections); setCharacters(cast); setLoaded(true)
   })
   useEffect(() => {
     alive.current = true
@@ -56,7 +56,7 @@ export default function ConnectionsPage() {
       return <article className="tracking-card connection-card rd-connection" style={{ '--i': index } as CSSProperties} key={connection.id}>
         <header className="rd-connection-head"><div><h2>Tumblr account{connections.length > 1 ? ` ${index + 1}` : ''}</h2><p className="connection-sync"><strong>{connection.status === 'active' ? 'Connected' : 'Needs reconnecting'}</strong>{connection.lastSynced ? ` · last checked ${fmtTime(connection.lastSynced)}` : ''}</p></div><button type="button" className="text-button connection-remove" disabled={busy} onClick={() => void removeAccount(connection)}>Remove account</button></header>
         {broken && <p className="connection-sync-error" role="alert">{connection.lastError ? `Last check failed${connection.lastErrorAt ? ` on ${fmtTime(connection.lastErrorAt)}` : ''}: ${connection.lastError} ` : ''}<a href="/api/tumblr/connect">Reconnect Tumblr</a></p>}
-        {connection.blogs.length ? <><p className="field-help">Your main blog and every sideblog on this login. Tumblr treats them as one account, so any of them can hold a character.</p><ul className="blog-list">{connection.blogs.map(value => { const writers = connection.assignments.filter(item => item.blogIdentifier === value); return <li key={value} data-assigned={writers.length > 0 || undefined}><div className="connected-blog-heading"><strong className="rd-blog-name">{blogLabel(value)}</strong><span>{writers.length ? `${writers.length} ${writers.length === 1 ? 'character' : 'characters'}` : 'No character yet'}</span></div>{writers.length > 0 && <ul className="connection-assignment-list">{writers.map(item => <li key={item.id}><span><strong>{item.characterName}</strong> {item.characterTag ? <>posts tagged <span className="rd-tag">#{humanTag(item.characterTag)}</span></> : 'writes every post here'}</span><button type="button" className="text-button" disabled={busy} aria-label={`Unassign ${item.characterName} from ${blogLabel(value)}`} onClick={() => void unassign(connection, item)}>Unassign</button></li>)}</ul>}</li> })}</ul></> : <p>Tumblr sent back no blogs for this account. <a href="/api/tumblr/connect">Reconnect Tumblr</a> to try again.</p>}
+        {connection.blogs.length ? <><p className="field-help">Your main blog and every sideblog on this login. Tumblr treats them as one account, so any of them can hold a character.</p><ul className="blog-list">{connection.blogs.map(value => { const writers = connection.assignments.filter(item => item.blogIdentifier === value); return <li key={value} data-assigned={writers.length > 0 || undefined}><div className="connected-blog-heading"><strong className="rd-blog-name">{blogLabel(value)}</strong><span>{writers.length ? `${writers.length} ${writers.length === 1 ? 'character' : 'characters'}` : 'No character yet'}</span></div>{writers.length > 0 && <ul className="connection-assignment-list">{writers.map(item => <li key={item.id} style={{ '--cc': characters.find(one => one.id === item.characterId)?.color ?? undefined } as CSSProperties}><span><strong>{item.characterName}</strong> {item.characterTag ? <>posts tagged <span className="rd-tag">#{humanTag(item.characterTag)}</span></> : 'writes every post here'}</span><button type="button" className="text-button" disabled={busy} aria-label={`Unassign ${item.characterName} from ${blogLabel(value)}`} onClick={() => void unassign(connection, item)}>Unassign</button></li>)}</ul>}</li> })}</ul></> : <p>Tumblr sent back no blogs for this account. <a href="/api/tumblr/connect">Reconnect Tumblr</a> to try again.</p>}
       </article> })}</div>
   </section>
 }

@@ -59,7 +59,7 @@ export function boardLabel(url: string): string {
   try { return new URL(url).pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') ?? '' } catch { return '' }
 }
 
-export function Side({ side, name, profile, stats, portrait, moodboard = [], uid }: { side: 'front' | 'back' | 'mood'; name: string; profile: CardProfile; stats: CardStats; portrait: string | null; moodboard?: string[]; uid: string }) {
+export function Side({ side, name, profile, stats, portrait, moodboard = [], uid, color }: { side: 'front' | 'back' | 'mood'; name: string; color?: string | null; profile: CardProfile; stats: CardStats; portrait: string | null; moodboard?: string[]; uid: string }) {
   const t: Theme = THEMES[profile.theme] ?? THEMES.holo
   const id = (key: string) => `${uid}-${side}-${key}`
   const label = { fill: t.sub, fontFamily: t.sans, fontSize: 14, letterSpacing: 2 } as const
@@ -74,13 +74,20 @@ export function Side({ side, name, profile, stats, portrait, moodboard = [], uid
   const tracks = profile.tracklist.slice(0, 3)
   const hasThemeSong = Boolean(profile.song.trim() || profile.artist.trim())
   const favoriteY = hasThemeSong ? 770 : 710
+  // Front rows the writer left empty are not drawn at all; the portrait grows into their space, so a new card is a big
+  // portrait and a name instead of a form full of dashes. '#b07a9e' is the never-chosen default colour
+  // (public-share.ts treats it the same way).
+  const hasFacts = Boolean(profile.age || profile.birthdate), hasFavorite = Boolean(profile.favoriteColor && profile.favoriteColor !== '#b07a9e')
+  const belowFacts = hasFacts ? 0 : 56, belowQuote = belowFacts + (profile.quote ? 0 : 132), grow = belowQuote + (hasFavorite ? 0 : 60)
+  const down = (px: number) => `translate(0 ${px})`, portraitH = 330 + grow
   return <svg viewBox="0 0 640 860" xmlns="http://www.w3.org/2000/svg" role="img" aria-label={`${name}'s card, ${side}`} data-side={side}>
     <defs>
       <linearGradient id={id('bg')} x1="0" y1="0" x2="1" y2="1">{t.bg.map((c, i) => <stop key={i} offset={i / 2} stopColor={c} />)}</linearGradient>
       <linearGradient id={id('foil')} x1="0" y1="0" x2="1" y2="1">{t.foil.map((c, i) => <stop key={i} offset={i / (t.foil.length - 1)} stopColor={c} />)}</linearGradient>
       <linearGradient id={id('panel')} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={t.panel[0]} stopOpacity={.92} /><stop offset="1" stopColor={t.panel[1]} stopOpacity={.92} /></linearGradient>
+      {color && <linearGradient id={id('shade')} x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stopColor="#fff" stopOpacity={.22} /><stop offset=".4" stopColor="#fff" stopOpacity={0} /><stop offset="1" stopColor="#000" stopOpacity={.38} /></linearGradient>}
       <filter id={id('shadow')}><feDropShadow dx="0" dy="2" stdDeviation="4" floodColor={t.panel[1]} floodOpacity=".4" /></filter>
-      {side === 'front' && <clipPath id={id('portrait')}><rect x={40} y={70} width={560} height={330} rx={Math.min(t.corner * 2, 40)} /></clipPath>}
+      {side === 'front' && <clipPath id={id('portrait')}><rect x={40} y={70} width={560} height={portraitH} rx={Math.min(t.corner * 2, 40)} /></clipPath>}
       {side === 'mood' && Array.from({ length: 12 }, (_, i) => { const x = 40 + (i % 3) * 192, y = 70 + Math.floor(i / 3) * 155; return <clipPath key={i} id={id('tile' + i)}><rect x={x} y={y} width={186} height={149} rx={Math.min(t.corner, 12)} /></clipPath> })}
     </defs>
     <rect x={6} y={6} width={628} height={848} rx={t.corner + 14} fill={`url(#${id('bg')})`} stroke={`url(#${id('foil')})`} strokeWidth={10} />
@@ -90,20 +97,21 @@ export function Side({ side, name, profile, stats, portrait, moodboard = [], uid
     {glyph && symbolText(320, 832, 18)}
     {side === 'front' ? <>
       <g clipPath={`url(#${id('portrait')})`}>
-        <rect x={40} y={70} width={560} height={330} fill={`url(#${id('panel')})`} />
-        {portrait ? <image href={portrait} x={40} y={70} width={560} height={330} preserveAspectRatio="xMidYMid slice" /> : <text x={320} y={262} textAnchor="middle" fill={t.accent} fontFamily={t.font} fontSize={110}>{initials}</text>}
+        <rect x={40} y={70} width={560} height={portraitH} fill={`url(#${id('panel')})`} />
+        {!portrait && color && <><rect x={40} y={70} width={560} height={portraitH} fill={color} /><rect x={40} y={70} width={560} height={portraitH} fill={`url(#${id('shade')})`} /></>}
+        {portrait ? <image href={portrait} x={40} y={70} width={560} height={portraitH} preserveAspectRatio="xMidYMid slice" /> : <text x={320} y={108 + portraitH / 2} textAnchor="middle" fill={color ? '#fff' : t.accent} fontFamily={t.font} fontSize={110 + grow / 4}>{initials}</text>}
       </g>
-      <rect x={40} y={70} width={560} height={330} rx={Math.min(t.corner * 2, 40)} fill="none" stroke={`url(#${id('foil')})`} strokeWidth={3} />
-      {box(420, 70, { stroke: `url(#${id('foil')})`, strokeOpacity: 1, strokeWidth: 2 })}
+      <rect x={40} y={70} width={560} height={portraitH} rx={Math.min(t.corner * 2, 40)} fill="none" stroke={`url(#${id('foil')})`} strokeWidth={3} />
+      <g transform={down(grow)}>{box(420, 70, { stroke: `url(#${id('foil')})`, strokeOpacity: 1, strokeWidth: 2 })}
       {glyph && symbolText(74, 468, 30)}
-      {(() => { const display = profile.nickname || name; return <text x={glyph ? 104 : 62} y={468} fill={t.ink} fontFamily={t.font} fontSize={fitSize(display, 16, 40, 22)}>{display.slice(0, 34)}</text> })()}
-      {box(506, 44)}<text x={60} y={533} {...label}>AGE</text><text x={120} y={534} {...body} fontSize={20}>{profile.age || '-'}</text><text x={330} y={533} {...label}>BIRTHDATE</text><text x={440} y={534} {...body} fontSize={20}>{profile.birthdate || '-'}</text>
-      {box(562, 120)}<text x={56} y={596} fill={t.accent} fontFamily={t.font} fontSize={34}>"</text>
-      {(() => { const q = profile.quote || 'A line that captures them.'; const fs = fitSize(q, 60, 27, 18); const lh = Math.round(fs * 1.3); const lines = wrap(q, Math.round(46 * 22 / fs), 4); const start = 622 - (lines.length - 1) * lh / 2; return lines.map((line, i) => <text key={i} x={320} y={start + i * lh} textAnchor="middle" {...body} fontStyle="italic" fontSize={fs}>{line}</text>) })()}
-      {hasThemeSong && <>{box(694, 56)}<circle cx={70} cy={722} r={15} fill="none" stroke={t.ink} strokeWidth={2} /><path d="M65 714l13 8-13 8z" fill={t.ink} />
+      {(() => { const display = profile.nickname || name; return <text x={glyph ? 104 : 62} y={468} fill={t.ink} fontFamily={t.font} fontSize={fitSize(display, 16, 40, 22)}>{display.slice(0, 34)}</text> })()}</g>
+      {hasFacts && <g transform={down(grow)}>{box(506, 44)}{profile.age && <><text x={60} y={533} {...label}>AGE</text><text x={120} y={534} {...body} fontSize={20}>{profile.age}</text></>}{profile.birthdate && <><text x={330} y={533} {...label}>BIRTHDATE</text><text x={440} y={534} {...body} fontSize={20}>{profile.birthdate}</text></>}</g>}
+      {profile.quote && <g transform={down(grow - belowFacts)}>{box(562, 120)}<text x={56} y={596} fill={t.accent} fontFamily={t.font} fontSize={34}>"</text>
+      {(() => { const q = profile.quote; const fs = fitSize(q, 60, 27, 18); const lh = Math.round(fs * 1.3); const lines = wrap(q, Math.round(46 * 22 / fs), 4); const start = 622 - (lines.length - 1) * lh / 2; return lines.map((line, i) => <text key={i} x={320} y={start + i * lh} textAnchor="middle" {...body} fontStyle="italic" fontSize={fs}>{line}</text>) })()}</g>}
+      {hasThemeSong && <g transform={down(grow - belowQuote)}>{box(694, 56)}<circle cx={70} cy={722} r={15} fill="none" stroke={t.ink} strokeWidth={2} /><path d="M65 714l13 8-13 8z" fill={t.ink} />
       <text x={98} y={716} {...label}>THEME SONG</text>{(() => { const songLine = profile.song + (profile.artist ? ' - ' + profile.artist : ''); const readableLine = wrap(songLine, 40, 1)[0] ?? ''; return <text x={98} y={738} {...body} fontSize={fitSize(readableLine, 40, 19, 15)}>{readableLine}</text> })()}
-      {Array.from({ length: 22 }, (_, i) => { const h = 6 + ((i * 7) % 11) * 2; return <rect key={i} x={460 + i * 6} y={722 - h / 2} width={3} height={h} fill={t.sub} opacity={.8} /> })}</>}
-      {box(favoriteY, 44)}<text x={60} y={favoriteY + 27} {...label}>FAVORITE COLOR</text>{/* '#b07a9e' is the never-chosen default (public-share.ts treats it the same way): show no colour the writer didn't pick. */}{profile.favoriteColor && profile.favoriteColor !== '#b07a9e' && <rect x={430} y={favoriteY + 10} width={150} height={24} rx={6} fill={profile.favoriteColor} stroke={t.ink} strokeOpacity={.5} />}
+      {Array.from({ length: 22 }, (_, i) => { const h = 6 + ((i * 7) % 11) * 2; return <rect key={i} x={460 + i * 6} y={722 - h / 2} width={3} height={h} fill={t.sub} opacity={.8} /> })}</g>}
+      {hasFavorite && <g transform={down(grow - belowQuote)}>{box(favoriteY, 44)}<text x={60} y={favoriteY + 27} {...label}>FAVORITE COLOR</text><rect x={430} y={favoriteY + 10} width={150} height={24} rx={6} fill={profile.favoriteColor} stroke={t.ink} strokeOpacity={.5} /></g>}
     </> : side === 'back' ? <>
       {box(70, 200)}<text x={60} y={100} {...label}>THREAD STATS</text>
       {([['THREADS', stats.total], ['MY TURN', stats.mine], ['THEIR TURN', stats.theirs]] as const).map(([what, value], i) => <g key={what}><text x={133 + i * 187} y={185} textAnchor="middle" fill={t.ink} fontFamily={t.font} fontSize={64}>{value}</text><text x={133 + i * 187} y={215} textAnchor="middle" {...label}>{what}</text></g>)}
@@ -113,13 +121,13 @@ export function Side({ side, name, profile, stats, portrait, moodboard = [], uid
         {wrap(stats.rps.join(' · '), 52, 2).map((line, i) => <text key={line+i} x={320} y={247 + i * 17} textAnchor="middle" fill={t.accent} fontFamily={t.font} fontStyle="italic" fontSize={18}>{line}</text>)}
       </>}
       {box(286, 250)}<text x={60} y={316} {...label}>FUN FACTS</text>
-      {(() => { const facts = [0,1,2,3,4].map(i => (profile.facts[i] || '-').slice(0, 60)); let fs = 19; let wr: string[][] = []; for (; fs >= 14; fs--) { wr = facts.map(f => wrap(f, Math.round(56 * 19 / fs), 2)); if (wr.reduce((s, l) => s + l.length, 0) * Math.round(fs * 1.35) <= 180) break } const lh = Math.round(fs * 1.35); let y = 358; return facts.map((_, i) => { const sy = y; y += wr[i].length * lh + 2; return <g key={i}>{glyph ? symbolText(66, sy, 16) : <circle cx={66} cy={sy - 6} r={3} fill={t.accent} />}{wr[i].map((line, j) => <text key={j} x={88} y={sy + j * lh} {...body} fontSize={fs}>{line}</text>)}</g> }) })()}
+      {(() => { const facts = profile.facts.map(fact => fact.slice(0, 60)).filter(Boolean); let fs = 19; let wr: string[][] = []; for (; fs >= 14; fs--) { wr = facts.map(f => wrap(f, Math.round(56 * 19 / fs), 2)); if (wr.reduce((s, l) => s + l.length, 0) * Math.round(fs * 1.35) <= 180) break } const lh = Math.round(fs * 1.35); let y = 358; return facts.map((_, i) => { const sy = y; y += wr[i].length * lh + 2; return <g key={i}>{glyph ? symbolText(66, sy, 16) : <circle cx={66} cy={sy - 6} r={3} fill={t.accent} />}{wr[i].map((line, j) => <text key={j} x={88} y={sy + j * lh} {...body} fontSize={fs}>{line}</text>)}</g> }) })()}
       {box(552, 120, { width: 272 })}{box(552, 120, { x: 328, width: 272 })}
       <text x={60} y={580} {...label}>LIKES</text><text x={348} y={580} {...label}>DISLIKES</text>
-      {wrap(profile.likes || '-', 24, 3).map((line, i) => <text key={'l' + i} x={60} y={608 + i * 24} {...body} fontSize={19}>{line}</text>)}
-      {wrap(profile.dislikes || '-', 24, 3).map((line, i) => <text key={'d' + i} x={348} y={608 + i * 24} {...body} fontSize={19}>{line}</text>)}
+      {wrap(profile.likes, 24, 3).map((line, i) => <text key={'l' + i} x={60} y={608 + i * 24} {...body} fontSize={19}>{line}</text>)}
+      {wrap(profile.dislikes, 24, 3).map((line, i) => <text key={'d' + i} x={348} y={608 + i * 24} {...body} fontSize={19}>{line}</text>)}
       {box(688, 150)}<text x={60} y={718} {...label}>MISC. / NOTES</text>
-      {wrap(profile.notes || '-', 54, 4).map((line, i) => <text key={i} x={60} y={748 + i * 26} {...body} fontSize={19}>{line}</text>)}
+      {wrap(profile.notes, 54, 4).map((line, i) => <text key={i} x={60} y={748 + i * 26} {...body} fontSize={19}>{line}</text>)}
     </> : <>
       {moodTiles.length > 0 ? <>
         {Array.from({ length: 12 }, (_, i) => {
@@ -149,7 +157,7 @@ export function Side({ side, name, profile, stats, portrait, moodboard = [], uid
 
 /** Flip between the printable front and details back. Moodboards stay available to exports and profiles,
  * but never occupy a physical flip face: legacy cards with board/playlist data otherwise flashed it mid-turn. */
-export default function TradingCard({ name, profile, stats, portrait, moodboard, initialSide = 'front' }: { name: string; profile: CardProfile; stats: CardStats; portrait: string | null; moodboard?: string[]; initialSide?: 'front' | 'back' }) {
+export default function TradingCard({ name, profile, stats, portrait, moodboard, initialSide = 'front', color }: { name: string; color?: string | null; profile: CardProfile; stats: CardStats; portrait: string | null; moodboard?: string[]; initialSide?: 'front' | 'back' }) {
   const hasMoodboard = (moodboard?.length ?? 0) > 0 || !!profile.boardUrl || !!profile.playlistUrl || (profile.tracklist?.length ?? 0) > 0
   const [flipped, setFlipped] = useState(initialSide === 'back')
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
@@ -162,7 +170,7 @@ export default function TradingCard({ name, profile, stats, portrait, moodboard,
     event.currentTarget.style.setProperty('--shadow-x', `${(0.5 - x) * 26}px`); event.currentTarget.style.setProperty('--shadow-y', `${18 + y * 12}px`)
   }
   const leave = (event: PointerEvent<HTMLDivElement>) => { for (const key of ['--rx', '--ry', '--mx', '--my', '--shadow-x', '--shadow-y']) event.currentTarget.style.removeProperty(key) }
-  const face = (side: 'front' | 'back' | 'mood') => <Side side={side} name={name} profile={profile} stats={stats} portrait={side === 'front' ? portrait : null} moodboard={side === 'mood' ? moodboard : undefined} uid={uid} />
+  const face = (side: 'front' | 'back' | 'mood') => <Side side={side} name={name} profile={profile} stats={stats} portrait={side === 'front' ? portrait : null} moodboard={side === 'mood' ? moodboard : undefined} uid={uid} color={color} />
   return <div className="tcard" data-theme-id={profile.theme} data-flipped={flipped || undefined} onPointerMove={move} onPointerLeave={leave} style={{ '--card-glow': THEMES[profile.theme]?.accent, '--card-foil': THEMES[profile.theme]?.foil[1] } as CSSProperties}>
     <button type="button" className="tcard-inner" aria-pressed={flipped} aria-label={`Flip ${name}'s card to the ${flipped ? 'front' : 'back'}`} onClick={() => setFlipped(current => !current)}>
       <span className="tcard-flip">

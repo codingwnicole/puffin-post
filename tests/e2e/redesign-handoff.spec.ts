@@ -72,7 +72,7 @@ test('adding a second character to a blog adds tags without removing the first a
   const connections = [{ id: 'k1', status: 'active', blogs: ['shared.tumblr.com'], assignments: [
     { id: 'a1', characterId: 'c1', characterName: 'Ada', blogIdentifier: 'shared.tumblr.com', displayLabel: 'shared', characterTag: null },
   ] }]
-  await mock(page, { '/connections': connections, '/starters/options': { characters: [{ id: 'c1', name: 'Ada' }, { id: 'c2', name: 'Bram Holt' }], partners: [] } }, posts)
+  await mock(page, { '/connections': connections, '/characters': [{ id: 'c1', name: 'Ada' }, { id: 'c2', name: 'Bram Holt' }] }, posts)
   await page.goto('/#connections')
   await page.getByRole('combobox', { name: 'Character', exact: true }).selectOption('c2')
   await expect(page.getByText('Ada already writes here.')).toBeVisible()

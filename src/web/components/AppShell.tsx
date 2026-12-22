@@ -154,7 +154,7 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
   }, [page])
 
   const search = <button type="button" className="rd-search" aria-label="Search / commands" onClick={() => setCommandOpen(true)} aria-keyshortcuts="Control+K Meta+K"><Icon name="search" /><span>Search / commands</span><kbd>{shortcutKey}</kbd></button>
-  const brand = <div className="rd-brand"><a href={signedIn ? '#dashboard' : '/'} className="rd-brand-home" aria-label="RP Thread Buddy"><span className="rd-brand-mark" aria-hidden="true">RP</span><span className="rd-brand-name">RP Thread Buddy</span></a>{signedIn && <span className="rd-beta">Private beta</span>}</div>
+  const brand = <div className="rd-brand"><a href={signedIn ? '#dashboard' : '/'} className="rd-brand-home"><span className="rd-brand-mark" aria-hidden="true">RP</span><span className="rd-brand-name">RP Thread Buddy</span></a>{signedIn && <span className="rd-beta">Private beta</span>}</div>
 
   return <div className={`rd-shell${signedIn ? '' : ' rd-guest'}`}>
     <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>Skip to content</a>
@@ -182,8 +182,8 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
     <div className="rd-sheet-wrap">
       <main id="main-content" tabIndex={-1}>{offline && <p className="offline-banner" role="status">You're offline. Changes can't be saved until you're back online.</p>}{children}</main>
     </div>
-    {<DeskRail />}
-    {<DeskBar />}
+    {signedIn && <DeskRail />}
+    {signedIn && <DeskBar />}
     {signedIn && <nav className="rd-tabbar" aria-label="Primary (phone)">
       {tabs.map(([item, label, icon]) => <a key={item} className="rd-tab" href={`#${item}`} aria-current={page === item ? 'page' : undefined} onPointerEnter={navPrefetch(item)}><Icon name={icon} />{label}</a>)}
       <div className={`rd-more${menuOpen ? ' is-open' : ''}`} style={{ display: 'contents' }}>
