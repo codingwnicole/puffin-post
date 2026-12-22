@@ -39,8 +39,8 @@ What neighbouring trackers can't truthfully claim, all together:
 
 ## Capabilities and Constraints
 
-- **Core:** Home (Dashboard) of replies you owe and waiting scenes grouped by RP section and character; threads with replies; Tumblr activity and "Check Tumblr now"; characters with character cards, moodboards, playlists and RP sections; character ideas (formerly character planner); Notebook (formerly Parking Lot); writing tools (timed writing, focus timer, word count, case converter, title builder, symbols); public character pages and embeds; CSV export; account deletion; support board and site roadmap.
-- **Terms writers use:** thread, scene, reply, your turn / their turn / next up, RP section, character, partner, Notebook. (Internal names such as "starter" and "reply branch" remain in code and API.)
+- **Core:** Home (Dashboard) of replies you owe and waiting scenes grouped by RP and character; threads with replies; Tumblr activity and "Check Tumblr now"; characters with character cards, moodboards, playlists and RP sections; character ideas (formerly character planner); Notebook (formerly Parking Lot); writing tools (timed writing, focus timer, word count, case converter, title builder, symbols); public character pages and embeds; CSV export; account deletion; support board and site roadmap.
+- **Terms writers use:** thread, reply, your turn / their turn / on hold, RP, character, partner, Notebook. (Internal names such as "starter" and "reply branch" remain in code and API.)
 - **Hard constraints (from AGENTS.md):** user-facing name is "RP Thread Buddy"; internal `puffinpost` / `threadums` / `puffin-*` identifiers are never renamed for branding; frontend work does not change API contracts or the database schema; never deploy or write to the live database without a fresh yes from the owner.
 - **Anything on the live site must survive a redesign.** Removing a live feature needs the owner's say-so.
 - **In progress or undecided:** Discord integration (bot and DMs, shown as "coming soon"); writing goals (needs API work); other platforms beyond Tumblr.
@@ -48,7 +48,7 @@ What neighbouring trackers can't truthfully claim, all together:
 ## Brand Commitments
 
 - Name: RP Thread Buddy (formerly Puffin Post; dev name Threadums). Canonical domain rpthreadbuddy.app.
-- Voice: warm, plain, writer-to-writer, using RP writers' own words ("scenes on your desk", "waiting on a partner"). It doesn't sound like corporate software.
+- Voice: warm, plain, writer-to-writer, using RP writers' own words ("replies to write", "waiting on a partner"). It doesn't sound like corporate software.
 - The approved visual direction is "The Writer's Desk" (prototype in `docs/redesign/prototype.html`, decisions in `docs/redesign/HANDOFF.md`). Visual details live there and in code, not in this file.
 - Icon credits (chikin icons, Ayub Irawan, wishforge.games, CC BY 4.0) stay visible in the app.
 

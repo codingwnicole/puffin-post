@@ -1304,3 +1304,5 @@ body{background:radial-gradient(900px 520px at 8% -8%,var(--lamp),transparent 65
 .planner-card-heading .initials-avatar{flex:0 0 56px;width:56px;height:56px;box-shadow:var(--e1)}
 .rd-shell main .sprint-entry h2{margin:0;font:400 23px/1.2 var(--f-display)}
 .rd-shell main .lane-filter select{max-width:260px}
+.planner-card-heading{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.planner-card-heading>div{flex:1 1 160px;min-width:160px}

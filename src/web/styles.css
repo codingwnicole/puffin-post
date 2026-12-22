@@ -117,8 +117,8 @@ dialog.onboarding-overlay::backdrop{background:transparent}
 .preserve-lines{overflow-wrap:anywhere;word-break:break-word}
 /* Planner cards share the overflow class: let the heading's text column and the actions row shrink & wrap inside the grid track. */
 .planner-card{overflow:hidden;min-width:0}
-.planner-card-heading{display:flex;align-items:flex-start;gap:.75rem;min-width:0}
-.planner-card-heading>div{min-width:0;flex:1}
+
+
 
 .planner-faceclaim{min-width:0;overflow-wrap:anywhere}
 .planner-stage{flex:none;white-space:nowrap}
@@ -365,7 +365,6 @@ button,.button,.open-tumblr{max-inline-size:100%;overflow-wrap:anywhere}
   .theme-menu,.tool-grid,.planner-grid,.activity-controls,.thread-format-inputs{grid-template-columns:1fr!important}
   .connection-card>div{align-items:flex-start;flex-wrap:wrap}
   .status-badge{margin-left:auto}
-  .planner-card-heading{gap:.7rem}
   .activity-row{grid-template-columns:1fr!important}
   .activity-actions{justify-content:stretch}
   .activity-actions>*{flex:1 1 auto}

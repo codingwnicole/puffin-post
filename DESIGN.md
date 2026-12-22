@@ -2,7 +2,7 @@
 name: RP Thread Buddy
 description: A thread tracker and writing desk for roleplay writers, built as warm paper under a desk lamp.
 colors:
-  paper: "#F3EEE5"
+  paper: "#EAE2D5"
   sheet: "#FBF8F2"
   sheet-inset: "#F5EFE6"
   sheet-quiet: "#EDE5D9"
@@ -125,7 +125,7 @@ components:
 
 **Creative North Star: "The Writer's Desk"**
 
-The app is a writer's desk at night. The page is paper (#F3EEE5) under a desk lamp, a soft warm glow in the top-left corner. The work happens on a sheet laid over it, slightly crooked, with a second sheet peeking out underneath. Navigation is a set of folder tabs on the left; the active tab joins the sheet you are working on. Optional tools (a focus timer, music, a quick note) sit in a desk rail on the right at wide sizes.
+The app is a writer's desk at night. The desk is paper (#EAE2D5) under a lamp: a warm glow at the top of the page sheet (#F6F0E6), which sits lighter than the desk, with cards (#FFFDF9) lighter again. The work happens on a sheet laid over it, slightly crooked, with a second sheet peeking out underneath. Navigation is a set of folder tabs on the left; the active tab joins the sheet you are working on. Optional tools (a focus timer, music, a quick note) sit in a desk rail on the right at wide sizes.
 
 The feel is tactile and playful inside a calm, readable frame. Things respond like objects on a desk: buttons press down, a card settles with a small overshoot when it becomes your turn, the spin wheel spins and lands, ticks and posts arrive one after another. The frame stays plain so the writer's own words and the turn colours carry the personality: type and colour do the expressive work, not decoration. Dark mode is a re-tinted night desk, not an inversion.
 
@@ -134,7 +134,7 @@ Density is moderate. The Dashboard and lists are scannable at a glance on a phon
 **Key Characteristics:**
 - Warm paper ground, one sheet per page, a second sheet behind it.
 - Young Serif headlines, Figtree interface text, Newsreader for writing and premises.
-- Turn colours as the product's own language: plum for your turn, blue outline for their turn, a quiet brown for queued.
+- Turn colours as the product's own language: plum for your turn, blue outline for their turn, a quiet brown for "On hold" (stored as `queued`).
 - One filled sage button per area; everything else secondary or text.
 - Springy, physical motion that switches off completely under reduced motion.
 
@@ -152,7 +152,7 @@ A restrained warm-neutral palette with one sage accent and a small set of meanin
 
 ### Tertiary
 - **Fern, new scene** (new-scene / new-scene-tint): new or connected things, success notes.
-- **Ledger Brown, queued** (queued / queued-tint): queued scenes and section bands.
+- **Ledger Brown, on hold** (queued / queued-tint): threads on hold and section bands.
 - **Brick, danger** (danger / danger-tint): destructive actions only.
 
 ### Neutral
@@ -164,7 +164,7 @@ A restrained warm-neutral palette with one sage accent and a small set of meanin
 - **Night desk** (night-paper, night-sheet, night-ink, night-meadow): the dark-mode equivalents. Every light token has a dark counterpart in `src/web/redesign.css`.
 
 ### Named Rules
-**The Turn Colour Rule.** Plum, blue and brown mean your turn, their turn and queued. Never use them as decoration or for anything else.
+**The Turn Colour Rule.** Plum, blue and brown mean your turn, their turn and on hold. Never use them as decoration or for anything else.
 
 **The One Sage Button Rule.** Each region gets at most one filled sage button. Everything else is secondary, text or danger.
 
@@ -189,7 +189,7 @@ A restrained warm-neutral palette with one sage accent and a small set of meanin
 ### Named Rules
 **The 12px Floor Rule.** Nothing people read is set below 12px.
 
-**The No Kicker Rule.** No small label sits above a heading. The heading carries its own weight; type information goes after the title, not above it.
+**The No Kicker Rule.** No small label sits above a heading. The heading carries its own weight; type information goes after the title, not above it. Exception approved in the 2026-12-22 brief: short uppercase eyebrows (12px minimum) may name a group, such as "Your replies".
 
 ## Layout
 
@@ -216,8 +216,14 @@ Layered paper. Soft, offset shadows lift the sheet and cards off the paper; the 
 ### Depth and identity (approved by the owner in the 2026-12-20 redesign handoff)
 - **Character colours.** Eight identity colours live in `src/web/lib/character-colors.ts` as data (they are stored per character, like trading-card themes): Terracotta `#B4583A`, Ochre `#A8791F`, Olive `#6E7A2E`, Teal `#2E7D78`, Cornflower `#3F6FA8`, Violet `#7A5AA8`, Rose `#B0476E`, Slate `#5F6B73`. None is a turn colour. A new character is offered the first colour none of the writer's own characters uses; nothing is pre-assigned. The colour reaches the page as `--cc` on the element (avatar, cast chip, scene card edge, character card, swatch) and defaults to the accent.
 - **Scene card edge.** The one allowed side stripe: a 4px leading edge in the character's colour on scene cards (and a top edge on character cards), because the identity colour is data, not emphasis.
-- **Owed vs waiting.** `--e-owed` lifts your-turn scenes with a shadow tinted by `--cc`; `--e-inset` recesses the waiting section. Hover deepens the shadow only; cards never move under the pointer.
+- **Owed vs waiting.** `--e-owed` lifts your-turn scenes with a shadow tinted by `--cc`; `--e-inset` recesses the waiting section. Hover deepens the shadow. On your-turn cards only the paper behind the content tilts and lifts (`cardTilt`); text and buttons never move under the pointer.
 - **Paper dots.** `--dots`: a 16px dot texture under the lamp glow on the page ground.
+
+### Depth upgrade (approved by the owner in the 2026-12-22 brief)
+- **Three layers, one light from above.** `--canvas` (desk) < `--well` (page sheet) < `--card`. Every raised surface starts with `--edge`, a 1px top highlight.
+- **Elevation.** `--e1` resting cards, `--e2` empty states, ideas and hover, `--e3` dialogs. `--e-owed` is the owed-card shadow mixed from `--cc`; `--e-inset` recesses waiting, on-hold and not-yet-filled areas. Never put a raised shadow on something that is waiting.
+- **Character colour.** Set `--cc` on the element that belongs to a character; shadow, card edge, avatar and card portrait follow. It is always chosen by the writer or suggested from colours they have not used, and is never the only sign of status.
+- **Motion that moves.** Tilt (`cardTilt`), filter cascade (30ms a card, 300ms cap), desk-rail unfold (`--motion-slow`), wheel reel (`--motion-wheel`). Gentle, Off and `prefers-reduced-motion` remove all of them. New motion must do the same.
 - **Sticky notes.** Parking Lot notes tilt about 0.8° with a strip of tape and straighten on hover or focus. Nowhere else.
 - **Settings.** Motion: Full, Gentle (`data-motion="gentle"`: no stagger, tilt, wheel spin or overshoot) or Off (`data-motion="off"`, same as reduced motion). The OS reduced-motion setting always wins. Density: Cozy or Compact (`data-density="compact"` shrinks `--card-pad` and `--card-gap`).
 - **Terminology.** "RP" is the one word for a container of characters and threads: "An RP is the group, verse or fandom a character writes in." Threads in none are listed under "No RP yet". Retired: "RP section", "RP space", "Unsorted".
@@ -246,7 +252,7 @@ Calm at rest, physical on touch.
 ### Chips
 - **Your turn:** filled plum with sheet text and a speech-bubble icon (a reply is owed).
 - **Their turn:** blue text with a 1px blue outline, no fill, and an alarm-clock icon.
-- **Queued:** soft ink on the queued tint.
+- **On hold:** soft ink on the queued tint.
 - All chips pair the colour with an icon or label; colour is never the only signal.
 
 ### Cards / Containers
@@ -272,12 +278,28 @@ When a scene's turn changes ("I replied", "Their reply came in", or Undo), the c
 ### Reply Run and Spin Wheel (signature)
 The Dashboard summary: a ring showing owed against waiting, and a small wheel that spins with a settling overshoot to pick which reply to write next.
 
+## Words
+
+`tests/unit/vocabulary.test.ts` fails if a retired word returns to the interface. Code and API names may differ.
+
+| Say | For | Not |
+|---|---|---|
+| Thread | one tracked exchange | scene, starter |
+| RP | the group, verse or fandom | RP section, RP space, section, Unsorted |
+| Your turn / Their turn / On hold | whose move it is | owed or waiting as a status, Queued, Next up |
+| Thread title | the name on a card | scene label |
+| Premise | what the thread is about | scene summary |
+| Writing partner | the person | partner blog, collaborator |
+| Partner characters | who they play | partner muse |
+| Long wait | a thread past the wait limit | stale |
+| Remind me on | the check-back date | check-in, reminder to check back |
+
 ## Do's and Don'ts
 
 ### Do:
 - **Do** keep the Writer's Desk tokens; desk themes may change only the accent and its tint.
 - **Do** use one filled sage button per region.
-- **Do** keep turn colours for turn meaning only: plum yours, blue outline theirs, brown queued.
+- **Do** keep turn colours for turn meaning only: plum yours, blue outline theirs, brown on hold.
 - **Do** set the writer's words in Newsreader and interface text in Figtree.
 - **Do** run motion on the `--motion-*` and `--ease-*` tokens so reduced motion turns it off.
 - **Do** keep touch targets at 44px on phones and text at 12px or larger.
