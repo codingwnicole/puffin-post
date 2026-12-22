@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ERAS, GENDERS, ORIGINS, THEMES, countNames, generateNames, type NameFilters, type NameRecord, type NameResult } from '../lib/name-generator'
-import { depth, label, optionCounts, relax } from '../lib/prompt-deck'
+import { depth, label, optionCounts, relax } from '../lib/tool-filters'
 import { useWritingItems, type WritingItem } from '../lib/writing-items'
 import { FilterSelect } from './FilterSelect'
 import { SavedItems } from './SavedItems'
@@ -62,7 +62,7 @@ export function NameGenerator({ copy }: { copy: (value: string, message: string)
   const total = count(filters)
   const select = (key: keyof NameFilters, text: string, values: [string, string][]) => <FilterSelect label={text} value={filters[key] ?? ''} options={values} counts={optionCounts(filters, key, values.map(([value]) => value), count)} onChange={value => change(key, value)} />
   const optional = (name: string, text: string, values: [string, string][]) => <label>{text}<select name={name} defaultValue=""><option value="">Not set</option>{values.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label>
-  return <section className="tracking-card tool-card tool-card-wide" aria-labelledby="name-gen-title"><h3 id="name-gen-title">Name generator</h3>
+  return <>
     <p className="field-help">Origins describe where a name is used or attested, not anyone's ethnicity. Gender is a usage label and applies to given names only. Names marked invented are original, not attested; “works for” means a name suits that era without being recorded in it.</p>
     <div className="rd-tool-filters">
       <FilterSelect label="Kind" value={filters.part} options={[['first', 'Given name'], ['last', 'Family name'], ['full', 'Full name']]} counts={optionCounts(filters, 'part', ['first', 'last', 'full'], count)} onChange={value => change('part', value)} any={false} />
@@ -101,5 +101,5 @@ export function NameGenerator({ copy }: { copy: (value: string, message: string)
       </form>
     </SavedItems>
     <details className="rd-credits"><summary>Name sources</summary><ul>{SOURCES.map(([id, source]) => <li key={id}>{source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.credit}</a> : source.credit}, {source.licenseUrl ? <a href={source.licenseUrl} target="_blank" rel="noopener noreferrer">{source.license}</a> : source.license}. {source.changes}</li>)}</ul></details>
-  </section>
+  </>
 }

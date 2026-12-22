@@ -151,6 +151,7 @@ it('exports only active workspace rows with formula-safe cells', async () => {
   const response = await fixture.request('/api/export.csv')
   expect(response.status).toBe(200)
   expect(response.headers.get('content-type')).toContain('text/csv')
+  expect(response.headers.get('content-disposition')).toBe('attachment; filename="rp-thread-buddy-export.csv"')
   expect(await response.text()).toContain("'=not-a-formula")
 })
 

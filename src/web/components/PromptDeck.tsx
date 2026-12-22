@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { CATEGORIES, CHARACTER_COUNTS, GENRES, TONES, dailyCard, depth, drawCard, filterCards, label, optionCounts, relax, type PromptCard, type PromptFilters } from '../lib/prompt-deck'
+import { CATEGORIES, CHARACTER_COUNTS, GENRES, TONES, dailyCard, drawCard, filterCards, type PromptCard, type PromptFilters } from '../lib/prompt-deck'
+import { depth, label, optionCounts, relax } from '../lib/tool-filters'
 import { api, clearDraftLocal, PARKING_LOT_CHANGED, restoreDraftLocal, saveDraftLocal } from '../lib/api'
 import { remix, type Remix } from '../lib/prompt-remix'
 import { useWritingItems, type WritingItem } from '../lib/writing-items'
@@ -85,7 +86,7 @@ export function PromptDeck({ copy }: { copy: (value: string, message: string) =>
   const total = count(filters)
   const select = (key: Key, text: string, values: string[]) => <FilterSelect label={text} value={filters[key]} options={values.map(value => [value, key === 'characters' ? value : label(value)])} counts={optionCounts(filters, key, values, count)} onChange={value => change(key, value)} />
   const tagSelect = (name: string, text: string, values: string[], initial: string) => <label>{text}<select name={name} defaultValue={initial || values[0]}>{values.map(value => <option key={value} value={value}>{name === 'characters' ? value : label(value)}</option>)}</select></label>
-  return <section className="tracking-card tool-card tool-card-wide" aria-labelledby="prompt-deck-title"><h3 id="prompt-deck-title">Prompt deck</h3>
+  return <>
     <p className="field-help">Original scene starters, plus community prompts credited to the Tumblr blogs that shared them. They don't assume who your characters are.</p>
     <div className="rd-tool-filters">
       {select('category', 'Kind', CATEGORIES)}{select('tone', 'Tone', TONES)}{select('genre', 'Genre', GENRES)}{select('characters', 'Characters', CHARACTER_COUNTS)}
@@ -116,5 +117,5 @@ export function PromptDeck({ copy }: { copy: (value: string, message: string) =>
         <div className="actions"><button type="submit" disabled={busy === 'own'}>Add to my deck</button></div>
       </form>
     </SavedItems>
-  </section>
+  </>
 }
