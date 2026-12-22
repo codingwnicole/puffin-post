@@ -10,7 +10,7 @@ import { branchRoutes } from './routes/branches'
 import { replyDraftRoutes } from './routes/reply-drafts'
 import { tumblrRoutes } from './routes/tumblr'
 import { connectionRoutes } from './routes/connections'
-import { runRefreshBatch } from './refresh/runner'
+import { clearOldPreviews, runRefreshBatch } from './refresh/runner'
 import { TumblrRateLimitedError } from './tumblr/client'
 import { characterRoutes } from './routes/characters'
 import { partnerRoutes } from './routes/partners'
@@ -192,6 +192,7 @@ export default {
     ctx.waitUntil(Promise.all([
       // After the refresh, so a reply it just found is summarised in the same run.
       runRefreshBatch(env, new Date(), 60, { runId }).finally(() => runSummaries(env, new Date())),
+      clearOldPreviews(env.DB, new Date()),
       sendDuePushes(env),
       sendActivityRequirementReminders(env),
       env.DB.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(cleanupCutoff).run(),

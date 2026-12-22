@@ -65,6 +65,7 @@ const ALLOWLIST: { file: string; sql: string; reason: string }[] = [
   { file: 'src/routes/tumblr.ts', sql: 'UPDATE tumblr_oauth_states SET consumed_at=? WHERE state_hash=?', reason: 'ephemeral OAuth state consumption by state hash' },
   { file: 'src/auth/magic-links.ts', sql: 'DELETE FROM magic_links WHERE token_hash = ?', reason: 'magic link consumed by its one-time token hash' },
   { file: 'src/refresh/runner.ts', sql: 'SELECT cb.id, cb.workspace_id AS workspaceId', reason: 'cron refresh selects due blogs across all tenants; each row is workspace-scoped downstream' },
+  { file: 'src/refresh/runner.ts', sql: 'UPDATE reply_branches SET latest_reply_excerpt=NULL', reason: 'cron clears post text past Tumblr’s three-day limit for every tenant; reads and returns nothing' },
   { file: 'src/routes/public-share.ts', sql: 'UPDATE character_shares SET disabled_by_moderator=1,updated_at=? WHERE slug=?', reason: 'moderator takedown by slug, gated by moderator email check' },
   { file: 'src/routes/public-share.ts', sql: 'UPDATE character_shares SET disabled_by_moderator=0,updated_at=? WHERE slug=?', reason: 'moderator re-enable by slug, gated by moderator email check' },
   // These two were always here; the old escapeHtml's quote characters hid them from sqlLiterals until 2026-12-04.

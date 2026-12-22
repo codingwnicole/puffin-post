@@ -9,6 +9,7 @@ import { prepareOwnReplyActivity } from '../db/repositories/branches'
 import { sendWorkspacePush } from '../routes/push'
 import { redact } from '../shared/redact'
 import { extractDirectReplyText } from '../tumblr/thread-parser'
+import { isGone } from '../summaries/chain'
 
 export interface RefreshBatchResult { selected: number; refreshed: number; failed: number; skipped?: number; fetchesUsed?: number; d1Used?: number; rateLimited?: boolean; busy?: boolean }
 
@@ -22,9 +23,24 @@ export function replyExcerpt(preview: string | null | undefined): string | null 
   const lastSpace = cut.lastIndexOf(' ')
   return (lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()
 }
+
+// Tumblr's API agreement: don't keep post text over three days without reading it again. Previews are
+// re-read from two days on, and anything not re-read in time is cleared (an hour early, since the cron runs every 30 min).
+const PREVIEW_REREAD_MS = 48 * 3_600_000
+const PREVIEW_MAX_AGE_MS = 71 * 3_600_000
+// ponytail: re-reads get at most a seventh of a run's fetches, so checking whose turn it is comes first. At the default
+// 30 that is 4 a run, enough for about 380 active threads; past that, older previews go blank until their turn.
+const PREVIEW_REREAD_SHARE = 7
+
+/** Clears every preview not read from Tumblr in the last three days: archived threads, disconnected accounts, missed runs. */
+export function clearOldPreviews(db: D1Database, now: Date) {
+  return db.prepare(`UPDATE reply_branches SET latest_reply_excerpt=NULL,latest_reply_read_at=NULL,latest_reply_source='unresolved',latest_reply_confidence='none'
+    WHERE latest_reply_excerpt IS NOT NULL AND (latest_reply_read_at IS NULL OR latest_reply_read_at < ?)`)
+    .bind(new Date(now.getTime() - PREVIEW_MAX_AGE_MS).toISOString()).run()
+}
 interface RefreshTarget { leadsCharacter: number; id: string; workspaceId: string; characterId: string; blogIdentifier: string; connectionId: string; tokenEncrypted: string; tokenSecretEncrypted: string }
 interface StarterRow { id: string; characterId: string; rootPostId: string; rootBlogId: string; archived: number; starterAuthorStatus: 'user'|'partner'|'unresolved'; threadRootResolved: number }
-interface BranchRow extends RefreshBranch { starterId: string; lastRefreshAt: string | null; partnerId: string | null; partnerBlogUuid: string | null }
+interface BranchRow extends RefreshBranch { starterId: string; lastRefreshAt: string | null; partnerId: string | null; partnerBlogUuid: string | null; lastPoster: string | null; previewDue: number }
 
 // Cloudflare free plan: 50 fetch subrequests per invocation AND a SEPARATE
 // 1,000 for Cloudflare services (D1). Sized independently: fetches default to
@@ -126,7 +142,8 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
   let rateLimited = false
   let retryAfterSecs: number | null = null
   try {
-    const budget = new SubrequestBudget(readFetchBudget(env, options.fetchBudget))
+    const fetchBudget = readFetchBudget(env, options.fetchBudget)
+    const budget = new SubrequestBudget(fetchBudget)
   const db = countingDB(env.DB, budget)
   // Honor a Retry-After from a previous run: Tumblr told us not to start another
   // run before this timestamp, so bail before doing any work.
@@ -189,6 +206,7 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
   // One getPost per distinct latest reply across the whole run: a reply shared
   // by several branches (same starter root) is fetched once, not per branch.
   const excerptCache = new Map<string, string | null>()
+  let previewRereadsLeft = Math.floor(fetchBudget / PREVIEW_REREAD_SHARE)
   // Threads whose character has no blog on an active connection (a brand-new
   // muse, or one written from the primary blog without an assignment) would
   // never be checked. They ride along with the first target of their workspace.
@@ -253,12 +271,15 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
       // each run reaches different threads.
       const branches = await db.prepare(`SELECT b.id, b.starter_id AS starterId, b.latest_post_id AS latestPostId, b.status, b.status_manual_override_at AS statusManualOverrideAt,
           b.archived_at AS archivedAt,
-          b.last_refresh_at AS lastRefreshAt,
+          b.last_refresh_at AS lastRefreshAt, b.last_poster AS lastPoster,
+          -- No read time means never read or cleared; a read time with no text means the post has none, or is gone.
+          (b.latest_post_id IS NOT NULL AND b.last_poster IS NOT NULL AND b.archived_at IS NULL AND b.status<>'archived' AND s.archived=0
+            AND (b.latest_reply_read_at IS NULL OR b.latest_reply_excerpt IS NOT NULL AND b.latest_reply_read_at < ?)) AS previewDue,
           p.blog_identifier AS partnerBlogIdentifier, p.id AS partnerId, p.blog_uuid AS partnerBlogUuid
         FROM reply_branches b LEFT JOIN partners p ON p.workspace_id=b.workspace_id AND p.id=b.partner_id
         JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id
         WHERE b.workspace_id=? AND s.source='tumblr'
-        ORDER BY b.last_refresh_at IS NULL DESC, b.last_refresh_at ASC, b.id ASC`).bind(target.workspaceId).all<BranchRow>()
+        ORDER BY b.last_refresh_at IS NULL DESC, b.last_refresh_at ASC, b.id ASC`).bind(new Date(now.getTime() - PREVIEW_REREAD_MS).toISOString(), target.workspaceId).all<BranchRow>()
       const includeUnassigned = !unassignedDone.has(target.workspaceId)
       unassignedDone.add(target.workspaceId)
       // The thread root, not the post the writer happened to paste: notes, turn
@@ -393,12 +414,12 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
             try {
               const reply = await client.getPost(activity.blogIdentifier, activity.postId)
               excerpt = replyExcerpt(extractDirectReplyText(reply.voices, activity.blogIdentifier))
-            } catch (e) { if (e instanceof TumblrRateLimitedError) throw e; excerpt = null }
-            excerptCache.set(activity.postId, excerpt)
+            } catch (e) { if (e instanceof TumblrRateLimitedError) throw e; if (isGone(e)) excerpt = null }
+            if (excerpt !== undefined) excerptCache.set(activity.postId, excerpt)
           }
           writes.push(
-            db.prepare(`UPDATE reply_branches SET latest_post_id=?,last_poster=?,last_activity_at=?,latest_reply_excerpt=?,latest_reply_source=?,latest_reply_confidence=?,latest_reply_evidence=?,last_refresh_at=?,refresh_error=NULL,status=?,status_manual_override_at=? WHERE workspace_id=? AND id=?`)
-              .bind(activity.postId, activity.blogIdentifier, activity.timestamp, excerpt ?? null, excerpt ? 'structured_metadata' : 'unresolved', excerpt ? 'high' : 'none', `Post ${activity.postId} by ${activity.blogIdentifier}`, now.toISOString(), finalStatus, clearedOverride ? null : branch.statusManualOverrideAt, target.workspaceId, branch.id),
+            db.prepare(`UPDATE reply_branches SET latest_post_id=?,last_poster=?,last_activity_at=?,latest_reply_excerpt=?,latest_reply_read_at=?,latest_reply_source=?,latest_reply_confidence=?,latest_reply_evidence=?,last_refresh_at=?,refresh_error=NULL,status=?,status_manual_override_at=? WHERE workspace_id=? AND id=?`)
+              .bind(activity.postId, activity.blogIdentifier, activity.timestamp, excerpt ?? null, excerpt ? now.toISOString() : null, excerpt ? 'structured_metadata' : 'unresolved', excerpt ? 'high' : 'none', `Post ${activity.postId} by ${activity.blogIdentifier}`, now.toISOString(), finalStatus, clearedOverride ? null : branch.statusManualOverrideAt, target.workspaceId, branch.id),
             db.prepare(`INSERT INTO activities (id,workspace_id,starter_id,reply_branch_id,type,actor,source,metadata_json,created_at) VALUES (?,?,?,?,?,?,?,?,?)`)
               .bind(crypto.randomUUID(), target.workspaceId, starter.id, branch.id, 'tumblr_reply_detected', activity.blogIdentifier, 'tumblr', JSON.stringify({ postId: activity.postId }), now.toISOString()),
           )
@@ -409,6 +430,27 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
             summary.set(target.workspaceId, { tagCount: counts.tagCount, replyCount: counts.replyCount + 1 })
           }
         })
+        for (const branch of starter.branches) {
+          if (!branch.previewDue || updatedBranchIds.has(branch.id)) continue
+          const postId = branch.latestPostId!
+          let excerpt = excerptCache.get(postId)
+          if (excerpt === undefined) {
+            if (previewRereadsLeft <= 0 || budget.remaining() <= FINAL_WRITE_HEADROOM + 1) continue
+            previewRereadsLeft--
+            try {
+              const reply = await client.getPost(branch.lastPoster!, postId)
+              excerpt = replyExcerpt(extractDirectReplyText(reply.voices, branch.lastPoster!))
+            } catch (e) {
+              if (e instanceof TumblrRateLimitedError) throw e
+              // An outage keeps the old text until it ages out; a deleted post takes its text with it.
+              if (!isGone(e)) continue
+              excerpt = null
+            }
+            excerptCache.set(postId, excerpt)
+          }
+          writes.push(db.prepare('UPDATE reply_branches SET latest_reply_excerpt=?,latest_reply_read_at=?,latest_reply_source=?,latest_reply_confidence=? WHERE workspace_id=? AND id=? AND latest_post_id=?')
+            .bind(excerpt, now.toISOString(), excerpt ? 'structured_metadata' : 'unresolved', excerpt ? 'high' : 'none', target.workspaceId, branch.id, postId))
+        }
         // Stamp only the branches the apply callback did not already update.
         for (const branch of starter.branches) {
           if (updatedBranchIds.has(branch.id)) continue

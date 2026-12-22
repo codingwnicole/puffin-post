@@ -147,6 +147,7 @@ export async function upsertReplyBranch(input: CreateReplyBranchInput): Promise<
       last_poster = CASE WHEN ? THEN ? ELSE last_poster END,
       last_activity_at = CASE WHEN ? THEN ? ELSE last_activity_at END,
       latest_reply_excerpt = CASE WHEN ? THEN ? ELSE latest_reply_excerpt END,
+      latest_reply_read_at = CASE WHEN ? THEN ? ELSE latest_reply_read_at END,
       latest_reply_source = CASE WHEN ? THEN ? ELSE latest_reply_source END,
       latest_reply_confidence = CASE WHEN ? THEN ? ELSE latest_reply_confidence END,
       latest_reply_evidence = CASE WHEN ? THEN ? ELSE latest_reply_evidence END,
@@ -162,6 +163,7 @@ export async function upsertReplyBranch(input: CreateReplyBranchInput): Promise<
         input.lastPoster != null, input.lastPoster ?? null,
         input.lastActivityAt != null, input.lastActivityAt ?? null,
         input.latestPostId != null, input.latestReplyExcerpt ?? null,
+        input.latestPostId != null, input.latestReplyExcerpt ? updatedAt : null,
         input.latestPostId != null, input.latestReplySource ?? (input.latestReplyExcerpt ? 'structured_metadata' : 'unresolved'),
         input.latestPostId != null, input.latestReplyConfidence ?? (input.latestReplyExcerpt ? 'high' : 'none'),
         input.latestPostId != null, input.latestReplyEvidence ?? '',
@@ -223,12 +225,12 @@ export async function createReplyBranch(input: CreateReplyBranchInput): Promise<
     INSERT INTO reply_branches (id, workspace_id, starter_id, partner_id, status, notes,
       latest_post_id, last_poster, last_activity_at, latest_reply_excerpt, last_refresh_at, archived_at, created_at,
       partner_muses_json, partner_muses_source, partner_muses_confidence, partner_muses_evidence,
-      latest_reply_source, latest_reply_confidence, latest_reply_evidence)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      latest_reply_source, latest_reply_confidence, latest_reply_evidence, latest_reply_read_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(branch.id, workspaceId, branch.starterId, branch.partnerId, branch.status, branch.notes,
     branch.latestPostId, branch.lastPoster, branch.lastActivityAt, branch.latestReplyExcerpt, branch.lastRefreshAt, branch.archivedAt, branch.createdAt,
     JSON.stringify(branch.partnerMuses), branch.partnerMusesSource, branch.partnerMusesConfidence, branch.partnerMusesEvidence,
-    branch.latestReplySource, branch.latestReplyConfidence, branch.latestReplyEvidence)
+    branch.latestReplySource, branch.latestReplyConfidence, branch.latestReplyEvidence, branch.latestReplyExcerpt ? createdAt : null)
   if (input.ownReplies?.size) await db.batch([insert, prepareOwnReplyActivity(db, workspaceId, branch.id, input.ownReplies)])
   else await insert.run()
   return branch
