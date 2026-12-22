@@ -92,6 +92,7 @@ export interface InboxBranch extends ReplyBranch {
   summaryEditedAt?: string | null
   /** When the newest post it covers went up. */
   summaryPostAt?: string | null
+  /** 1 when some posts could not be read. */
   summaryGaps?: number
   summaryOff?: number
   /** A post came in after the newest one it covers. */

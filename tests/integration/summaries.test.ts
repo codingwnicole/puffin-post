@@ -286,3 +286,13 @@ it('limits how often a writer can ask for a rewrite', async () => {
   expect(statuses.slice(0, 10)).toEqual(Array(10).fill(200))
   expect(statuses[10]).toBe(429)
 })
+
+it('says so when a summary asked for by hand could not be written, and keeps the old text', async () => {
+  await turnOn(); await thread(); await summarise()
+  const { id } = await branch()
+  answer = () => { throw new Error('model down') }
+  const response = await fixture.request(`/api/branches/${id}/summary`, 'POST', { fresh: true })
+  expect(response.status).toBe(503)
+  expect(await response.text()).toContain('We will try again')
+  expect(await branch()).toMatchObject({ summaryCard: 'card after 2', summaryFailed: 1 })
+})

@@ -47,7 +47,8 @@ export function summaryRoutes() {
     if (!gate.allowed) throw new HTTPException(429, { message: `You can ask for 10 summaries an hour. Try again in ${Math.ceil(gate.retryAfterSeconds / 60)} minutes.` })
     await scope.db.prepare(`UPDATE thread_summaries SET off=0, edited_at=NULL, attempts=0, next_attempt_at=NULL, last_error=NULL, last_post_id=CASE WHEN ? THEN NULL ELSE last_post_id END WHERE workspace_id=? AND reply_branch_id=?`)
       .bind(fresh ? 1 : 0, scope.workspaceId, branch.id).run()
-    await runSummaries(c.env, new Date(), { workspaceId: scope.workspaceId, branchId: branch.id })
+    const { written } = await runSummaries(c.env, new Date(), { workspaceId: scope.workspaceId, branchId: branch.id })
+    if (!written) throw new HTTPException(503, { message: "The summary couldn't be written just now. We will try again in the background, and the rest of the thread is unaffected." })
     return c.json(await read())
   })
   return app
