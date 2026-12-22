@@ -3,7 +3,8 @@ import { countNames, ERAS, FAMILY_FIRST, generateNames, GENDERS, NAMES, ORIGINS,
 import { inventedNames } from '../../src/web/lib/invented-names'
 import nameData from '../../src/web/data/name-generator.json'
 import sourceData from '../../src/web/data/sources.json'
-import { CATEGORIES, CHARACTER_COUNTS, dailyCard, drawCard, filterCards, GENRES, relax, TONES, type PromptFilters } from '../../src/web/lib/prompt-deck'
+import { CATEGORIES, CHARACTER_COUNTS, dailyCard, drawCard, filterCards, GENRES, TONES, type PromptFilters } from '../../src/web/lib/prompt-deck'
+import { relax } from '../../src/web/lib/tool-filters'
 import { remix } from '../../src/web/lib/prompt-remix'
 import remixData from '../../src/web/data/prompt-remix.json'
 

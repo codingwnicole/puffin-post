@@ -129,8 +129,13 @@ test('tag style changes the suggested tag and is remembered', async ({ page }) =
 
 test('prompt deck draws general cards by default and the name generator honours its filters', async ({ page }) => {
   await mock(page, { '/characters': [] })
+  const lists: string[] = []
+  page.on('request', request => { if (/\/data\/(prompt|name)-[a-z-]+\.json/.test(request.url())) lists.push(request.url()) })
   await page.goto('/#tools')
   const deck = page.getByRole('region', { name: 'Prompt deck' })
+  await expect(deck).toBeVisible()
+  expect(lists).toEqual([])
+  await deck.getByRole('heading', { name: 'Prompt deck' }).click()
   await deck.getByRole('button', { name: 'Draw a prompt' }).click()
   await expect(deck.locator('.rd-prompt')).not.toBeEmpty()
   await expect(deck.locator('.rd-prompt-warning')).toHaveCount(0)
@@ -143,6 +148,8 @@ test('prompt deck draws general cards by default and the name generator honours 
   await expect(deck.locator('figcaption')).toContainText('Noir')
 
   const names = page.getByRole('region', { name: 'Name generator' })
+  expect(lists.some(url => url.includes('name-'))).toBe(false)
+  await names.getByRole('heading', { name: 'Name generator' }).click()
   await names.getByRole('combobox', { name: 'Kind', exact: true }).selectOption('full')
   await names.getByRole('combobox', { name: 'Origin or style', exact: true }).selectOption('japanese')
   await names.getByRole('button', { name: 'Generate names' }).click()
@@ -157,6 +164,15 @@ test('prompt deck draws general cards by default and the name generator honours 
   await expect(names).not.toContainText('No names match')
   await names.getByText('Name sources').click()
   await expect(names.getByRole('link', { name: /Lexicon of Greek Personal Names/ })).toBeVisible()
+
+  // Every filter stays inside its own column, and the mature box is a normal checkbox beside its label.
+  for (const width of [1366, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await page.locator('.rd-tool-filters').evaluateAll(grids => grids.flatMap(grid => [...grid.children]).filter(cell => {
+      const control = cell.querySelector('select,input'); return control && control.getBoundingClientRect().right > cell.getBoundingClientRect().right + 1
+    }).map(cell => cell.textContent))).toEqual([])
+    expect((await deck.getByLabel('Include mature prompts').boundingBox())!.width).toBeLessThanOrEqual(24)
+  }
 })
 
 test('setup runs start to finish from the Dashboard: RP, character, blog and first thread, each from the writer\'s own words', async ({ page }) => {

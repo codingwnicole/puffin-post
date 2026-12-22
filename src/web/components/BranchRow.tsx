@@ -81,6 +81,20 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
     }
   }
 
+  // The last typed partner that was looked up or created. Kept so a retry, or closing right after the blur save,
+  // reuses it instead of creating the same partner twice.
+  const typedPartner = useRef<{ name: string; id: Promise<string> } | null>(null)
+  function partnerIdFor(name: string) {
+    const key = cleanPartner(name).toLowerCase()
+    if (typedPartner.current?.name === key) return typedPartner.current.id
+    const id = api<{ id: string; displayLabel: string }[]>('/partners').then(async partners =>
+      partners.find(partner => cleanPartner(partner.displayLabel).toLowerCase() === key)?.id
+      // manual:… is how the add form stores a partner known only by name, so no blog is guessed.
+      ?? (await api<{ id: string }>('/partners', 'POST', { blogIdentifier: `manual:${crypto.randomUUID()}`, displayLabel: name })).id)
+    typedPartner.current = { name: key, id }
+    id.catch(() => { typedPartner.current = null })
+    return id
+  }
   // Autosave runs on every blur; only write (and reload the inbox) when a field actually changed.
   const savedSnapshot = useRef<string | null>(null)
   const snapshot = (form: HTMLFormElement) => new URLSearchParams(new FormData(form) as unknown as Record<string, string>).toString()
@@ -95,11 +109,11 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
       const partnerMuses=String(data.get('partnerMuses')??'').split(',').map(name=>name.trim()).filter(Boolean).slice(0,8)
       const branchPatch:Record<string,unknown>={}
       const statusValue=String(data.get('status')??'')
-      const partnerValue=String(data.get('partnerId')??'')||null
+      const partnerName=String(data.get('partnerName')??'').trim()
       const notesValue=String(data.get('notes')??'')
       const nextCheckValue=data.get('nextCheckAt')?new Date(`${data.get('nextCheckAt')}T09:00:00.000Z`).toISOString():null
       if(data.has('status')&&statusValue!==branch.status)branchPatch.status=statusValue
-      if(partnerValue!==branch.partnerId)branchPatch.partnerId=partnerValue
+      if(partnerName!==(branch.partnerLabel??''))branchPatch.partnerId=partnerName?await partnerIdFor(partnerName):null
       if(notesValue!==branch.notes)branchPatch.notes=notesValue
       if((nextCheckValue?.slice(0,10)??null)!==(branch.nextCheckAt?.slice(0,10)??null))branchPatch.nextCheckAt=nextCheckValue
       if(partnerMuses.join(', ') !== (branch.partnerMuses??[]).join(', ')) branchPatch.partnerMuses=partnerMuses
@@ -193,7 +207,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
           </fieldset>
           <fieldset className="drawer-fieldset">
             <legend>Tracking</legend>
-            <label>Writing partner<select name="partnerId" defaultValue={branch.partnerId ?? ''}><option value="">No partner</option>{options.partners.map(partnerOption => <option key={partnerOption.id} value={partnerOption.id}>{partnerOption.name}</option>)}</select></label>
+            <label>Writing partner<input name="partnerName" list={`partners-${branch.id}`} maxLength={200} autoComplete="off" defaultValue={branch.partnerLabel ?? ''}/><datalist id={`partners-${branch.id}`}>{options.partners.map(partnerOption => <option key={partnerOption.id} value={partnerOption.name}/>)}</datalist><span className="field-help">Pick someone you've written with, or type someone new. Leave blank for no partner.</span></label>
             <label>Partner characters<input name="partnerMuses" maxLength={500} defaultValue={(branch.partnerMuses??[]).join(', ')}/><span className="field-help">Who they play here, separated by commas. Left blank, the card shows their blog name.</span></label>
             {!archived&&<label>Whose turn<select key={status} name="status" defaultValue={status}>{REPLY_STATUSES.filter(status=>status!=='archived').map(status => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>}
             <label>Remind me on<input name="nextCheckAt" type="date" defaultValue={branch.nextCheckAt?.slice(0, 10) ?? ''}/><span className="field-help">From that date this thread counts as a reminder on your Dashboard, and in browser reminders if you turned them on.</span></label>

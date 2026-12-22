@@ -14,7 +14,7 @@ import { parsePlaylist } from '../shared/embeds'
 import { emptyCharacterProfile, hasExplicitMoodboardSetting, parsePublicCharacterProfile, type CharacterProfile, type ProfileSection } from '../shared/character-profile'
 
 type ShareRow = { id: string; workspaceId: string; characterId: string; slug: string; style: 'card' | 'stats'; showMoodboard: number; showPlaylist: number; showStats: number; indexable: number; previewObjectKey: string | null; disabledByModerator: number; publicProfileJson: string; publicProfilePublishedAt: string | null }
-type CharRow = { name: string; iconObjectKey: string | null; portraitObjectKey: string | null; cardJson: string | null }
+type CharRow = { name: string; color: string | null; iconObjectKey: string | null; portraitObjectKey: string | null; cardJson: string | null }
 
 const PAGE_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://embed.music.apple.com https://assets.pinterest.com https://petracoding.github.io; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 const EMBED_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; frame-ancestors *; base-uri 'none'"
@@ -26,7 +26,7 @@ function savedCard(cardJson: string | null): CardProfile {
 async function loadShare(db: D1Database, slug: string): Promise<{ share: ShareRow; char: CharRow } | null> {
   const share = await db.prepare('SELECT id, workspace_id AS workspaceId, character_id AS characterId, slug, style, show_moodboard AS showMoodboard, show_playlist AS showPlaylist, show_stats AS showStats, indexable, preview_object_key AS previewObjectKey, disabled_by_moderator AS disabledByModerator, public_profile_json AS publicProfileJson, public_profile_published_at AS publicProfilePublishedAt FROM character_shares WHERE slug=?').bind(slug).first<ShareRow>()
   if (!share || share.disabledByModerator) return null
-  const char = await db.prepare('SELECT name, icon_object_key AS iconObjectKey, portrait_object_key AS portraitObjectKey, card_json AS cardJson FROM characters WHERE workspace_id=? AND id=?').bind(share.workspaceId, share.characterId).first<CharRow>()
+  const char = await db.prepare('SELECT name, color, icon_object_key AS iconObjectKey, portrait_object_key AS portraitObjectKey, card_json AS cardJson FROM characters WHERE workspace_id=? AND id=?').bind(share.workspaceId, share.characterId).first<CharRow>()
   if (!char) return null
   return { share, char }
 }
@@ -41,6 +41,9 @@ async function getStats(db: D1Database, workspaceId: string, characterId: string
   const rps = await db.prepare('SELECT DISTINCT g.name FROM rp_group_characters rgc JOIN rp_groups g ON g.id=rgc.group_id AND g.workspace_id=rgc.workspace_id WHERE rgc.workspace_id=? AND rgc.character_id=?').bind(workspaceId, characterId).all<{ name: string }>()
   return { total: rows?.total ?? 0, mine: rows?.mine ?? 0, theirs: rows?.theirs ?? 0, rps: rps.results.map(r => r.name) }
 }
+
+// The API stores whatever color text it is sent, and this goes into a public page's CSS, so only a hex color gets through.
+const characterColor = (char: CharRow) => char.color && /^#[0-9a-f]{6}$/i.test(char.color) ? char.color : null
 
 function hasPublishedMoodboard(share: ShareRow): boolean {
   if (!share.publicProfilePublishedAt) return false
@@ -62,7 +65,8 @@ export function renderPage(share: ShareRow, char: CharRow, card: CardProfile, st
   const noindex = !share.indexable
   const t = THEMES[card.theme] ?? THEMES.holo
 
-  const frontSvg = share.style === 'card' ? renderToString(createElement(Side, { side: 'front', name, profile: card, stats, portrait: char.portraitObjectKey || char.iconObjectKey ? `/c/${slug}/portrait` : null, moodboard: [], uid: 'f' })) : ''
+  const color = characterColor(char)
+  const frontSvg = share.style === 'card' ? renderToString(createElement(Side, { side: 'front', name, profile: card, stats, portrait: char.portraitObjectKey || char.iconObjectKey ? `/c/${slug}/portrait` : null, moodboard: [], uid: 'f', color })) : ''
   const backSvg = share.style === 'card' ? renderToString(createElement(Side, { side: 'back', name, profile: card, stats: share.showStats ? stats : { total: 0, mine: 0, theirs: 0, rps: [] }, portrait: null, moodboard: [], uid: 'b' })) : ''
 
   const songTitle = card.song || card.artist || ''
@@ -206,6 +210,7 @@ ${noindex ? '<meta name="robots" content="noindex,nofollow">' : ''}
 .hero-song-link{grid-column:2/4;justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:36px;color:var(--accent);font-size:13px;font-weight:650;text-decoration:none}.hero-song-link:hover{text-decoration:underline}
 @media(max-width:820px){.hero-text{align-self:auto;align-items:center}.hero-song-card{grid-template-columns:36px minmax(0,1fr);width:min(100%,620px);margin-top:8px}.hero-song-wave{grid-column:2;grid-row:1}.hero-song-link{grid-column:2;min-height:44px}}
 .profile-module{grid-column:span 6}.profile-prose{overflow-wrap:anywhere}.profile-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}.profile-list li,.profile-feed li{padding:10px 12px;border-radius:10px;background:var(--sheet-2);border:1px solid var(--line);overflow-wrap:anywhere}.profile-quote{margin:0 0 10px;padding:12px 14px;border-left:3px solid var(--favorite);background:var(--sheet-2);font:italic 18px/1.5 var(--font)}.fictional-profile{border-top:3px solid var(--profile-accent)}.fictional-profile h2{font:500 24px/1.2 var(--font);margin:0}.profile-handle,.profile-counts{color:var(--ink-2);font-size:13px;margin:2px 0}.profile-feed{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}.profile-quiz-list{display:grid;gap:12px}.profile-quiz-list article{padding:12px;border-radius:12px;background:var(--sheet-2);border:1px solid var(--line)}.profile-quiz-list h3{margin:0;font:600 18px/1.3 var(--font)}.profile-quiz-list time{color:var(--subtle);font-size:12px}
+${color ? `:root{--cc:${color}}.hero{border-bottom:4px solid var(--cc)}.hero-initials{background:var(--cc);color:#fff}` : ''}
 </style>
 </head>
 <body>
@@ -239,11 +244,11 @@ function renderEmbed(share: ShareRow, char: CharRow, card: CardProfile, stats: C
   const name = char.name
   const slug = share.slug
   if (share.style === 'card') {
-    const frontSvg = renderToString(createElement(Side, { side: 'front', name, profile: card, stats, portrait: char.portraitObjectKey || char.iconObjectKey ? `/c/${slug}/portrait` : null, moodboard: [], uid: 'ef' }))
+    const frontSvg = renderToString(createElement(Side, { side: 'front', name, profile: card, stats, portrait: char.portraitObjectKey || char.iconObjectKey ? `/c/${slug}/portrait` : null, moodboard: [], uid: 'ef', color: characterColor(char) }))
     const backSvg = renderToString(createElement(Side, { side: 'back', name, profile: card, stats: share.showStats ? stats : { total: 0, mine: 0, theirs: 0, rps: [] }, portrait: null, moodboard: [], uid: 'eb' }))
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><style>${BRIDGE_TOKENS}*{margin:0;padding:0}body{background:transparent;color:var(--ink);font:14px/1.5 var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:100vh}svg{width:340px;max-height:480px}a{font-size:13px;font-weight:600;color:var(--accent)}[data-flipped="false"] .card-face-front{display:block}[data-flipped="false"] .card-face-back{display:none}[data-flipped="true"] .card-face-front{display:none}[data-flipped="true"] .card-face-back{display:block}.button{min-height:44px;padding:8px 18px;font-size:14px}</style></head><body><div id="embed-card" data-flipped="false"><div class="card-face-front">${frontSvg}</div><div class="card-face-back">${backSvg}</div></div><button type="button" class="button" data-card-flip="embed-card" aria-pressed="false">Flip</button><a href="${escapeHtml(appOrigin)}/c/${escapeHtml(slug)}" target="_blank" rel="noopener">Open on RP Thread Buddy</a><script src="/share.js" defer></script></body></html>`
   }
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><style>${BRIDGE_TOKENS}*{margin:0;padding:0}body{background:var(--paper);color:var(--ink);font:14px/1.5 var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:16px;text-align:center}img{width:64px;height:64px;border-radius:50%;object-fit:cover;margin-bottom:8px;box-shadow:var(--e1)}strong{font:400 22px/1.2 var(--display)}.stats{display:flex;gap:8px;margin-top:12px}.stats span{padding:6px 10px;border-radius:10px;background:var(--sheet);box-shadow:var(--e1);color:var(--ink-2);font-variant-numeric:tabular-nums}a{font-size:13px;font-weight:600;color:var(--accent);margin-top:12px}</style></head><body><img src="/c/${escapeHtml(slug)}/portrait" alt="" onerror="this.style.display='none'"><strong>${escapeHtml(name)}</strong>${share.showStats ? `<div class="stats"><span>${stats.total} threads</span><span>${stats.mine} my turn</span><span>${stats.theirs} their turn</span></div>` : ''}<a href="${escapeHtml(appOrigin)}/c/${escapeHtml(slug)}" target="_blank" rel="noopener">Open on RP Thread Buddy</a></body></html>`
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><style>${BRIDGE_TOKENS}*{margin:0;padding:0}body{background:var(--paper);color:var(--ink);font:14px/1.5 var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:16px;text-align:center}img{width:64px;height:64px;border-radius:50%;object-fit:cover;margin-bottom:8px;box-shadow:var(--e1)}strong{font:400 22px/1.2 var(--display)}.stats{display:flex;gap:8px;margin-top:12px}.stats span{padding:6px 10px;border-radius:10px;background:var(--sheet);box-shadow:var(--e1);color:var(--ink-2);font-variant-numeric:tabular-nums}a{font-size:13px;font-weight:600;color:var(--accent);margin-top:12px}${characterColor(char) ? `body{border-top:4px solid ${characterColor(char)}}` : ''}</style></head><body><img src="/c/${escapeHtml(slug)}/portrait" alt="" onerror="this.style.display='none'"><strong>${escapeHtml(name)}</strong>${share.showStats ? `<div class="stats"><span>${stats.total} threads</span><span>${stats.mine} my turn</span><span>${stats.theirs} their turn</span></div>` : ''}<a href="${escapeHtml(appOrigin)}/c/${escapeHtml(slug)}" target="_blank" rel="noopener">Open on RP Thread Buddy</a></body></html>`
 }
 
 function notFoundPage(appOrigin: string): string {
