@@ -6,7 +6,7 @@ import InitialsAvatar from './InitialsAvatar'
 import Icon from './Icon'
 import { useNativeDialog } from '../lib/dialog'
 import { toast } from '../lib/toast'
-import { runSceneMove, useSceneMoving } from '../lib/motion'
+import { cardTilt, runSceneMove, useSceneMoving } from '../lib/motion'
 import { tumblrThreadHref } from '../lib/tumblr-links'
 
 // 'queued' is the stored value; people read "On hold", because a queued post means something else on Tumblr.
@@ -24,7 +24,7 @@ export const STALE_DAYS = 14
 export const daysSince = (iso: string | null | undefined, now = Date.now()) => iso && !Number.isNaN(Date.parse(iso)) ? Math.max(0, Math.floor((now - Date.parse(iso)) / 86_400_000)) : null
 
 // showAvatar=false inside a character stack, whose header already shows the character. color: the character's own colour, if they picked one.
-export default function BranchRow({ branch, options, onChange, showAvatar = true, color = null }: { branch: InboxBranch; options: TrackingOptions; onChange: () => Promise<void>; showAvatar?: boolean; color?: string | null }) {
+export default function BranchRow({ branch, options, onChange, showAvatar = true, color = null, index }: { index?: number; branch: InboxBranch; options: TrackingOptions; onChange: () => Promise<void>; showAvatar?: boolean; color?: string | null }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [saveState, setSaveState] = useState<'saved'|'unsaved'|'saving'|'error'>('saved')
@@ -57,7 +57,8 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
   const pop = previousStatus.current !== status && status === 'your_turn'
   useEffect(() => { previousStatus.current = status }, [status])
   const loadTags = () => api<{ id: string; displayLabel: string }[]>(`/tags/starters/${branch.starterId}`).then(setTags).catch(() => {})
-  useEffect(() => { void loadTags() }, [branch.starterId])
+  // Labels show only in the drawer: loading them per card cost one request for every thread on the page.
+  useEffect(() => { if (expanded) void loadTags() }, [branch.starterId, expanded])
 
   async function setTurn(next: ReplyStatus) {
     if (next === branch.status || next === 'archived') return
@@ -154,7 +155,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
       ? <button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('your_turn')}>Their reply came in</button>
       : <><button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('your_turn')}>Your turn</button><button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('their_turn')}>Their turn</button></>
 
-  return <article data-pick-id={branch.id} className={`tracking-card branch-card status-${displayedStatus}${expanded ? ' is-expanded' : ''}`} style={{ ...(color ? { '--cc': color } : {}), ...(sceneMoving ? { viewTransitionName: `scene-${branch.id}`, viewTransitionClass: 'scene' } : {}) } as React.CSSProperties}>
+  return <article data-pick-id={branch.id} {...(status === 'your_turn' && !archived && !expanded ? cardTilt : {})} className={`tracking-card branch-card status-${displayedStatus}${expanded ? ' is-expanded' : ''}`} style={{ ...(color ? { '--cc': color } : {}), ...(index === undefined ? {} : { '--i': index }), ...(sceneMoving ? { viewTransitionName: `scene-${branch.id}`, viewTransitionClass: 'scene' } : {}) } as React.CSSProperties}>
     <div className="branch-heading">{showAvatar && <InitialsAvatar name={branch.characterName} color={color ?? undefined} imageUrl={branch.iconObjectKey ? `/api/characters/${branch.characterId}/icon?v=${encodeURIComponent(branch.iconObjectKey)}` : null}/>}<span className="branch-title"><strong>{pairing}</strong>{secondary.length > 0 && <span className="branch-meta">{secondary.map((part, index) => <span key={part}>{index ? ' · ' : ''}<span>{part}</span></span>)}</span>}</span>{days !== null && <span className="rd-wait" data-stale={stale || undefined}><Icon name="their-turn" /><span className="visually-hidden">{status === 'your_turn' ? 'You have owed this for' : 'Last post'} </span>{days === 0 ? 'today' : `${days}d`}{stale && <span> · long wait</span>}</span>}{archived ? <span className="status-badge turn-badge turn-archived">{branch.starterArchived === 1 ? 'Archived thread' : 'Archived reply'}</span> : <TurnBadge key={displayedStatus} status={displayedStatus} pop={pop}/>}</div>
     {excerpt && <p className="rd-excerpt">{excerpt}</p>}
     {/* One clear action per state: "I replied" on owed scenes, "Their reply came in" on waiting ones. Queued scenes
@@ -164,7 +165,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
       <header className="scene-drawer-head"><div><span className="branch-meta">{pairing}</span><h2 id={`scene-title-${branch.id}`}>{displayTitle}</h2></div><button type="button" className="secondary-button scene-drawer-close" onClick={closeDetails}>Close</button></header>
       <div className="branch-details">
         {isManual ? <span className="manual-scene">Added by hand</span> : <><a className="open-tumblr button" href={tumblrHref()} target="_blank" rel="noopener noreferrer">Open on Tumblr</a><button type="button" className="secondary-button" disabled={busy} onClick={async () => { try { setBusy(true); setError(''); await api(`/starters/${branch.starterId}/reparse`, 'POST'); await onChange() } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) } }}>Refresh names</button></>}
-        <span>{branch.lastActivityAt ? <>Updated <time dateTime={branch.lastActivityAt}>{new Date(branch.lastActivityAt).toLocaleString()}</time></> : 'Added manually'}</span>
+        {branch.lastActivityAt && <span>Updated <time dateTime={branch.lastActivityAt}>{new Date(branch.lastActivityAt).toLocaleString()}</time></span>}
         {branch.latestReplyExcerpt && <p className="preserve-lines branch-excerpt">{branch.latestReplyExcerpt}</p>}
         {(branch.partnerMuses??[]).length>0&&<span className="branch-muses">Partner character{branch.partnerMuses!.length===1?'':'s'}: {branch.partnerMuses!.join(', ')}</span>}
         <a className="button secondary-button" href={`#starter/${branch.starterId}`}>Thread details &amp; archive settings</a>

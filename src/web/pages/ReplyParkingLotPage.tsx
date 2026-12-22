@@ -104,7 +104,7 @@ function FollowUpSummary({ drafts, onChoose }: { drafts: ReplyDraft[]; onChoose:
   const openItems = drafts.filter(draft => draft.state === 'open').map(draft => ({ id: draft.id, label: draft.title, context: KIND_LABEL[draft.purpose], actionLabel: 'Open' }))
   const headline = !followUps.length ? 'No follow-ups waiting' : due ? `${due} follow-up${due === 1 ? '' : 's'} due now` : 'No follow-ups due now'
   return <section className="plotting-pulse tracking-card summary-card" aria-label="Follow-up summary">
-    <div className="plotting-donut" style={{ '--due': `${dueEnd}%`, '--later': `${laterEnd}%` } as CSSProperties}><strong>{followUps.length}</strong><span>follow-ups</span></div>
+    <div className="plotting-donut" style={{ '--due': `${dueEnd}%`, '--later': `${laterEnd}%` } as CSSProperties}><strong aria-hidden="true">{followUps.length}</strong></div>
     <div>
       <h2>{headline}</h2>
       <p>{later} scheduled for later, {undated} with no date. When a conversation is settled, mark it wrapped to remove it from this list.</p>

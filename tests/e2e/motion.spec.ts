@@ -85,3 +85,49 @@ test('an Inbox data refresh does not re-run the stagger', async ({ page }) => {
   expect(await page.locator('.rp-groups')).toHaveAttribute('data-entered', '')
   expect(await page.locator('.branch-card').first().evaluate(el => getComputedStyle(el).animationName)).toBe('none')
 })
+
+// Depth and motion on the owed card: only its paper layer moves, and Gentle, Off and the OS setting all take that away.
+const paper = (page: Page) => page.locator('.branch-card').first().evaluate(el => getComputedStyle(el, '::before').transform)
+const setMotion = (page: Page, motion?: 'gentle' | 'off') => page.addInitScript(value => localStorage.setItem('puffin-post.theme', JSON.stringify(value)), { mode: 'light', ...(motion ? { motion } : {}) })
+const hoverCorner = async (page: Page) => {
+  const box = (await page.locator('.branch-card').first().boundingBox())!
+  await page.mouse.move(box.x + 12, box.y + 12, { steps: 3 })
+  await page.waitForTimeout(350)
+  return box
+}
+
+test('an owed card tilts its paper towards the pointer while its buttons stay put', async ({ page }) => {
+  await setMotion(page); await signedIn(page)
+  const button = page.locator('.branch-card').first().getByRole('button').first()
+  await page.waitForTimeout(700) // let the page and card entrances finish
+  const before = await button.boundingBox(), flat = await paper(page)
+  await hoverCorner(page)
+  expect(await paper(page)).not.toBe(flat)
+  expect(await button.boundingBox()).toEqual(before)
+})
+
+for (const level of ['gentle', 'off'] as const) test(`${level} motion: no tilt, no lift, no cascade`, async ({ page }) => {
+  await setMotion(page, level); await signedIn(page)
+  const still = await paper(page)
+  await hoverCorner(page)
+  expect(await paper(page)).toBe(still)
+  await page.locator('.filter-bar').getByLabel('Sort by').selectOption('character')
+  expect(await page.locator('.branch-card').first().evaluate(el => getComputedStyle(el).animationName)).toBe('none')
+})
+
+test('reduced motion: the paper layer never moves', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await setMotion(page); await signedIn(page)
+  const still = await paper(page)
+  await hoverCorner(page)
+  expect(await paper(page)).toBe(still)
+})
+
+test('cards cascade when the sort changes, and tags load only when a card is opened', async ({ page }) => {
+  const tagCalls: string[] = []
+  page.on('request', request => { if (request.url().includes('/api/tags/starters/')) tagCalls.push(request.url()) })
+  await setMotion(page); await signedIn(page)
+  await page.locator('.filter-bar').getByLabel('Sort by').selectOption('character')
+  expect(await page.locator('.branch-card').first().evaluate(el => getComputedStyle(el).animationName)).toMatch(/^rd-cascade/)
+  expect(tagCalls).toEqual([])
+})
