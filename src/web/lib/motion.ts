@@ -43,3 +43,15 @@ export async function runSceneMove(update: () => Promise<void>) {
   try { await transition.updateCallbackDone; await transition.finished.catch(() => undefined) }
   finally { delete document.documentElement.dataset.vt; setSceneMoving(false) }
 }
+
+// Pointer tilt for cards you owe: 0..1 across and down the card, read by redesign.css on the card's paper layer only.
+// Set straight on the element (a per-frame pointer effect, AGENTS.md rule 6) so moving the mouse never re-renders React.
+export const cardTilt = {
+  onPointerMove(event: React.PointerEvent<HTMLElement>) {
+    if (event.pointerType !== 'mouse' || motionLevel() !== 'full') return
+    const box = event.currentTarget.getBoundingClientRect(), clamp = (value: number) => Math.min(1, Math.max(0, value)).toFixed(3)
+    event.currentTarget.style.setProperty('--px', clamp((event.clientX - box.left) / box.width))
+    event.currentTarget.style.setProperty('--py', clamp((event.clientY - box.top) / box.height))
+  },
+  onPointerLeave(event: React.PointerEvent<HTMLElement>) { event.currentTarget.style.removeProperty('--px'); event.currentTarget.style.removeProperty('--py') },
+}

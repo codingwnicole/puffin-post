@@ -17,20 +17,20 @@ async function mockInbox(page: Page) {
 test('filters stay on screen, Clear filters wipes every filter in one click, and a filtered address restores them', async ({ page }) => {
   await mockInbox(page)
   await page.goto('/#inbox')
-  const show = page.getByRole('combobox', { name:'Show', exact:true })
+  const show = page.getByRole('combobox', { name:'Turn', exact:true })
   const clear = page.getByRole('button', { name:'Clear filters' })
   await expect(show).toBeVisible()
   await expect(clear).toHaveCount(0)
 
   await show.selectOption('your_turn')
-  await page.getByPlaceholder('Scene, character, partner').fill('docks')
+  await page.getByLabel('Search', { exact:true }).fill('docks')
   await expect.poll(() => page.evaluate(() => location.hash)).toContain('status=your_turn')
 
   await clear.click()
   await expect(clear).toHaveCount(0)
   await expect.poll(() => page.evaluate(() => location.hash)).toBe('#dashboard')
   await expect(show).toHaveValue('')
-  await expect(page.getByPlaceholder('Scene, character, partner')).toHaveValue('')
+  await expect(page.getByLabel('Search', { exact:true })).toHaveValue('')
 
   await page.goto('/#inbox?status=their_turn'); await page.reload()
   await expect(show).toHaveValue('their_turn')

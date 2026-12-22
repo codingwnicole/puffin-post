@@ -63,11 +63,7 @@ test.describe('T7c polish', () => {
     // 2.75rem = 44px; allow 1px sub-pixel tolerance.
     expect(overdueBox?.height ?? 0).toBeGreaterThanOrEqual(43.5)
 
-    // "Use the Notebook for ideas & DMs" (.text-action)
-    const parking = page.locator('.inbox-summary a.text-action')
-    await expect(parking).toBeVisible()
-    const parkingBox = await parking.boundingBox()
-    expect(parkingBox?.height ?? 0).toBeGreaterThanOrEqual(43.5)
+    // (The toolbar's Notebook link was removed: the sidebar and the phone tab bar both carry it.)
 
     // (The "More filters" disclosure was removed from FilterBar; its selects are plain fields now.)
 

@@ -104,7 +104,7 @@ test.describe('inbox filter mirroring (T5)', () => {
     await page.route('**/api/inbox**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(inboxWith(['A Scene'])) }))
 
     await page.goto('/#/inbox')
-    const search = page.locator('.filter-bar input[placeholder="Scene, character, partner"]')
+    const search = page.locator('.filter-bar').getByLabel('Search')
     await expect(search).toBeVisible()
 
     const historyLengthBefore = await page.evaluate(() => window.history.length)

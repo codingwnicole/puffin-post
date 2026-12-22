@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { TrackingOptions } from '../lib/api'
 
 export type ArchiveView = 'active' | 'archived' | 'all'
@@ -11,14 +12,18 @@ const activeCount = (f: InboxFilters) => [f.status, f.characterId, f.tagId, f.q.
 // Always on screen: hiding filters behind a toggle hid the state of the queue. Characters filter from the cast strip.
 export default function FilterBar({ filters, tags, sort, onSort, onChange }:{filters:InboxFilters;options?:TrackingOptions;tags:{id:string;displayLabel:string}[];sort:InboxSort;onSort:(next:InboxSort)=>void;onChange:(next:InboxFilters)=>void}) {
   const active = activeCount(filters)
-  return <div className="filter-panel">
+  // On a phone the five controls pushed the first owed card off the screen, so there they fold into one line that still
+  // says how many are on. Characters and partners stay visible above it.
+  const [open, setOpen] = useState(() => active > 0 || !window.matchMedia('(max-width:600px)').matches)
+  return <details className="filter-panel" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>Sort and filter{active > 0 ? ` · ${active} on` : ''}</summary>
     <div className="filter-bar" aria-label="Filter replies">
-      <label>Show<select value={filters.status} onChange={e=>onChange(e.target.value==='archived'?{...filters,status:'',archiveView:'archived'}:{...filters,status:e.target.value})}><option value="">All reply states</option><option value="your_turn">Your turn</option><option value="their_turn">Their turn</option><option value="queued">Queued</option></select></label>
+      <label>Turn<select value={filters.status} onChange={e=>onChange(e.target.value==='archived'?{...filters,status:'',archiveView:'archived'}:{...filters,status:e.target.value})}><option value="">Any turn</option><option value="your_turn">Your turn</option><option value="their_turn">Their turn</option><option value="queued">On hold</option></select></label>
       <label>Archive<select value={filters.archiveView} onChange={e=>onChange({...filters,archiveView:e.target.value as ArchiveView,status:''})}><option value="active">Active threads</option><option value="archived">Archived threads</option><option value="all">All threads</option></select></label>
       {tags.length>0&&<label>Tag<select value={filters.tagId} onChange={e=>onChange({...filters,tagId:e.target.value})}><option value="">All tags</option>{tags.map(x=><option value={x.id} key={x.id}>{x.displayLabel}</option>)}</select></label>}
       <label>Sort by<select value={sort} onChange={e=>onSort(e.target.value as InboxSort)}>{(Object.keys(SORT_LABELS) as InboxSort[]).map(key=><option key={key} value={key}>{SORT_LABELS[key]}</option>)}</select></label>
-      <label>Search<input type="search" value={filters.q} onChange={e=>onChange({...filters,q:e.target.value})} placeholder="Scene, character, partner" /></label>
+      <label>Search<input type="search" value={filters.q} onChange={e=>onChange({...filters,q:e.target.value})} placeholder="Title, character or partner" /></label>
     </div>
     {active > 0 && <button type="button" className="text-action" onClick={() => onChange(DEFAULT_FILTERS)}>Clear filters</button>}
-  </div>
+  </details>
 }

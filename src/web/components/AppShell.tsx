@@ -153,8 +153,8 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
     }).catch(() => undefined)
   }, [page])
 
-  const search = <button type="button" className="rd-search" aria-label="Search / commands" onClick={() => setCommandOpen(true)} aria-keyshortcuts="Control+K Meta+K"><Icon name="search" /><span>Search / commands</span><kbd>{shortcutKey}</kbd></button>
-  const brand = <div className="rd-brand"><a href={signedIn ? '#dashboard' : '/'} className="rd-brand-home" aria-label="RP Thread Buddy"><span className="rd-brand-mark" aria-hidden="true">RP</span><span className="rd-brand-name">RP Thread Buddy</span></a>{signedIn && <span className="rd-beta">Private beta</span>}</div>
+  const search = <button type="button" className="rd-search" aria-label={`Search / commands ${shortcutKey}`} onClick={() => setCommandOpen(true)} aria-keyshortcuts="Control+K Meta+K"><Icon name="search" /><span>Search / commands</span>{' '}<kbd>{shortcutKey}</kbd></button>
+  const brand = <div className="rd-brand"><a href={signedIn ? '#dashboard' : '/'} className="rd-brand-home"><span className="rd-brand-mark" aria-hidden="true">RP</span><span className="rd-brand-name">RP Thread Buddy</span></a>{signedIn && <span className="rd-beta">Private beta</span>}</div>
 
   return <div className={`rd-shell${signedIn ? '' : ' rd-guest'}`}>
     <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>Skip to content</a>
@@ -172,7 +172,7 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
         </div>
       })}
       <div className="rd-foot">
-        <span>Track scenes, not spreadsheets.</span>
+        <span>Track threads, not spreadsheets.</span>
         <span><a href="#terms">Terms</a> · <a href="#privacy">Privacy</a> · <a href="#cookies">Cookies</a></span>
         <span>Icons by <a href="https://www.svgrepo.com/collection/chikin-variety-glyph-icons/" target="_blank" rel="noopener noreferrer">chikin icons</a>, <a href="https://www.svgrepo.com/collection/jumpicon-glyph-icons/" target="_blank" rel="noopener noreferrer">Ayub Irawan</a> and <a href="https://www.svgrepo.com/collection/communication-glyphs-icons/" target="_blank" rel="noopener noreferrer">wishforge.games</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, modified)</span>
         <button type="button" className="rd-signout" disabled={signingOut} onClick={signOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
@@ -182,8 +182,8 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
     <div className="rd-sheet-wrap">
       <main id="main-content" tabIndex={-1}>{offline && <p className="offline-banner" role="status">You're offline. Changes can't be saved until you're back online.</p>}{children}</main>
     </div>
-    {<DeskRail />}
-    {<DeskBar />}
+    {signedIn && <DeskRail />}
+    {signedIn && <DeskBar />}
     {signedIn && <nav className="rd-tabbar" aria-label="Primary (phone)">
       {tabs.map(([item, label, icon]) => <a key={item} className="rd-tab" href={`#${item}`} aria-current={page === item ? 'page' : undefined} onPointerEnter={navPrefetch(item)}><Icon name={icon} />{label}</a>)}
       <div className={`rd-more${menuOpen ? ' is-open' : ''}`} style={{ display: 'contents' }}>

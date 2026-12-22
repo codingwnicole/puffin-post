@@ -39,7 +39,7 @@ export default function FocusPage() {
   return <section className="focus-page" aria-labelledby="focus-title">
     <a className="text-button focus-back" href="#tools">Back to writing tools</a>
     <h1 id="focus-title" className="page-heading">Focus</h1>
-    <p className="page-description">The focus timer uses the solo timer, with a break after each session: 5 minutes, or 15 after every fourth. Pick the scene you're writing for. The timer keeps running when you leave this page, and everything stays in this browser.</p>
+    <p className="page-description">The focus timer uses the solo timer, with a break after each session: 5 minutes, or 15 after every fourth. Pick the threae you're writing for. The timer keeps running when you leave this page, and everything stays in this browser.</p>
     <div className="focus-layout">
       <div className="focus-timer">
         <div className={`focus-ring${blooming ? ' is-blooming' : ''}${focus.phase === 'break' ? ' is-break' : ''}`}>
@@ -80,7 +80,7 @@ export default function FocusPage() {
             {scenes.map(scene => <option key={scene.starterId} value={scene.starterId}>{scene.title} ({scene.characterName}){scene.status === 'your_turn' ? ', your turn' : ''}</option>)}
           </select>
         </label>
-        {focus.link && <a className="text-button" href={`#starter/${focus.link.id}`}>Open this scene</a>}
+        {focus.link && <a className="text-button" href={`#starter/${focus.link.id}`}>Open this thread</a>}
         <section className="focus-history" aria-labelledby="focus-history-title">
           <h2 id="focus-history-title">Recent sessions</h2>
           {focus.history.length === 0

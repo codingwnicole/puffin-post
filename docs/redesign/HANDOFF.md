@@ -623,3 +623,12 @@ The owner asked for the landing to be rebuilt around the four differentiators.
 - **Test:** the reply-flow test now checks that no card keeps a transition name after a move.
 - **Checks:** unit 351/351, build OK, e2e 121/121 (the dashboard spec repeated 3 times).
 - **Not deployed yet.**
+
+### Depth, motion and Tony's top 5 (2026-12-22, branch claude/project-thread-1qcod3)
+- **Setup list:** every step opens in place on the Dashboard (`SetupChecklist`, `InlineCreate`, `AssignBlogForm`). Connecting Tumblr from it returns to it.
+- **Dashboard:** layered page, coloured owed cards with tilt and sheen, recessed waiting, filter cascade, wheel reel. Thread labels load only when a drawer opens (was one request per card).
+- **Words:** see "Words" in DESIGN.md.
+- **Connected accounts:** full names, readable tags; assigning a second blog only ever adds.
+- **Characters:** empty card rows are not drawn; the portrait uses the character's colour.
+- **Search menu:** pages, threads and characters are one keyboard list. Word count and case converter no longer share text.
+- **Still open:** planner ideas have no colour (needs a column); the drawer's writing partner is a saved-partner list, so a brand-new partner can't be typed there; `styles.css` and `landing-fixes.css` still load.

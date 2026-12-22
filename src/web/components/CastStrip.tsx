@@ -12,7 +12,7 @@ export default function CastStrip({ cast, selected, onSelect }: { cast: CastMemb
       const on = selected === member.id
       return <button key={member.id} type="button" className="rd-cast-chip" title={member.name} aria-pressed={on} style={member.color ? { '--cc': member.color } as CSSProperties : undefined} onClick={() => onSelect(on ? '' : member.id)}>
         <InitialsAvatar name={member.name} color={member.color ?? undefined} imageUrl={member.iconObjectKey ? `/api/characters/${member.id}/icon?v=${encodeURIComponent(member.iconObjectKey)}` : null} />
-        <span><strong>{member.name}</strong><small>{counts.total ? `${counts.total} ${counts.total === 1 ? 'scene' : 'scenes'}${counts.mine ? ` · ${counts.mine} owed` : ''}` : 'No scenes yet'}</small></span>
+        <span><strong>{member.name}</strong><small>{counts.total ? `${counts.total} ${counts.total === 1 ? 'thread' : 'threads'}${counts.mine ? ` · ${counts.mine} owed` : ''}` : 'No threads yet'}</small></span>
       </button>
     })}
   </div>

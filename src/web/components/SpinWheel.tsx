@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { useNativeDialog } from '../lib/dialog'
 import { spinLanding } from '../lib/spin-wheel'
 import { motionLevel } from '../lib/motion'
@@ -40,6 +40,9 @@ export default function SpinWheel({ items, empty, title = 'Pick your next reply'
     pending.current = null
     setSpinning(false)
     setOpen(false)
+    // Point at the pick in the list behind the dialog. Cross-list highlight: one of the direct DOM uses AGENTS.md allows.
+    const card = chosen && document.querySelector(`[data-pick-id="${CSS.escape(chosen.id)}"]`)
+    if (card) { card.classList.add('is-picked'); setTimeout(() => card.classList.remove('is-picked'), 2400) }
   }
   function spin() {
     if (!items.length || pending.current) return
@@ -65,6 +68,9 @@ export default function SpinWheel({ items, empty, title = 'Pick your next reply'
   const pick = chosen && items.find(item => item.id === chosen.id)
   const segments = spinning || chosen ? candidates : items
   const segment = 360 / Math.max(segments.length, 1)
+  // The queue as it runs past: whole laps of it, trimmed so the last name is the one the wheel will land on.
+  const landing = pending.current ? candidates.findIndex(item => item.id === pending.current!.id) : -1
+  const reel = spinning && landing >= 0 ? Array.from({ length: 24 }, (_, i) => candidates[(landing - 23 + i + candidates.length * 24) % candidates.length].label) : []
   const winner = pick ? segments.findIndex(item => item.id === pick.id) : -1
 
   return <div className="spin-wheel">
@@ -95,7 +101,7 @@ export default function SpinWheel({ items, empty, title = 'Pick your next reply'
         </div>
         <div className="wheel-outcome">
           <div className="wheel-result" id={statusId} role="status" aria-live="polite" aria-atomic="true">
-            {spinning ? <p>Choosing from {segments.length} items…</p> : pick ? <><p>Your pick{winner >= 0 ? ` · ${winner + 1}` : ''}</p><h3>{pick.label}</h3>{pick.context && <p>{pick.context}</p>}</>
+            {spinning ? <><p>Choosing from {segments.length} items…</p><div className="wheel-reel" aria-hidden="true" style={{ '--n': reel.length } as CSSProperties}><ol>{reel.map((label, i) => <li key={i}>{label}</li>)}</ol></div></> : pick ? <><p>Your pick{winner >= 0 ? ` · ${winner + 1}` : ''}</p><h3>{pick.label}</h3>{pick.context && <p>{pick.context}</p>}</>
               : <p>{!items.length ? empty : chosen ? 'That item is no longer available. Spin again for a new pick.' : `${items.length} ${items.length === 1 ? 'item' : 'items'} ready. Give the wheel a spin.`}</p>}
           </div>
           <div className="wheel-actions">

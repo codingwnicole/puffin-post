@@ -1,13 +1,34 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useNativeDialog } from '../lib/dialog'
 import { api } from '../lib/api'
 
 // Command menu (Ctrl/⌘K). A filter box plus a list of destinations/actions,
 // with live matches across threads and characters as you type.
 // Navigates via hash routes so the existing router picks them up.
-type Command = { id: string; label: string; route: string }
+type Hit = { id: string; label: string; route: string; also?: string; meta?: string; group?: string }
 type ThreadHit = { id: string; title: string; characterName: string; partnerLabel: string | null; starterId: string }
 type CharacterHit = { id: string; name: string }
+
+const keepInView = (row: HTMLLIElement | null) => row?.scrollIntoView({ block: 'nearest' })
+// also: what people call things that live inside a page.
+const COMMANDS: Hit[] = [
+  { id: 'dashboard', label: 'Home', route: 'dashboard' },
+  { id: 'add-thread', label: 'Add thread', route: 'quick-add' },
+  { id: 'add-character', label: 'Add character', route: 'characters?add=1' },
+  { id: 'parking-lot', label: 'Notebook', route: 'parking-lot' },
+  { id: 'characters', label: 'Characters', route: 'characters' },
+  { id: 'activity', label: 'Tumblr activity', route: 'activity' },
+  { id: 'archived', label: 'Archived threads', route: 'dashboard?archivedOnly=true' },
+  { id: 'planner', label: 'Character ideas', route: 'planner' },
+  { id: 'tools', label: 'Writing tools', route: 'tools', meta: 'Prompts, names, dice, counters', also: 'prompt deck name generator dice coin word count case converter fancy text symbols' },
+  { id: 'focus', label: 'Focus timer', route: 'tools/focus' },
+  { id: 'sprints', label: 'Timed writing', route: 'tools/sprints', also: 'sprint' },
+  { id: 'goals', label: 'Writing goals', route: 'goals' },
+  { id: 'connections', label: 'Connected accounts', route: 'connections', also: 'tumblr blog' },
+  { id: 'settings', label: 'Settings', route: 'settings', also: 'theme motion density dark mode' },
+  { id: 'roadmap', label: "What's coming", route: 'roadmap' },
+  { id: 'support', label: 'Help & feedback', route: 'support', also: 'bug report' },
+]
 
 export default function CommandMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [query, setQuery] = useState('')
@@ -18,43 +39,14 @@ export default function CommandMenu({ open, onClose }: { open: boolean; onClose:
   const [characters, setCharacters] = useState<CharacterHit[]>([])
   useNativeDialog(dialogRef, open)
 
-  const commands: Command[] = useMemo(() => [
-    { kind: 'route', id: 'dashboard', label: 'Home', route: 'dashboard' },
-    { kind: 'route', id: 'add-thread', label: 'Add thread', route: 'quick-add' },
-    { kind: 'route', id: 'add-character', label: 'Add character', route: 'characters?add=1' },
-    { kind: 'route', id: 'parking-lot', label: 'Notebook', route: 'parking-lot' },
-    { kind: 'route', id: 'characters', label: 'Characters', route: 'characters' },
-    { kind: 'route', id: 'activity', label: 'Tumblr activity', route: 'activity' },
-    { kind: 'route', id: 'archived', label: 'Archived threads', route: 'dashboard?archivedOnly=true' },
-    { kind: 'route', id: 'planner', label: 'Character ideas', route: 'planner' },
-    { kind: 'route', id: 'tools', label: 'Writing tools', route: 'tools' },
-    { kind: 'route', id: 'goals', label: 'Writing goals', route: 'goals' },
-    { kind: 'route', id: 'connections', label: 'Connected accounts', route: 'connections' },
-    { kind: 'route', id: 'settings', label: 'Settings', route: 'settings' },
-    { kind: 'route', id: 'roadmap', label: "What's coming", route: 'roadmap' },
-    { kind: 'route', id: 'support', label: 'Help & feedback', route: 'support' },
-  ], [])
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return q ? commands.filter(c => c.label.toLowerCase().includes(q)) : commands
-  }, [commands, query])
-
-  const threadHits = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return []
-    return threads.filter(t =>
-      t.title.toLowerCase().includes(q) ||
-      t.characterName.toLowerCase().includes(q) ||
-      (t.partnerLabel && t.partnerLabel.toLowerCase().includes(q))
-    )
-  }, [threads, query])
-
-  const characterHits = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return []
-    return characters.filter(c => c.name.toLowerCase().includes(q))
-  }, [characters, query])
+  const q = query.trim().toLowerCase()
+  const has = (...texts: (string | null | undefined)[]) => texts.some(text => text?.toLowerCase().includes(q))
+  // One list, so the arrow keys, Enter and the pointer all reach every kind of result.
+  const hits: Hit[] = [
+    ...COMMANDS.filter(command => has(command.label, command.also)),
+    ...(q ? threads.filter(t => has(t.title, t.characterName, t.partnerLabel)).map(t => ({ id: `t-${t.id}`, label: t.title, meta: `${t.characterName} · ${t.partnerLabel ?? 'Writing partner'}`, route: `starter/${t.starterId}`, group: 'Threads' })) : []),
+    ...(q ? characters.filter(c => has(c.name)).map(c => ({ id: `c-${c.id}`, label: c.name, route: `character/${c.id}`, group: 'Characters' })) : []),
+  ]
 
   // Keep the highlight in range when the filter changes.
   useEffect(() => { setActive(0) }, [query])
@@ -77,8 +69,8 @@ export default function CommandMenu({ open, onClose }: { open: boolean; onClose:
 
   if (!open) return null
 
-  function activate(command: Command) {
-    window.location.hash = '#' + command.route
+  function activate(hit: Hit) {
+    window.location.hash = '#' + hit.route
     dismiss()
   }
 
@@ -105,12 +97,11 @@ export default function CommandMenu({ open, onClose }: { open: boolean; onClose:
   }
 
   function onKeyDown(event: React.KeyboardEvent) {
-    if (event.key === 'ArrowDown') { event.preventDefault(); setActive(a => Math.min(a + 1, filtered.length - 1)); return }
+    if (event.key === 'ArrowDown') { event.preventDefault(); setActive(a => Math.min(a + 1, hits.length - 1)); return }
     if (event.key === 'ArrowUp') { event.preventDefault(); setActive(a => Math.max(a - 1, 0)); return }
     if (event.key === 'Enter') {
       event.preventDefault()
-      const command = filtered[active]
-      if (command) activate(command)
+      if (hits[active]) activate(hits[active])
       return
     }
   }
@@ -125,49 +116,23 @@ export default function CommandMenu({ open, onClose }: { open: boolean; onClose:
           role="combobox"
           aria-expanded="true"
           aria-controls="command-list"
-          aria-activedescendant={filtered[active] ? `command-${filtered[active].id}` : undefined}
+          aria-activedescendant={hits[active] ? `command-${hits[active].id}` : undefined}
           value={query}
           placeholder="Search / commands"
           onChange={e => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
         />
         <ul id="command-list" className="command-list" role="listbox" aria-label="Commands">
-          {filtered.map((command, index) => (
-            <li key={command.id} id={`command-${command.id}`} role="option" aria-selected={index === active}
+          {hits.map((hit, index) => <Fragment key={hit.id}>
+            {hit.group && hit.group !== hits[index - 1]?.group && <li role="presentation" className="command-group">{hit.group}</li>}
+            <li id={`command-${hit.id}`} role="option" aria-selected={index === active} ref={index === active ? keepInView : undefined}
               className={'command-item' + (index === active ? ' command-item-active' : '')}
               onMouseEnter={() => setActive(index)}
-              onClick={() => activate(command)}>
-              {command.label}
+              onClick={() => activate(hit)}>
+              {hit.label}{hit.meta && <span className="command-meta">{hit.meta}</span>}
             </li>
-          ))}
-          {query.trim() && threadHits.length > 0 && (
-            <>
-              <li role="separator" aria-label="Threads" className="command-group">Threads</li>
-              {threadHits.map((t, index) => (
-                <li key={`t-${t.id}`} id={`command-t-${t.id}`} role="option"
-                  className={'command-item' + (false ? ' command-item-active' : '')}
-                  onMouseEnter={() => setActive(index)}
-                  onClick={() => { window.location.hash = `#starter/${t.starterId}`; dismiss() }}>
-                  {t.title}
-                  <span className="command-meta">{t.characterName} · {t.partnerLabel ?? 'Writing partner'}</span>
-                </li>
-              ))}
-            </>
-          )}
-          {query.trim() && characterHits.length > 0 && (
-            <>
-              <li role="separator" aria-label="Characters" className="command-group">Characters</li>
-              {characterHits.map((c, index) => (
-                <li key={`c-${c.id}`} id={`command-c-${c.id}`} role="option"
-                  className={'command-item' + (false ? ' command-item-active' : '')}
-                  onMouseEnter={() => setActive(index)}
-                  onClick={() => { window.location.hash = `#character/${c.id}`; dismiss() }}>
-                  {c.name}
-                </li>
-              ))}
-            </>
-          )}
-          {filtered.length === 0 && !threadHits.length && !characterHits.length && query.trim() && <li className="command-empty">No matching commands</li>}
+          </Fragment>)}
+          {!hits.length && <li className="command-empty" role="presentation">Nothing matches "{query.trim()}". Try a page, a thread title or a character's name.</li>}
         </ul>
       </div>
     </dialog>

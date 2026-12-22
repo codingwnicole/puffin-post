@@ -54,13 +54,13 @@ test('the Dashboard shows cast, partner counts, excerpts and days waiting withou
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/#dashboard')
   const cast = page.getByRole('group', { name: 'Filter by character' })
-  await expect(cast.getByRole('button', { name: /Nobody Yet/ })).toContainText('No scenes yet') // 0-scene characters never vanish
+  await expect(cast.getByRole('button', { name: /Nobody Yet/ })).toContainText('No threads yet') // 0-scene characters never vanish
   const owed = page.getByRole('region', { name: 'Replies you owe now' }).locator('article.branch-card')
   await expect(owed).toContainText('Ada × Bram')
   await expect(owed).toContainText('@harbor')
   await expect(owed.locator('.rd-excerpt')).toHaveText('The lamp went out an hour ago.')
-  await expect(owed.locator('.rd-wait')).toContainText('20d · stale')
-  await expect(page.locator('main')).not.toContainText('No scene summary yet')
+  await expect(owed.locator('.rd-wait')).toContainText('20d · long wait')
+  await expect(page.locator('main')).not.toContainText('No premise yet')
   const partners = page.getByRole('group', { name: 'Filter by partner blog' })
   await partners.getByRole('button', { name: /@cove/ }).click()
   await expect(page.locator('article.branch-card')).toHaveCount(1)
@@ -72,7 +72,7 @@ test('adding a second character to a blog adds tags without removing the first a
   const connections = [{ id: 'k1', status: 'active', blogs: ['shared.tumblr.com'], assignments: [
     { id: 'a1', characterId: 'c1', characterName: 'Ada', blogIdentifier: 'shared.tumblr.com', displayLabel: 'shared', characterTag: null },
   ] }]
-  await mock(page, { '/connections': connections, '/starters/options': { characters: [{ id: 'c1', name: 'Ada' }, { id: 'c2', name: 'Bram Holt' }], partners: [] } }, posts)
+  await mock(page, { '/connections': connections, '/characters': [{ id: 'c1', name: 'Ada' }, { id: 'c2', name: 'Bram Holt' }] }, posts)
   await page.goto('/#connections')
   await page.getByRole('combobox', { name: 'Character', exact: true }).selectOption('c2')
   await expect(page.getByText('Ada already writes here.')).toBeVisible()
@@ -157,4 +157,68 @@ test('prompt deck draws general cards by default and the name generator honours 
   await expect(names).not.toContainText('No names match')
   await names.getByText('Name sources').click()
   await expect(names.getByRole('link', { name: /Lexicon of Greek Personal Names/ })).toBeVisible()
+})
+
+test('setup runs start to finish from the Dashboard: RP, character, blog and first thread, each from the writer\'s own words', async ({ page }) => {
+  const posts: { path: string; body: unknown }[] = []
+  const characters: { id: string; name: string; color: string }[] = [], groups: { id: string; name: string; characterIds: string[] }[] = []
+  const connections = [{ id: 'k1', status: 'active', blogs: ['lantern-writes.tumblr.com'], assignments: [] as unknown[] }]
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname.replace('/api', '')
+    if (route.request().method() === 'POST') {
+      const body = route.request().postDataJSON() as Record<string, string>
+      posts.push({ path, body })
+      if (path === '/characters') characters.push({ id: 'c' + (characters.length + 1), name: body.name, color: body.color })
+      if (path === '/rp-groups') groups.push({ id: 'g' + (groups.length + 1), name: body.name, characterIds: [] })
+      if (path === '/connections/k1/blogs') connections[0].assignments.push({ id: 'a1', characterId: body.characterId, characterName: 'Ada Quill', blogIdentifier: body.blogIdentifier, displayLabel: '', characterTag: null })
+      return route.fulfill({ json: { id: path === '/characters' ? characters.at(-1)!.id : path === '/rp-groups' ? groups.at(-1)!.id : 's1' } })
+    }
+    const data: Record<string, unknown> = { '/auth/session': { user: { id: 'u1' } }, '/inbox': EMPTY_INBOX, '/connections': connections, '/characters': characters, '/rp-groups': groups, '/starters/options': { characters, partners: [], groups }, '/tumblr-activity/unread-count': { count: 0 } }
+    return route.fulfill({ json: data[path] ?? [] })
+  })
+  await page.goto('/#dashboard')
+  const setup = page.getByRole('region', { name: 'Set up your desk' })
+  await expect(setup).toContainText('1 of 5 done')
+  // Steps that need an earlier one say so instead of leading somewhere empty.
+  await expect(setup.getByRole('button', { name: 'Give a character their blog' })).toBeDisabled()
+  await expect(setup).toContainText('Add a character first')
+
+  await setup.getByRole('button', { name: 'Add an RP' }).click()
+  await expect(setup.getByLabel('RP name')).toHaveValue('')
+  await setup.getByLabel('RP name').fill('Lantern Street')
+  await setup.getByLabel('RP name').press('Enter')
+  await expect(setup).toContainText('2 of 5 done')
+
+  await setup.getByRole('button', { name: 'Add a character' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add a character' })
+  await dialog.getByLabel('Name').fill('Ada Quill')
+  await dialog.getByRole('button', { name: 'Add now, finish later' }).click()
+  await expect(setup).toContainText('3 of 5 done')
+
+  await setup.getByRole('button', { name: 'Give a character their blog' }).click()
+  await setup.getByRole('button', { name: 'Assign blog' }).click()
+  await expect(setup).toContainText('4 of 5 done')
+  expect(new URL(page.url()).hash).toBe('#dashboard') // never sent to another page to finish a step
+
+  // The thread form can make what it needs too, and keeps what was already typed.
+  await setup.getByRole('link', { name: 'Add your first thread' }).click()
+  const thread = page.getByRole('dialog', { name: 'Add a thread' })
+  await thread.getByLabel(/Thread title/).fill('Rain on the glass')
+  await thread.getByRole('button', { name: 'New character' }).click()
+  await thread.getByLabel('Character name').fill('Bram Holt')
+  await thread.getByLabel('Character name').press('Enter')
+  await expect(thread.getByRole('combobox', { name: 'Character' })).toHaveValue('c2')
+  await expect(thread.getByLabel(/Thread title/)).toHaveValue('Rain on the glass')
+  await thread.getByRole('button', { name: 'Add thread' }).click()
+  await expect.poll(() => posts.at(-1)).toMatchObject({ path: '/starters', body: { title: 'Rain on the glass', characterId: 'c2' } })
+  expect(posts.map(post => post.path)).toEqual(['/rp-groups', '/characters', '/connections/k1/blogs', '/characters', '/starters'])
+})
+
+test('connecting Tumblr from the setup list comes back to the setup list', async ({ page }) => {
+  await mock(page, { '/inbox': EMPTY_INBOX, '/starters/options': { characters: [], partners: [], groups: [] }, '/connections': [], '/characters': [] })
+  await page.route('**/api/tumblr/connect', route => route.fulfill({ status: 302, headers: { location: '/#connections?connected=1' } }))
+  await page.goto('/#dashboard')
+  await page.getByRole('link', { name: 'Connect Tumblr' }).click()
+  await expect(page).toHaveURL(/#dashboard$/)
+  await expect(page.getByRole('region', { name: 'Set up your desk' })).toBeVisible()
 })

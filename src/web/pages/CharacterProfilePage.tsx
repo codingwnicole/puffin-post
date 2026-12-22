@@ -144,7 +144,7 @@ export default function CharacterProfilePage({ id }: { id: string }) {
       {/* Same identity name as the card on the Characters page, so the name glides between the two. */}
       <header className="profile-header rd-profile-hero" style={{ viewTransitionName: `character-${row.id}` }}>
         <div className="profile-preview rd-profile-preview" ref={cardAreaRef}>
-          <TradingCard name={row.name} profile={profile} stats={stats} portrait={portrait} moodboard={moodUrls} />
+          <TradingCard name={row.name} color={row.color} profile={profile} stats={stats} portrait={portrait} moodboard={moodUrls} />
         </div>
         <div className="profile-header-text">
           <h1>{row.name}</h1>
@@ -166,7 +166,7 @@ export default function CharacterProfilePage({ id }: { id: string }) {
 
       {showCard && <dialog className="profile-overlay rd-dialog rd-profile-card-dialog" aria-label={`${row.name}'s card`} ref={overlayRef} onCancel={event => { event.preventDefault(); closeProfileCard() }} onClick={event => { if (event.target === event.currentTarget) closeProfileCard() }}>
         <div className="profile-overlay-card rd-dialog-card">
-          <TradingCard name={row.name} profile={profile} stats={stats} portrait={portrait} moodboard={moodUrls} />
+          <TradingCard name={row.name} color={row.color} profile={profile} stats={stats} portrait={portrait} moodboard={moodUrls} />
           <div className="profile-overlay-actions">
             <button type="button" disabled={downloading} onClick={async () => { try { setDownloading(true); await downloadCard(overlayRef.current!, row.name) } catch (problem) { setError(problem instanceof Error ? problem.message : 'Could not download the card') } finally { setDownloading(false) } }}>{downloading ? 'Preparing…' : 'Download'}</button>
             <button type="button" onClick={closeProfileCard}>Close</button>

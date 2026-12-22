@@ -6,11 +6,12 @@ import InitialsAvatar from './InitialsAvatar'
 import Icon from './Icon'
 import { useNativeDialog } from '../lib/dialog'
 import { toast } from '../lib/toast'
-import { runSceneMove, useSceneMoving } from '../lib/motion'
+import { cardTilt, runSceneMove, useSceneMoving } from '../lib/motion'
 import { tumblrThreadHref } from '../lib/tumblr-links'
 import StorySoFar, { StoryLine } from './StorySoFar'
 
-export const statusLabel = (status: string) => status.replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase())
+// 'queued' is the stored value; people read "On hold", because a queued post means something else on Tumblr.
+export const statusLabel = (status: string) => status === 'queued' ? 'On hold' : status.replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase())
 // Turn status is told apart by icon, label and shape (filled vs outlined), never colour alone.
 // Your turn = a reply owed (speech bubble); their turn = waiting (alarm clock). The old slanted pencil read as an "i" at chip size.
 const TURN_ICONS = { your_turn: 'chat', their_turn: 'their-turn' } as const
@@ -24,7 +25,7 @@ export const STALE_DAYS = 14
 export const daysSince = (iso: string | null | undefined, now = Date.now()) => iso && !Number.isNaN(Date.parse(iso)) ? Math.max(0, Math.floor((now - Date.parse(iso)) / 86_400_000)) : null
 
 // showAvatar=false inside a character stack, whose header already shows the character. color: the character's own colour, if they picked one.
-export default function BranchRow({ branch, options, onChange, showAvatar = true, color = null }: { branch: InboxBranch; options: TrackingOptions; onChange: () => Promise<void>; showAvatar?: boolean; color?: string | null }) {
+export default function BranchRow({ branch, options, onChange, showAvatar = true, color = null, index }: { index?: number; branch: InboxBranch; options: TrackingOptions; onChange: () => Promise<void>; showAvatar?: boolean; color?: string | null }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [saveState, setSaveState] = useState<'saved'|'unsaved'|'saving'|'error'>('saved')
@@ -57,7 +58,8 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
   const pop = previousStatus.current !== status && status === 'your_turn'
   useEffect(() => { previousStatus.current = status }, [status])
   const loadTags = () => api<{ id: string; displayLabel: string }[]>(`/tags/starters/${branch.starterId}`).then(setTags).catch(() => {})
-  useEffect(() => { void loadTags() }, [branch.starterId])
+  // Labels show only in the drawer: loading them per card cost one request for every thread on the page.
+  useEffect(() => { if (expanded) void loadTags() }, [branch.starterId, expanded])
 
   async function setTurn(next: ReplyStatus) {
     if (next === branch.status || next === 'archived') return
@@ -160,14 +162,14 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
     {excerpt && <p className="rd-excerpt">{excerpt}</p>}
     {/* One clear action per state: "I replied" on owed scenes, "Their reply came in" on waiting ones. Queued scenes
         have no current turn yet, so both choices show. The scene drawer's Status field still sets any state. */}
-    <div className="branch-turn-actions">{!archived && turnButtons()}{tumblr && <a className="button secondary-button" href={tumblr} target="_blank" rel="noopener noreferrer">Open on Tumblr</a>}<button ref={triggerRef} type="button" className="text-button scene-card-trigger" aria-label={`${expanded ? 'Hide' : 'Show'} scene details: ${displayTitle}, ${archived ? 'archived' : statusLabel(displayedStatus)}`} aria-expanded={expanded} aria-controls={`scene-details-${branch.id}`} onClick={toggleExpanded}><span className="scene-card-hint">Details</span></button></div>
+    <div className="branch-turn-actions">{!archived && turnButtons()}{tumblr && <a className="button secondary-button" href={tumblr} target="_blank" rel="noopener noreferrer">Open on Tumblr</a>}<button ref={triggerRef} type="button" className="text-button scene-card-trigger" aria-label={`${expanded ? 'Hide' : 'Show'} thread details: ${displayTitle}, ${archived ? 'archived' : statusLabel(displayedStatus)}`} aria-expanded={expanded} aria-controls={`scene-details-${branch.id}`} onClick={toggleExpanded}><span className="scene-card-hint">Details</span></button></div>
     {expanded && <dialog ref={dialogRef} className="scene-drawer" aria-labelledby={`scene-title-${branch.id}`} onCancel={event => { event.preventDefault(); closeDetails() }} onClick={event => { if (event.target === event.currentTarget) closeDetails() }}><div className="scene-card-expanded" id={`scene-details-${branch.id}`}>
       <header className="scene-drawer-head"><div><span className="branch-meta">{pairing}</span><h2 id={`scene-title-${branch.id}`}>{displayTitle}</h2></div><button type="button" className="secondary-button scene-drawer-close" onClick={closeDetails}>Close</button></header>
       <div className="branch-details">
-        {isManual ? <span className="manual-scene">Manual scene</span> : <><a className="open-tumblr button" href={tumblrHref()} target="_blank" rel="noopener noreferrer">Open on Tumblr</a><button type="button" className="secondary-button" disabled={busy} onClick={async () => { try { setBusy(true); setError(''); await api(`/starters/${branch.starterId}/reparse`, 'POST'); await onChange() } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) } }}>Refresh names</button></>}
-        <span>{branch.lastActivityAt ? <>Updated <time dateTime={branch.lastActivityAt}>{new Date(branch.lastActivityAt).toLocaleString()}</time></> : 'Added manually'}</span>
+        {isManual ? <span className="manual-scene">Added by hand</span> : <><a className="open-tumblr button" href={tumblrHref()} target="_blank" rel="noopener noreferrer">Open on Tumblr</a><button type="button" className="secondary-button" disabled={busy} onClick={async () => { try { setBusy(true); setError(''); await api(`/starters/${branch.starterId}/reparse`, 'POST'); await onChange() } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) } }}>Refresh names</button></>}
+        {branch.lastActivityAt && <span>Updated <time dateTime={branch.lastActivityAt}>{new Date(branch.lastActivityAt).toLocaleString()}</time></span>}
         {branch.latestReplyExcerpt && <p className="preserve-lines branch-excerpt">{branch.latestReplyExcerpt}</p>}
-        {(branch.partnerMuses??[]).length>0&&<span className="branch-muses">Partner muse{branch.partnerMuses!.length===1?'':'s'}: {branch.partnerMuses!.join(', ')}</span>}
+        {(branch.partnerMuses??[]).length>0&&<span className="branch-muses">Partner character{branch.partnerMuses!.length===1?'':'s'}: {branch.partnerMuses!.join(', ')}</span>}
         <a className="button secondary-button" href={`#starter/${branch.starterId}`}>Thread details &amp; archive settings</a>
       </div>
       <div className="thread-tags">{tags.map(tag => <span key={tag.id}>{tag.displayLabel}<button type="button" aria-label={`Remove ${tag.displayLabel}`} onClick={() => void api(`/tags/${tag.id}/starters/${branch.starterId}`, 'DELETE').then(loadTags, problem => setError((problem as Error).message))}>×</button></span>)}{addingLabel ? <form className="label-add" onSubmit={event => void addLabel(event)}><label>New label<input name="label" maxLength={60} autoFocus placeholder="important, event, past…" /></label><button type="submit">Add</button><button type="button" className="secondary-button" onClick={() => setAddingLabel(false)}>Cancel</button></form> : <button type="button" className="text-button" onClick={() => setAddingLabel(true)}>+ Add label</button>}</div>
@@ -178,9 +180,9 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
         <p className="field-help">Changes save when you leave a field.</p>
         <form ref={formRef} className="tracking-form branch-editor" onSubmit={event => event.preventDefault()} onFocus={event => { savedSnapshot.current ??= snapshot(event.currentTarget) }} onChange={() => setSaveState('unsaved')} onBlur={event => void save(event.currentTarget)}>
           <fieldset className="drawer-fieldset">
-            <legend>Scene</legend>
-            <label>Scene label<input name="title" maxLength={300} defaultValue={branch.title}/><span className="field-help">Example format: {branch.characterName.toLowerCase()} - partner #1 - premise</span></label>
-            <label className="drawer-field-wide">Scene summary<textarea ref={premiseRef} name="description" rows={3} maxLength={20000} defaultValue={branch.description ?? ''} onInput={event => { event.currentTarget.style.height = 'auto'; event.currentTarget.style.height = Math.min(event.currentTarget.scrollHeight, 360) + 'px' }} placeholder="A short summary of the starter scene"/></label>
+            <legend>Thread</legend>
+            <label>Thread title<input name="title" maxLength={300} defaultValue={branch.title}/><span className="field-help">Anything that helps you recognise it.</span></label>
+            <label className="drawer-field-wide">Premise<textarea ref={premiseRef} name="description" rows={3} maxLength={20000} defaultValue={branch.description ?? ''} onInput={event => { event.currentTarget.style.height = 'auto'; event.currentTarget.style.height = Math.min(event.currentTarget.scrollHeight, 360) + 'px' }} placeholder="What is this thread about?"/></label>
           </fieldset>
           <fieldset className="drawer-fieldset">
             <legend>Your next step</legend>
@@ -190,9 +192,9 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
           <fieldset className="drawer-fieldset">
             <legend>Tracking</legend>
             <label>Writing partner<select name="partnerId" defaultValue={branch.partnerId ?? ''}><option value="">No partner</option>{options.partners.map(partnerOption => <option key={partnerOption.id} value={partnerOption.id}>{partnerOption.name}</option>)}</select></label>
-            <label>Partner character names<input name="partnerMuses" maxLength={500} defaultValue={(branch.partnerMuses??[]).join(', ')} placeholder={partner}/><span className="field-help">If unknown, leave the Tumblr handle as your reference.</span></label>
-            {!archived&&<label>Status<select key={status} name="status" defaultValue={status}>{REPLY_STATUSES.filter(status=>status!=='archived').map(status => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>}
-            <label>Reminder to check back<input name="nextCheckAt" type="date" defaultValue={branch.nextCheckAt?.slice(0, 10) ?? ''}/><span className="field-help">Thread Buddy includes this in browser reminders on or after the date.</span></label>
+            <label>Partner characters<input name="partnerMuses" maxLength={500} defaultValue={(branch.partnerMuses??[]).join(', ')}/><span className="field-help">Who they play here, separated by commas. Left blank, the card shows their blog name.</span></label>
+            {!archived&&<label>Whose turn<select key={status} name="status" defaultValue={status}>{REPLY_STATUSES.filter(status=>status!=='archived').map(status => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>}
+            <label>Remind me on<input name="nextCheckAt" type="date" defaultValue={branch.nextCheckAt?.slice(0, 10) ?? ''}/><span className="field-help">From that date this thread counts as a reminder on your Dashboard, and in browser reminders if you turned them on.</span></label>
           </fieldset>
           <div className="branch-editor-footer">
             <span className="branch-save-state" role="status" aria-live="polite">{saveState === 'unsaved' ? 'Unsaved changes' : saveState === 'saving' ? 'Saving...' : saveState === 'error' ? 'Could not save' : 'All changes saved'}</span>
