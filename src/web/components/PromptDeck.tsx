@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CATEGORIES, CHARACTER_COUNTS, GENRES, TONES, dailyCard, depth, drawCard, filterCards, label, optionCounts, relax, type PromptCard, type PromptFilters } from '../lib/prompt-deck'
 import { api, clearDraftLocal, PARKING_LOT_CHANGED, restoreDraftLocal, saveDraftLocal } from '../lib/api'
+import { remix, type Remix } from '../lib/prompt-remix'
 import { useWritingItems, type WritingItem } from '../lib/writing-items'
 import { FilterSelect } from './FilterSelect'
 import { SavedItems } from './SavedItems'
@@ -22,6 +23,7 @@ export function PromptDeck({ copy }: { copy: (value: string, message: string) =>
   const [note, setNote] = useState(''), [undo, setUndo] = useState<PromptFilters | null>(null)
   const [busy, setBusy] = useState(''), [error, setError] = useState(''), [status, setStatus] = useState('')
   const [threads, setThreads] = useState<Thread[] | null>(null), [threadId, setThreadId] = useState('')
+  const [locked, setLocked] = useState<Record<string, string>>({})
   const [ownText, setOwnText] = useState(() => restoreDraftLocal(DRAFT_KEY) ?? '')
   const items = useWritingItems<PromptPayload>('prompt')
   const own = items.of('custom').map(ownCard)
@@ -38,7 +40,7 @@ export function PromptDeck({ copy }: { copy: (value: string, message: string) =>
   const show = (next: PromptCard | null) => { setCard(next); setStatus(''); setError(''); if (next) void items.add('history', payloadOf(next), next.id).catch(() => { /* history is a convenience; a failed write loses nothing */ }) }
   const draw = (next = filters, previous = seen) => {
     const drawn = drawCard(next, previous, card?.id, own)
-    show(drawn.card); setSeen(drawn.seen)
+    setLocked({}); show(drawn.card); setSeen(drawn.seen)
     setNote(previous.size && drawn.seen.size === 1 ? `You've seen all ${count(next)} — reshuffled.` : '')
   }
   // A filter change starts a fresh cycle and redraws a shown card at once, so old output never sits under new filters.
@@ -91,12 +93,14 @@ export function PromptDeck({ copy }: { copy: (value: string, message: string) =>
       <label className="rd-check"><input type="checkbox" checked={filters.mature} onChange={event => change('mature', event.target.checked)} />Include mature prompts</label>
     </div>
     <p className="field-help" aria-live="polite">{total} {total === 1 ? 'prompt' : 'prompts'} in this deck · {depth(total, 5, 20)} pool</p>
-    <div className="actions"><button type="button" onClick={() => draw()}>{card ? 'Draw another' : 'Draw a prompt'}</button><button type="button" className="secondary-button" onClick={() => { show(dailyCard()); setNote("Today's prompt. Everyone gets the same one today.") }}>Today's prompt</button></div>
+    <div className="actions"><button type="button" onClick={() => draw()}>{card ? 'Draw another' : 'Draw a prompt'}</button><button type="button" className="secondary-button" onClick={() => { setLocked({}); show(dailyCard()); setNote("Today's prompt. Everyone gets the same one today.") }}>Today's prompt</button></div>
     <div role="status">{note && <p>{note} {undo && <button type="button" className="secondary-button" onClick={() => { setFilters(undo); setUndo(null); setNote(''); setCard(null); setSeen(new Set()) }}>Undo</button>}</p>}
-      {card && <figure className="rd-prompt-card">{card.rating === 'mature' && <p className="rd-prompt-warning"><strong>Mature:</strong> {card.contentWarnings.map(label).join(', ')}</p>}<blockquote className="rd-prompt">{card.text}</blockquote><figcaption className="field-help">{label(card.category)} · {card.tone.map(label).join(', ')} · {card.genre.map(label).join(', ')} · {card.characterCount} {card.characterCount === '1' ? 'character' : 'characters'}{card.own && ' · Your prompt'}{card.sourceBlog && <> · Community prompt from <a href={card.sourceUrl} target="_blank" rel="noopener noreferrer">{card.sourceBlog}</a> on Tumblr</>}</figcaption></figure>}
+      {card && <figure className="rd-prompt-card">{card.rating === 'mature' && <p className="rd-prompt-warning"><strong>Mature:</strong> {card.contentWarnings.map(label).join(', ')}</p>}<blockquote className="rd-prompt">{card.text}</blockquote><figcaption className="field-help">{label(card.category)} · {card.tone.map(label).join(', ')} · {card.genre.map(label).join(', ')} · {card.characterCount} {card.characterCount === '1' ? 'character' : 'characters'}{card.own && ' · Your prompt'}{'remix' in card && ' · Remix, put together from the deck’s parts'}{card.sourceBlog && <> · Community prompt from <a href={card.sourceUrl} target="_blank" rel="noopener noreferrer">{card.sourceBlog}</a> on Tumblr</>}</figcaption></figure>}
       {status && <p>{status}</p>}</div>
+    {card && 'remix' in card && <fieldset className="rd-tool-filters"><legend>Keep when you remix</legend>{Object.entries((card as Remix).remix.slots).map(([slot, text]) => <label key={slot} className="rd-check"><input type="checkbox" checked={locked[slot] === text} onChange={event => setLocked(current => { const next = { ...current }; if (event.target.checked) next[slot] = text; else delete next[slot]; return next })} />{text}</label>)}</fieldset>}
     {card && <div className="actions">
       <button type="button" className="secondary-button" onClick={() => copy(card.text, 'Prompt copied.')}>Copy</button>
+      <button type="button" className="secondary-button" onClick={() => { const next = remix(card, locked); if (next) show(next); else setNote('No remix fits this kind and cast yet.') }}>Remix</button>
       <button type="button" className="secondary-button" aria-pressed={Boolean(favorite)} disabled={busy === 'favorite'} onClick={() => void toggleFavorite(card)}>{favorite ? '★ Favourite' : '☆ Favourite'}</button>
       <button type="button" className="secondary-button" disabled={busy === 'notebook'} onClick={() => void saveToNotebook(card)}>Save to Notebook</button>
       <label>Add to a thread<select value={threadId} onChange={event => setThreadId(event.target.value)}><option value="">Choose a thread</option>{threads?.map(thread => <option key={thread.id} value={thread.id}>{thread.title}</option>)}{threads === null && <option disabled>Loading threads…</option>}{threads?.length === 0 && <option disabled>No threads yet</option>}</select></label>

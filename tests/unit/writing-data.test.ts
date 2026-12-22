@@ -4,6 +4,8 @@ import { inventedNames } from '../../src/web/lib/invented-names'
 import nameData from '../../src/web/data/name-generator.json'
 import sourceData from '../../src/web/data/sources.json'
 import { CATEGORIES, CHARACTER_COUNTS, dailyCard, drawCard, filterCards, GENRES, relax, TONES, type PromptFilters } from '../../src/web/lib/prompt-deck'
+import { remix } from '../../src/web/lib/prompt-remix'
+import remixData from '../../src/web/data/prompt-remix.json'
 
 const STYLES = nameData.fictionalStyles
 const any: NameFilters = { part: 'first', origin: '', era: '', gender: '', theme: '' }
@@ -146,5 +148,29 @@ describe('writing tools extras', () => {
     expect(filterCards(base, [card])).not.toContain(card)
     expect(dailyCard('2026-12-22')).toBe(dailyCard('2026-12-22'))
     expect(dailyCard('2026-12-22').rating).toBe('general')
+  })
+})
+
+describe('prompt remix', () => {
+  it('fills every kind, tone, genre and cast with tagged parts that fit', () => {
+    for (const category of CATEGORIES) for (const tone of TONES) for (const genre of GENRES) for (const characterCount of CHARACTER_COUNTS) {
+      const card = remix({ category, tone: [tone], genre: [genre], characterCount })
+      expect(card, `${category}/${tone}/${genre}/${characterCount}`).not.toBeNull()
+      expect(card!.text).not.toMatch(/[{}]/)
+      for (const [slot, text] of Object.entries(card!.remix.slots)) {
+        const part = (remixData.slots as Record<string, { text: string; genre?: string[]; tone?: string[] }[]>)[slot].find(entry => entry.text === text)!
+        expect(!part.genre || part.genre.includes(genre)).toBe(true)
+        expect(!part.tone || part.tone.includes(tone)).toBe(true)
+      }
+    }
+  })
+
+  it('keeps a locked part', () => {
+    const first = remix({ category: 'scene-starter', tone: ['humor'], genre: ['noir'], characterCount: '2' })!
+    const [slot, text] = Object.entries(first.remix.slots).find(([name]) => name === 'setting') ?? Object.entries(first.remix.slots)[0]
+    for (let i = 0; i < 20; i++) {
+      const next = remix(first, { [slot]: text })!
+      expect(next.remix.slots[slot]).toBe(text)
+    }
   })
 })

@@ -146,6 +146,13 @@ test('f) a drawn prompt can be favourited, saved to the Notebook and added to a 
   expect(await (await page.request.get('/api/reply-drafts')).text()).toContain(JSON.stringify(prompt).slice(1, 30))
   const inbox = await (await page.request.get('/api/inbox')).json() as { branches: { id: string; notes: string | null }[] }
   expect(inbox.branches.find(branch => branch.id === branchId)?.notes).toContain(prompt)
+  await deck.getByRole('button', { name: 'Remix' }).click()
+  await expect(deck.getByText(/Remix, put together/)).toBeVisible()
+  const kept = deck.getByRole('group', { name: 'Keep when you remix' }).getByRole('checkbox').first()
+  await kept.check()
+  const keptText = (await kept.locator('xpath=..').textContent())!
+  await deck.getByRole('button', { name: 'Remix' }).click()
+  await expect(deck.locator('.rd-prompt')).toContainText(keptText.slice(1)) // the first letter may be capitalised in the sentence
   const names = page.locator('section[aria-labelledby="name-gen-title"]')
   await names.getByRole('button', { name: 'Generate names' }).click()
   await names.getByRole('button', { name: /^Save .* to favourites$/ }).first().click()
