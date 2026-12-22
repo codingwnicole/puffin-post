@@ -166,11 +166,10 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
   const customTitle = /^(Tumblr thread|Untitled scene)$/i.test(branch.title) ? '' : branch.title
   const muses = branch.partnerMuses ?? []
   // The card leads with who is writing with whom; the partner blog and the user's own label sit underneath.
-  const pairing = `${branch.characterName} × ${muses.length ? muses.join(' & ') : partner}`
-  const displayTitle = customTitle || pairing
   // A title made from names already says who is writing with whom. A title of the writer's own sits under the pairing.
   const isAuto = branch.titleAuto === 1, isBlog = Boolean(branch.partnerBlog && !branch.partnerBlog.startsWith('manual:')), handle = isBlog || !isAuto ? `@${partner}` : partner
-  const lead = isAuto ? branch.title : pairing
+  const pairing = [branch.characterName, ...(muses.length ? muses : [isBlog ? handle : partner])].join(' × ')
+  const lead = isAuto ? branch.title : pairing, displayTitle = customTitle || pairing
   const secondary = [isAuto ? (branch.partnerLabel && !lead.includes(partner) ? handle : '') : muses.length ? handle : '', isAuto ? '' : customTitle].filter(Boolean)
   const unnamed = isAuto && !archived && !muses.length && (lead.includes(`@${partner}`) || lead.includes('× ?') || lead.includes('& ?'))
   const titleOffer = !archived && branch.titleOffer ? <div className="rd-name-ask"><span>The characters changed. Use <strong><ThreadTitle title={branch.titleOffer} /></strong> as the title?</span><button type="button" className="secondary-button" disabled={busy} onClick={() => void titleChoice('apply')}>Update title</button><button type="button" className="text-button" disabled={busy} onClick={() => void titleChoice('keep')}>Keep mine</button></div> : null

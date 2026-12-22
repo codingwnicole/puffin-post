@@ -201,3 +201,17 @@ it('a thread made from a draft keeps the draft\'s title', async () => {
   const row = await fixture.env.DB.prepare("SELECT title, title_auto AS auto, title_names_seen AS seen FROM starters WHERE workspace_id='a'").first()
   expect(row).toEqual({ title: 'Rain idea', auto: 0, seen: 'Felix × ?' })
 })
+
+it('a phrase the old reader stored as a name is not used, while a name the writer typed always is', async () => {
+  const thread = await add(plainThread('juneblog'))
+  const store = async (name: string, source: string) => {
+    await fixture.env.DB.prepare("UPDATE reply_branches SET partner_muses_json=?,partner_muses_source=?,partner_muses_confidence='high' WHERE id=?").bind(JSON.stringify([name]), source, thread.branch.id).run()
+    await call('/characters/character-a', 'PATCH', { name: 'Felix' })
+    return [await title(thread.id), (await call('/inbox')).branches[0].partnerMuses]
+  }
+  expect(await store('a broken heart', 'explicit_header')).toEqual(['Felix × @juneblog', []])
+  await fixture.env.DB.prepare("UPDATE starters SET title='Felix × a broken heart',title_auto=0,title_names_seen=NULL").run()
+  expect((await call('/starters/titles')).items).toMatchObject([{ handwritten: false, proposed: 'Felix × @juneblog' }])
+  await call('/starters/titles', 'POST', { apply: [thread.id] })
+  expect(await store('The Stranger', 'manual')).toEqual(['Felix × The Stranger', ['The Stranger']])
+})

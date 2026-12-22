@@ -1350,6 +1350,7 @@ label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
 .rd-title-review{display:grid;gap:12px;margin:0 0 16px;padding:0;list-style:none}
 .rd-title-review label{display:flex;align-items:flex-start;gap:12px;cursor:pointer}
 .rd-title-review label>span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
-.rd-title-review input[type=checkbox]{flex:none;width:22px;height:22px;margin:2px 0 0}
+.rd-title-review input[type=checkbox]{flex:none;width:24px;height:24px;margin:2px 0 0}
+.rd-title-review .field-help{margin:8px 0 0}
 .rd-title-review strong{font:600 16px/1.4 var(--f-ui)}
 .rd-title-was{color:var(--muted);font:400 14px/1.4 var(--f-ui)}

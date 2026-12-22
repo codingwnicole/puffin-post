@@ -1,5 +1,6 @@
 import type { Database } from '../client'
 import { composeTitle, threadTitles, type TitleRow } from '../../shared/thread-title'
+import { shownNames } from '../../tumblr/thread-parser'
 
 type BranchNames = { branchId: string; starterId: string; partnerId: string | null; musesJson: string; source: string; confidence: string; blog: string | null; label: string | null; ownCharacter: string | null }
 type StarterTitle = { id: string; title: string; own: string; auto: number; seen: string | null; storedNames: string | null; label: string; startedAt: string; archived: number }
@@ -38,8 +39,9 @@ export async function computeTitles(db: Database, workspaceId: string): Promise<
   const rows = starters.results.map(starter => {
     const sources: NameSource[] = [], handles: string[] = [], unnamed: TitledThread['unnamed'] = []
     const partners = (branchesOf.get(starter.id) ?? []).flatMap(branch => {
-      const known = branch.confidence === 'high' ? list(branch.musesJson) : []
+      const known = branch.confidence === 'high' ? shownNames(list(branch.musesJson), branch.source) : []
       if (branch.blog && !branch.blog.startsWith('manual:')) handles.push(bareBlog(branch.blog))
+      if (list(branch.musesJson).length) handles.push(list(branch.musesJson).join(' ')) // so a title made from them isn't taken for the writer's
       const add = (source: NameSource, names: string[]) => { sources.push(source); return names }
       if (known.length) return add(SOURCES[branch.source] ?? 'post', known)
       if (branch.ownCharacter && branch.ownCharacter !== starter.own) return add('own_character', [branch.ownCharacter])

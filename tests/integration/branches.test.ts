@@ -32,7 +32,7 @@ it('counts every participant independently and archives/restores only the select
 })
 
 it('validates payloads and denies foreign references and anonymous requests', async () => {
-  expect(await (await fixture.request('/api/starters/options')).json()).toEqual({ characters:[{ id:'character-a',name:'Character a' }],partners:[{ id:'partner-a',name:'Partner a' }],groups:[] })
+  expect(await (await fixture.request('/api/starters/options')).json()).toEqual({ characters:[{ id:'character-a',name:'Character a' }],partners:[{ id:'partner-a',name:'Partner a' }],groups:[],titleJoiner:'×' })
   expect((await fixture.request('/api/starters','POST',null)).status).toBe(400)
   expect((await fixture.request('/api/starters','POST',{ ...starterInput, characterId: 'character-b' })).status).toBe(404)
   const starter = await (await fixture.request('/api/starters','POST',starterInput)).json() as any

@@ -2,6 +2,7 @@ import { REPLY_STATUSES, type ReplyStatus } from '../../shared/domain'
 import type { WorkspaceScope } from '../client'
 import { requireMembership } from './workspaces'
 import { updateAutoTitles } from './titles'
+import { shownNames } from '../../tumblr/thread-parser'
 import { SUMMARIES_ON_SQL } from '../../summaries/runner'
 
 export interface ReplyBranch {
@@ -109,11 +110,11 @@ export interface InboxBranch extends ReplyBranch {
   summaryFailed?: number
 }
 
-function parseBranch<T extends { partnerMusesJson?: string | null; partnerMusesConfidence?: string }>(row: T): Omit<T, 'partnerMusesJson'> & { partnerMuses: string[]; nameIdeas: string[] } {
+function parseBranch<T extends { partnerMusesJson?: string | null; partnerMusesSource?: string; partnerMusesConfidence?: string }>(row: T): Omit<T, 'partnerMusesJson'> & { partnerMuses: string[]; nameIdeas: string[] } {
   let partnerMuses: string[] = []
   try {
     const parsed: unknown = JSON.parse(row.partnerMusesJson ?? '[]')
-    if (Array.isArray(parsed)) partnerMuses = parsed.filter((name): name is string => typeof name === 'string')
+    if (Array.isArray(parsed)) partnerMuses = shownNames(parsed.filter((name): name is string => typeof name === 'string'), row.partnerMusesSource)
   } catch { /* Invalid historical metadata is treated as unresolved. */ }
   const { partnerMusesJson: _ignored, ...rest } = row
   // A medium name is a guess to confirm, so nothing downstream may show it as the partner's character.
@@ -300,10 +301,10 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
    `).bind(...[workspaceId, ...(status !== undefined && status !== 'archived' && !input.archivedOnly ? [status] : []), ...(input.starterId ? [input.starterId] : []), ...(input.branchId ? [input.branchId] : []), ...(input.characterId ? [input.characterId] : []), ...(input.tagId ? [input.tagId] : []), ...(input.q ? Array(6).fill(`%${input.q.toLocaleLowerCase()}%`) : [])]).all<InboxBranch & { partnerMusesJson?: string | null }>()
   const branches = result.results.map(row => parseBranch(row) as InboxBranch)
   if (branches.some(branch => branch.partnerId && !branch.partnerMuses?.length)) {
-    const played = await db.prepare(`SELECT DISTINCT partner_id AS partnerId, j.value AS name FROM reply_branches b, json_each(b.partner_muses_json) j
-      WHERE b.workspace_id=? AND b.partner_id IS NOT NULL AND b.partner_muses_confidence='high'`).bind(workspaceId).all<{ partnerId: string; name: string }>()
+    const played = await db.prepare(`SELECT DISTINCT partner_id AS partnerId, j.value AS name, b.partner_muses_source AS source FROM reply_branches b, json_each(b.partner_muses_json) j
+      WHERE b.workspace_id=? AND b.partner_id IS NOT NULL AND b.partner_muses_confidence='high'`).bind(workspaceId).all<{ partnerId: string; name: string; source: string }>()
     for (const branch of branches) if (!branch.partnerMuses?.length)
-      branch.nameIdeas = [...new Set([...branch.nameIdeas ?? [], ...played.results.filter(row => row.partnerId === branch.partnerId).map(row => row.name)])].slice(0, 6)
+      branch.nameIdeas = [...new Set([...branch.nameIdeas ?? [], ...played.results.filter(row => row.partnerId === branch.partnerId && shownNames([row.name], row.source).length).map(row => row.name)])].slice(0, 6)
   }
   return branches
 }

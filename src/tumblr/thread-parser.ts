@@ -44,6 +44,9 @@ function isName(name: string): boolean {
     && !(words.length === 1 && NOT_ALONE.has(words[0]))
 }
 
+/** Stored names that may be shown. The writer's own are taken as typed; older reads also stored phrases, so the rest are checked again. */
+export const shownNames = (names: string[], source: string | null | undefined) => source === 'manual' ? names : names.filter(isName)
+
 /** Every part of a line, cleaned. Parts that are not names are still here, so callers can tell a list of names from prose. */
 function parts(value: string): string[] {
   return value.split(/[|•·]/u)[0].replace(/@[\p{L}\p{N}_-]+/gu, ' ')

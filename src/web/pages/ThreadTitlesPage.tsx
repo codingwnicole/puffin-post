@@ -42,7 +42,7 @@ export default function ThreadTitlesPage() {
       <ul className="rd-title-review">{items.map(item => <li key={item.id} className="tracking-card">
         <label><input type="checkbox" checked={isPicked(item)} disabled={busy} onChange={event => setPicked(all => ({ ...all, [item.id]: event.target.checked }))} />
           <span><span className="rd-title-was"><span>Now: </span><ThreadTitle title={item.current} /></span><strong><span>New: </span><ThreadTitle title={item.proposed} /></strong></span></label>
-        <p className="field-help">Partner: {item.sources.map(source => FOUND[source]).join('; ')}.{item.handwritten ? ' Your title looks typed by you, so it starts unticked.' : ''}</p>
+        <p className="field-help">Partner: {item.sources.map(source => FOUND[source]).join('; ')}.{item.current === item.proposed ? ' The words are the same; choosing it means a renamed character updates it.' : item.handwritten ? ' Your title looks typed by you, so it starts unticked.' : ''}</p>
         {item.unnamed.map(branch => <NameTheirCharacter key={branch.branchId} branchId={branch.branchId} partner={branch.partner} onSaved={load} />)}
       </li>)}</ul>
       <div className="actions rd-title-actions"><button type="button" disabled={busy || !chosen.length} onClick={() => void decide('apply', chosen)}>{busy ? 'Saving…' : `Change ${chosen.length} ${chosen.length === 1 ? 'title' : 'titles'}`}</button>
