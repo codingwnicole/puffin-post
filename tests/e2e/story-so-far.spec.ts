@@ -33,8 +33,8 @@ async function open(page: Page, overrides: Row = {}, reply?: (method: string, bo
     return route.fulfill({ json: body })
   })
   await page.goto('/#dashboard')
-  await expect(page.getByRole('button', { name: /Show scene details/ })).toBeVisible({ timeout: 15000 })
-  return { calls, drawer: async () => { await page.getByRole('button', { name: /Show scene details/ }).click(); return page.getByRole('dialog', { name: 'The Marchetti wedding' }) } }
+  await expect(page.getByRole('button', { name: /Show thread details/ })).toBeVisible({ timeout: 15000 })
+  return { calls, drawer: async () => { await page.getByRole('button', { name: /Show thread details/ }).click(); return page.getByRole('dialog', { name: 'The Marchetti wedding' }) } }
 }
 
 test('the card has a short line and the drawer has the full story, whose turn it is and why', async ({ page }) => {
