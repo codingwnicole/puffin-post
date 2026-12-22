@@ -381,6 +381,21 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 }
 @media (prefers-reduced-motion:reduce){.scene-drawer[open],.scene-drawer::backdrop{animation:none}}
 
+/* Story so far: one line on the card, a block in the details drawer, a switch in Settings (StorySoFar.tsx). */
+.rd-story-line{margin:8px 0 0}
+.rd-story-line p{margin:2px 0 0;overflow-wrap:anywhere;font:400 15px/1.5 var(--f-read);color:var(--text)}
+.rd-story{display:grid;gap:10px;min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-tab)}
+.rd-story :is(h3,p){margin:0}
+.rd-story h3{font:400 18px/1.2 var(--f-display)}
+.rd-story form,.rd-story label{display:grid;gap:5px;min-width:0;font-size:13px}
+.rd-story form{gap:12px}
+.rd-story textarea{width:100%;min-height:0;resize:vertical;font:400 16px/1.5 var(--f-read)}
+.rd-story-actions{display:flex;flex-wrap:wrap;gap:8px}
+.rd-story-actions button{min-height:44px}
+.rd-story-settings fieldset{display:grid;gap:4px;min-width:0;margin:12px 0 0;padding:0;border:0}
+.rd-story-settings legend{padding:0;font:600 14px/1.4 var(--f-ui)}
+.rd-story-settings .rd-check{min-height:44px}
+
 /* inline alerts: the legacy rule gave every [role=alert] the floating toast entrance, whose translate(-50%) is only
    right for the centred toast and shoved inline alerts half their width to the left. Inline alerts fade up in place. */
 [role="alert"]{animation:rd-alert-in var(--motion-med) var(--ease-out) both}
@@ -1217,17 +1232,3 @@ body{background:radial-gradient(900px 520px at 8% -8%,var(--lamp),transparent 65
 /* Add character step 3: the file input's intrinsic width pushed the Icon row and the first colour swatch under the preview. */
 .rd-add-form>*{min-width:0}
 .rd-add-form input[type=file]{width:100%;min-width:0}
-/* Story so far: one line on the card, a block in the details drawer, a switch in Settings (StorySoFar.tsx). */
-.rd-story-line{margin:8px 0 0}
-.rd-story-line p{margin:2px 0 0;overflow-wrap:anywhere;font:400 15px/1.5 var(--f-read);color:var(--text)}
-.rd-story{display:grid;gap:10px;min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-tab)}
-.rd-story :is(h3,p){margin:0}
-.rd-story h3{font:400 18px/1.2 var(--f-display)}
-.rd-story form,.rd-story label{display:grid;gap:5px;min-width:0;font-size:13px}
-.rd-story form{gap:12px}
-.rd-story textarea{width:100%;min-height:0;resize:vertical;font:400 16px/1.5 var(--f-read)}
-.rd-story-actions{display:flex;flex-wrap:wrap;gap:8px}
-.rd-story-actions button{min-height:44px}
-.rd-story-settings fieldset{display:grid;gap:4px;min-width:0;margin:12px 0 0;padding:0;border:0}
-.rd-story-settings legend{padding:0;font:600 14px/1.4 var(--f-ui)}
-.rd-story-settings .rd-check{min-height:44px}
