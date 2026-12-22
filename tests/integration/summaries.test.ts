@@ -63,6 +63,15 @@ it('does nothing until the writer turns it on', async () => {
   expect(await branch()).toMatchObject({ summariesOn: 0, summaryCard: null })
 })
 
+it('sends nothing from a shared workspace, even one that opted in before it was shared', async () => {
+  await turnOn(); await thread()
+  await db().prepare("INSERT INTO memberships (workspace_id,user_id,role) SELECT 'a', user_id, 'member' FROM memberships WHERE workspace_id<>'a' LIMIT 1").run()
+  await summarise()
+  expect(prompts).toEqual([])
+  expect((await (await fixture.request('/api/settings')).json() as any).summaries).toEqual({ available: false, on: false })
+  expect((await fixture.request('/api/settings/summaries', 'PUT', { on: true })).status).toBe(409)
+  expect((await fixture.request('/api/settings/summaries', 'PUT', { on: false })).status).toBe(200)
+})
 it('writes a summary in the background and shows it in the inbox', async () => {
   await turnOn(); await thread()
   expect(await summarise()).toMatchObject({ written: 1, failed: 0 })
@@ -295,4 +304,29 @@ it('says so when a summary asked for by hand could not be written, and keeps the
   expect(response.status).toBe(503)
   expect(await response.text()).toContain('We will try again')
   expect(await branch()).toMatchObject({ summaryCard: 'card after 2', summaryFailed: 1 })
+})
+
+it('the recap quotes the thread without AI and saves nothing', async () => {
+  const { two } = await thread()
+  const three = sim.reply('a', two, 'Ann waved.\n\n"Come in," she said.')
+  sim.reply('bea', three, 'Bea tied up the boat.')
+  await sync()
+  const { id } = await branch()
+  const dump = async () => JSON.stringify([await db().prepare('SELECT * FROM thread_summaries').all().then(r => r.results), await db().prepare('SELECT * FROM reply_branches').all().then(r => r.results), await db().prepare('SELECT * FROM starters').all().then(r => r.results)])
+  const before = await dump()
+  const response = await fixture.request(`/api/branches/${id}/recap`)
+  expect(response.headers.get('cache-control')).toBe('no-store')
+  expect(await response.json()).toEqual({ posts: 4, gaps: false, opening: { blog: 'a.tumblr.com', text: 'Ann lit the lamp.' },
+    latest: [{ blog: 'a.tumblr.com', text: 'Ann waved.\n"Come in," she said.' }, { blog: 'bea.tumblr.com', text: 'Bea tied up the boat.' }] })
+  expect(await dump()).toBe(before)
+  expect(prompts).toEqual([])
+  expect((await fixture.request(`/api/branches/${id}/recap`, 'GET', undefined, 'b')).status).toBe(404)
+})
+it('the recap waits when Tumblr has asked everyone to slow down', async () => {
+  await thread()
+  const { id } = await branch()
+  await db().prepare("INSERT INTO refresh_scheduler_state (id,rate_limited_until,updated_at) VALUES (1,?,'x') ON CONFLICT(id) DO UPDATE SET rate_limited_until=excluded.rate_limited_until").bind(new Date(Date.now() + 600_000).toISOString()).run()
+  const calls = sim.calls.length
+  expect((await fixture.request(`/api/branches/${id}/recap`)).status).toBe(503)
+  expect(sim.calls.length).toBe(calls)
 })

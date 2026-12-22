@@ -52,7 +52,14 @@ New accounts are created through the email-link flow. Password sign-in is availa
 
 Every 30 minutes `runRefreshBatch` takes up to 60 blogs: rank 1 of every workspace first (stalest first), then rank 2, so a big account cannot starve a small one. Blogs in backoff (`refresh_cursors.next_retry_at`) are skipped. Per blog: one notifications call, one notes call per thread (shared across the character's blogs), one post read per new reply. Budgets: Tumblr fetches (default 30, `REFRESH_FETCH_BUDGET`) and D1 calls (800). A Tumblr 429 stops the run and holds the next one until Retry-After. Ceiling: Tumblr allows 1,000 calls/hour and 5,000/day for the whole app.
 
-## Thread summaries ("Story so far")
+## Thread recap (no AI)
+
+Opening a thread's details calls `GET /api/branches/:id/recap`: it reads the reblog chain (`src/summaries/chain.ts`) live and returns the opening, the last lines from up to four writers and a post count (`recap.ts`). Nothing is stored, on the server or in the browser, because Tumblr's API agreement limits keeping post content to three days. At most 60 an hour per workspace, and none while Tumblr has asked us to slow down. The writer's own "Story so far" note is `reply_branches.user_recap` and shows on the card.
+
+## Thread summaries ("Story so far"), AI, switched off
+
+Decided 2026-12-22: everyone gets the recap above, and this stays hidden (no `AI` binding in production). The privacy page says no thread goes to an AI service, so **adding the binding makes that page false**: change it first. Draft wording is in the design doc.
+
 
 After the refresh, the cron runs `runSummaries` (`src/summaries/runner.ts`) for accounts that turned it on: read the reblog chain (`chain.ts`), ask an open model on Workers AI for an update (`write.ts`), save it in `thread_summaries`. Post text is never stored. Work is found by query, not a queue. A row with `edited_at` belongs to the writer and is never written automatically. Limits: 5 threads and 10 Tumblr requests a run, 9,000 neurons a day across the site (`summary_usage`). Without an `AI` binding the feature is hidden. Design and open questions: [thread summaries design](superpowers/specs/2026-12-22-thread-summaries-design.md).
 

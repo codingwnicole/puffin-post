@@ -57,3 +57,17 @@ Account switch and one switch per RP in Settings; edit, write again, and remove 
 - The model called from this Worker. Samples were run in Cloudflare's public Playground, where thinking can't be turned off, so speed and neuron use are estimates.
 - Quality on real, long RP posts.
 - Whether a stored AI paraphrase counts as "content" under the three-day rule. That is a reading of the terms, not legal advice.
+
+## Before switching it on
+
+It is hidden as of 2026-12-22, and the privacy page says threads are not sent to any AI service. Replace section 11 of the Privacy Policy with this, add Workers AI to the Cookie Notice's service list and summaries to section 3, set a new effective date, and check it against Cloudflare's [data usage page](https://developers.cloudflare.com/workers-ai/platform/data-usage/) again. After the first run, confirm the AI Gateway log in the Cloudflare dashboard is empty: logging is off per request (`collectLog: false`), which has not been tested live.
+
+> Thread summaries use AI. They are off by default, and no thread is sent to the AI model unless the account holder turns them on in Settings. They are not available in shared workspaces, because one member cannot agree for another. If you turn them on:
+>
+> - What is sent: the text of the tracked Tumblr threads you include, the blog names on each post, and the summary so far. This includes posts written by your partners, who have not agreed to it through us. Please ask them first. Notes and drafts are not sent.
+> - Who receives it: Cloudflare, which runs the model (Gemma, made by Google) on its own servers through a service called Workers AI.
+> - Training: we do not use your writing or your partners' writing to train AI. Cloudflare states that it does not use content processed by Workers AI to train AI models (developers.cloudflare.com/workers-ai/platform/data-usage).
+> - What is kept: we store the summary and not the text we sent to get it. Cloudflare states that it keeps the text only as long as needed to provide the service, except where its legal obligations or agreements require more. It may keep technical records such as times and sizes, without the text.
+> - Your control: you can leave out an RP, and edit or remove any summary. Turning summaries off stops all sending and deletes the ones you have not edited.
+
+Partners never agreed to any of this. Ideas not built: a list where a blog's owner can opt it out for everyone, and asking the writer to confirm they checked with their partners.

@@ -8,8 +8,8 @@ const posts = (list: (string | null)[][]): ChainPost[] => list.map(([blog, text]
 const good = { card: 'Teodor asked Maren for a bandage.', story: 'Maren saw the lamp come on. Teodor had lit it after hurting his leg.', now: 'Teodor asked for a bandage.', open: ['Where did the key come from?'] }
 /** Stands in for env.AI, and records what it was sent. */
 const fakeAi = (reply: unknown) => {
-  const seen: { model: string; input: any }[] = []
-  return { seen, run: async (model: string, input: unknown) => { seen.push({ model, input }); return { choices: [{ message: { content: typeof reply === 'string' ? reply : JSON.stringify(reply) } }], usage: { prompt_tokens: 1000, completion_tokens: 200 } } } }
+  const seen: { model: string; input: any; options: any }[] = []
+  return { seen, run: async (model: string, input: unknown, options?: unknown) => { seen.push({ model, input, options }); return { choices: [{ message: { content: typeof reply === 'string' ? reply : JSON.stringify(reply) } }], usage: { prompt_tokens: 1000, completion_tokens: 200 } } } }
 }
 
 describe('writeStep', () => {
@@ -31,6 +31,11 @@ describe('writeStep', () => {
     expect(user).toContain('Ines and Corin chased Dario.')
     expect(user).toContain('[Post 23 by foxglove-court]')
     expect(user).not.toContain('Marchetti wedding')
+  })
+  it('tells Cloudflare not to log or cache the text, as the disclosure promises', async () => {
+    const ai = fakeAi(good)
+    await writeStep(ai, '', posts(threads.short), 0)
+    expect(ai.seen[0].options.gateway).toMatchObject({ collectLog: false, skipCache: true })
   })
   it('returns the card, the full text and the neurons the call cost', async () => {
     const result = await writeStep(fakeAi(good), '', posts(threads.short), 0)

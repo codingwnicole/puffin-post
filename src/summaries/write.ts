@@ -1,7 +1,7 @@
 import type { ChainPost } from '../tumblr/client'
 
 /** The part of the Workers AI binding this uses. */
-export interface SummaryAi { run(model: string, input: unknown): Promise<unknown> }
+export interface SummaryAi { run(model: string, input: unknown, options?: unknown): Promise<unknown> }
 
 // Open weights (Gemma 4, Apache 2.0) on Cloudflare Workers AI. Prices are neurons per million tokens, from the model page (2026-12-22).
 export const SUMMARY_MODEL = '@cf/google/gemma-4-26b-a4b-it'
@@ -106,7 +106,9 @@ export async function writeStep(ai: SummaryAi, previous: string, posts: ChainPos
       chat_template_kwargs: { enable_thinking: false },
       // Warmer the second time, or it would likely make the same mistake again.
       max_tokens: MAX_OUTPUT_TOKENS, temperature: attempt === 1 ? 0.2 : 0.7,
-    }) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } }
+      // AI Gateway logs prompts and answers unless told not to, and the docs don't say whether a call without this option
+      // passes through it. The disclosure promises no copy is kept, so say it outright.
+    }, { gateway: { id: 'default', collectLog: false, skipCache: true } }) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } }
     spent += answer.usage ? neurons(answer.usage.prompt_tokens ?? 0, answer.usage.completion_tokens ?? 0) : estimateNeurons(prompt) / 2
     try { return { ...parseSummary(answer.choices?.[0]?.message?.content ?? '', prompt), neurons: spent } }
     catch (error) { if (attempt === 2 || !(error instanceof SummaryRejectedError)) throw error }

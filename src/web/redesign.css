@@ -401,6 +401,9 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-story textarea{width:100%;min-height:0;resize:vertical;font:400 16px/1.5 var(--f-read)}
 .rd-story-actions{display:flex;flex-wrap:wrap;gap:8px}
 .rd-story-actions button{min-height:44px}
+.rd-recap{display:grid;gap:12px;margin:0}
+.rd-recap dt{color:var(--muted);font:400 13px/1.4 var(--f-ui)}
+.rd-recap dd{margin:2px 0 0;overflow-wrap:anywhere;font:400 15px/1.5 var(--f-read)}
 .rd-story-settings fieldset{display:grid;gap:4px;min-width:0;margin:12px 0 0;padding:0;border:0}
 .rd-story-settings legend{padding:0;font:600 14px/1.4 var(--f-ui)}
 .rd-story-settings .rd-check{min-height:44px}

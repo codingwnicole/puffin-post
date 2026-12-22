@@ -13,7 +13,10 @@ const BASE = {
 type Row = Record<string, unknown>
 const EMPTY = { summaryCard: null, summaryBody: null, summaryPostAt: null }
 
-async function open(page: Page, overrides: Row = {}, reply?: (method: string, body: Row, row: Row) => { status?: number; json: unknown }) {
+const RECAP = { posts: 23, gaps: false, opening: { blog: 'foxglove-court.tumblr.com', text: 'The bells had not stopped since noon.' },
+  latest: [{ blog: 'foxglove-court.tumblr.com', text: 'Ines held out the reins.\n"Can you ride?"' }, { blog: 'ash-and-ledger.tumblr.com', text: '"In theory," Corin said.' }] }
+
+async function open(page: Page, overrides: Row = {}, reply?: (method: string, body: Row, row: Row) => { status?: number; json: unknown }, recap: () => { status?: number; json: unknown } = () => ({ json: RECAP })) {
   let row: Row = { ...BASE, ...overrides }
   const calls: { method: string; body: Row }[] = []
   await page.route('**/api/**', route => {
@@ -26,6 +29,7 @@ async function open(page: Page, overrides: Row = {}, reply?: (method: string, bo
       return route.fulfill(answer)
     }
     let body: unknown = []
+    if (path === '/api/branches/b1/recap') return route.fulfill(recap())
     if (path === '/api/auth/session') body = { user: { id: 'u1' } }
     else if (path === '/api/inbox') body = { branches: [row], yourTurnCount: 1, overdueDraftCount: 0, dueSoonCount: 0 }
     else if (path === '/api/starters/options') body = { characters: [{ id: 'c1', name: 'Ines Vale' }], partners: [], groups: [] }
@@ -33,8 +37,8 @@ async function open(page: Page, overrides: Row = {}, reply?: (method: string, bo
     return route.fulfill({ json: body })
   })
   await page.goto('/#dashboard')
-  await expect(page.getByRole('button', { name: /Show scene details/ })).toBeVisible({ timeout: 15000 })
-  return { calls, drawer: async () => { await page.getByRole('button', { name: /Show scene details/ }).click(); return page.getByRole('dialog', { name: 'The Marchetti wedding' }) } }
+  await expect(page.getByRole('button', { name: /Show thread details/ })).toBeVisible({ timeout: 15000 })
+  return { calls, drawer: async () => { await page.getByRole('button', { name: /Show thread details/ }).click(); return page.getByRole('dialog', { name: 'The Marchetti wedding' }) } }
 }
 
 test('the card has a short line and the drawer has the full story, whose turn it is and why', async ({ page }) => {
@@ -44,14 +48,51 @@ test('the card has a short line and the drawer has the full story, whose turn it
   await expect(line).toContainText('Written by AI')
   const details = await drawer(), story = details.getByRole('region', { name: 'Story so far' })
   await expect(story).toContainText('Will they reach the chapel before midnight?')
-  await expect(story).toContainText('Your turn. ash-and-ledger posted last, 3 days ago.')
+  await expect(details.getByRole('region', { name: 'Recap' })).toContainText('Your turn. ash-and-ledger posted last, 3 days ago.')
   await expect(story).toContainText('It can miss things or get them wrong')
+})
+
+test('without AI: the recap quotes the thread, and the card shows only the writer\'s own note', async ({ page }) => {
+  let asked = 0
+  const { drawer } = await open(page, { ...EMPTY, summariesOn: 0, userRecap: 'Ines still has the forged contract.' }, undefined, () => { asked += 1; return { json: RECAP } })
+  await expect(page.locator('.rd-story-line')).toContainText('Your note')
+  await expect(page.locator('.rd-story-line')).toContainText('Ines still has the forged contract.')
+  const details = await drawer(), recap = details.getByRole('region', { name: 'Recap' })
+  await expect(recap).toContainText('Opened by foxglove-court')
+  await expect(recap).toContainText('Last from ash-and-ledger')
+  await expect(recap).toContainText('23 posts so far. Quoted from Tumblr, not written by AI.')
+  await expect(details.getByRole('region', { name: 'Story so far' })).toHaveCount(0)
+  await expect(details.getByLabel('Story so far, in your words')).toHaveValue('Ines still has the forged contract.')
+  await page.keyboard.press('Escape')
+  await drawer()
+  await expect(recap).toContainText('23 posts so far')
+  expect(asked).toBe(1)
+  // Post text stays off the device.
+  expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain('bells had not stopped')
+})
+
+test('the recap says when posts are missing, and can be tried again after a failure', async ({ page }) => {
+  let fail = true
+  const { drawer } = await open(page, { ...EMPTY, summariesOn: 0 }, undefined, () => fail ? { status: 503, json: { error: 'Tumblr is asking us to slow down. Try again in a few minutes.' } } : { json: { ...RECAP, gaps: true } })
+  const recap = (await drawer()).getByRole('region', { name: 'Recap' })
+  await expect(recap.getByRole('alert')).toContainText('slow down')
+  await expect(recap).toContainText('Your turn.')
+  fail = false
+  await recap.getByRole('button', { name: 'Try again' }).click()
+  await expect(recap).toContainText('At least 23 posts so far. Some couldn\'t be read')
+})
+
+test('a thread added by hand asks Tumblr for nothing', async ({ page }) => {
+  let asked = 0
+  const { drawer } = await open(page, { ...EMPTY, summariesOn: 0, rootBlogId: 'manual' }, undefined, () => { asked += 1; return { json: RECAP } })
+  await expect((await drawer()).getByRole('region', { name: 'Recap' })).toContainText('Your turn.')
+  expect(asked).toBe(0)
 })
 
 test('nothing shows when summaries are off and there is no text', async ({ page }) => {
   const { drawer } = await open(page, { ...EMPTY, summariesOn: 0 })
   await expect(page.locator('.rd-story-line')).toHaveCount(0)
-  await expect((await drawer()).getByText('Story so far')).toHaveCount(0)
+  await expect((await drawer()).getByRole('region', { name: 'Story so far' })).toHaveCount(0)
 })
 
 test('an edit locks the summary, and a new post is offered instead of written over it', async ({ page }) => {
@@ -151,9 +192,11 @@ test('Settings: off by default, says where the text goes, and each RP can opt ou
     return route.fulfill({ json: body })
   })
   await page.goto('/#settings')
-  const block = page.getByRole('region', { name: 'Story so far' }), toggle = block.getByLabel('Write summaries of my threads')
+  const block = page.getByRole('region', { name: 'Story so far' }), toggle = block.getByLabel('Use AI to write summaries of my threads')
   await expect(toggle).not.toBeChecked({ timeout: 15000 })
-  await expect(block).toContainText("your partners' posts")
+  for (const text of ['This feature uses AI.', 'off until you turn it on', "your partners' posts", "we don't train AI on anyone's writing", "Your partners haven't agreed to this"]) await expect(block).toContainText(text)
+  await expect(block.getByRole('link', { name: 'Workers AI data policy' })).toHaveAttribute('href', /^https:\/\/developers\.cloudflare\.com\//)
+  expect(puts).toEqual([])
   await toggle.click()
   await expect(toggle).toBeChecked()
   await block.getByLabel('Night market').click()

@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { soleMemberSql } from '../summaries/runner'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import { setCookie } from 'hono/cookie'
@@ -68,13 +69,15 @@ export function settingsRoutes() {
       `).bind(scope.workspaceId).all<{connectionId:string; lastSynced:string|null; lastError:string|null; lastErrorAt:string|null}>(),
     ])
     const invites = scope.role === 'owner' ? await scope.db.prepare('SELECT id,email,kind,expires_at AS expiresAt FROM invites WHERE workspace_id=? AND accepted_at IS NULL ORDER BY expires_at DESC').bind(scope.workspaceId).all() : { results:[] }
-    const summariesOn = (await scope.db.prepare('SELECT summaries_on AS value FROM workspaces WHERE id=?').bind(scope.workspaceId).first<{value:number}>())?.value === 1
-    return c.json({ workspaceId:scope.workspaceId, summaries: { available: Boolean(c.env.AI), on: Boolean(c.env.AI) && summariesOn }, role: scope.role, characters:characters.results, connections:connections.results.map(cn => { const sync = connectionSync.results.find(cs => cs.connectionId === cn.id); return { ...cn, lastSynced: sync?.lastSynced ?? null, lastError: sync?.lastError ?? null, lastErrorAt: sync?.lastErrorAt ?? null } }), invites:invites.results, lastSuccessfulSync: lastSuccess?.value ?? null, latestError:latestFailure?.error ?? null, latestErrorAt:latestFailure?.attemptedAt ?? null })
+    const summaries = await scope.db.prepare(`SELECT summaries_on AS isOn, ${soleMemberSql('id')} AS allowed FROM workspaces WHERE id=?`).bind(scope.workspaceId).first<{isOn:number;allowed:number}>()
+    const available = Boolean(c.env.AI && summaries?.allowed)
+    return c.json({ workspaceId:scope.workspaceId, summaries: { available, on: available && summaries?.isOn === 1 }, role: scope.role, characters:characters.results, connections:connections.results.map(cn => { const sync = connectionSync.results.find(cs => cs.connectionId === cn.id); return { ...cn, lastSynced: sync?.lastSynced ?? null, lastError: sync?.lastError ?? null, lastErrorAt: sync?.lastErrorAt ?? null } }), invites:invites.results, lastSuccessfulSync: lastSuccess?.value ?? null, latestError:latestFailure?.error ?? null, latestErrorAt:latestFailure?.attemptedAt ?? null })
   })
   // Turning it off deletes what was written automatically; anything the writer edited is theirs and stays.
   app.put('/summaries', async c => {
     const scope = await requireWorkspace(c), { on } = z.object({ on: z.boolean() }).parse(await c.req.json())
     if (on && !c.env.AI) throw new HTTPException(409, { message: 'Automatic summaries are not available yet.' })
+    if (on && !await scope.db.prepare(`SELECT 1 WHERE ${soleMemberSql('?')}`).bind(scope.workspaceId).first()) throw new HTTPException(409, { message: 'Summaries are not available in a shared workspace, because one member cannot agree for another.' })
     await scope.db.batch([
       scope.db.prepare('UPDATE workspaces SET summaries_on=? WHERE id=?').bind(on ? 1 : 0, scope.workspaceId),
       ...(on ? [] : [scope.db.prepare('DELETE FROM thread_summaries WHERE workspace_id=? AND edited_at IS NULL AND off=0').bind(scope.workspaceId)]),

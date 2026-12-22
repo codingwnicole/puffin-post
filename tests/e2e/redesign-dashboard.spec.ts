@@ -18,6 +18,7 @@ async function signIn(page: Page, deleted: string[]) {
     if (url.pathname === '/api/auth/session') body = { user: { id: 'u1' } }
     else if (url.pathname === '/api/inbox') body = { branches: deleted.length ? [] : [BRANCH], yourTurnCount: deleted.length ? 0 : 1, overdueDraftCount: 0, dueSoonCount: 0 }
     else if (url.pathname === '/api/starters/options') body = { characters: [{ id: 'c1', name: 'Wren' }], partners: [], groups: [] }
+    else if (url.pathname === '/api/branches/b1/recap') body = { posts: 1, gaps: false, opening: null, latest: [] }
     else if (url.pathname === '/api/tumblr-activity/unread-count') body = { count: 0 }
     return route.fulfill({ json: body })
   })
