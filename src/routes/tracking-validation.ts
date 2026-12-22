@@ -16,6 +16,7 @@ export const starterSchema = z.object({
   groupId: reference.nullable().optional(),
   partnerBlogIdentifier: z.string().trim().max(200).nullable().optional(),
   partnerName: z.string().trim().max(200).nullable().optional(),
+  partnerMuses: z.array(z.string().trim().min(1).max(80)).max(8).optional(),
   description: z.string().max(20000).optional(),
 }).strict()
 

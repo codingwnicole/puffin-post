@@ -1,3 +1,4 @@
+import { setTitleOwnership } from './titles'
 import type { WorkspaceScope } from '../client'
 import { requireMembership } from './workspaces'
 import { findTrackedThread, getStarter, type Starter } from './starters'
@@ -109,6 +110,8 @@ export async function convertReplyDraft(scope: WorkspaceScope, id: string, input
         .bind(starterId,branchId,now,scope.workspaceId,id,scope.workspaceId,branchId),
     ])
     draft = await getReplyDraft(scope,id)
+    // The writer named the draft, so the thread keeps that name.
+    if (!trackedId) await setTitleOwnership(scope.db, scope.workspaceId, { keep: [starterId] })
   }
   if (draft.state !== 'converted') throw new Error('Draft is archived')
   return { draft, starter: await getStarter(scope,draft.convertedStarterId!),

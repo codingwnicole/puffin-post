@@ -38,6 +38,58 @@ describe('deterministic Tumblr thread parsing', () => {
     expect(parsePartnerMuses(['who: Ilyas & Mara'], ['pairing: ilyas & zoe'], 'Ilyas').value).toEqual(['Mara'])
   })
 
+  it.each([
+    ['Felix & June', ['June']],
+    ['❛ FELIX × JUNE VALE ❜', ['June Vale']],
+    ['felix / june', ['June']],
+    ['Felix ♡ June', ['June']],
+    ['Felix and June', ['June']],
+    ['𝐟𝐞𝐥𝐢𝐱 & 𝐣𝐮𝐧𝐞', ['June']],
+    ['ғᴇʟɪx & ᴊᴜɴᴇ'.replace('ғ', 'ꜰ'), ['June']],
+    ['who: Felix (@felixblog) & June (@juneblog)', ['June']],
+    ['Who: Felix & June | Where: the pier', ['June']],
+    ['muse: June', ['June']],
+    ['ft. June', ['June']],
+    ['WHO\nFelix, June & Theo', ['June', 'Theo']],
+    ['who: Felix & Kaʻiulani', ['Kaʻiulani']],
+    ['who: Felix & 蓮', ['蓮']],
+    ['who: Felix & Malcolm X', ['Malcolm X']],
+    ['with: Felix & Vincent van der Berg', ['Vincent van der Berg']],
+  ])('reads %s', (text, expected) => {
+    expect(parsePartnerMuses([text], [], 'Felix Hart')).toMatchObject({ value: expected, confidence: 'high' })
+  })
+
+  it.each([
+    'Love & War', 'with: a broken heart', 'for: anyone who wants it', 'Felix & the rain', 'closed for: @juneblog',
+    'who: open to mutuals', 'Felix, please.', 'with: love', 'For: plotted partners only', 'who: you & me',
+  ])('never makes a character out of "%s"', text => {
+    expect(parsePartnerMuses([text], [], 'Felix').value).toBeNull()
+  })
+
+  it('offers a weak clue as a suggestion, and trusts it once a tag or the partner blog agrees', () => {
+    for (const text of ['for: June', 'with: June', 'starter for June', 'felix and june'])
+      expect(parsePartnerMuses([text], [], 'Felix'), text).toMatchObject({ value: ['June'], confidence: 'medium' })
+    expect(parsePartnerMuses(['for: June'], ['june tag'], 'Felix').confidence).toBe('high')
+    expect(parsePartnerMuses(['for: June'], [], 'Felix', ['june-vale.tumblr.com']).confidence).toBe('high')
+    // Two names and neither is the thread's own character: one of them may be a nickname, so ask.
+    expect(parsePartnerMuses(['who: Lix & June'], [], 'Felix')).toMatchObject({ value: ['Lix', 'June'], confidence: 'medium' })
+    // A sure answer lower down beats a weak one above it.
+    expect(parsePartnerMuses(['for: Sam\nwho: Felix & June'], [], 'Felix')).toMatchObject({ value: ['June'], confidence: 'high' })
+  })
+
+  it('knows a shortened own name', () => {
+    expect(parsePartnerMuses(['who: Alex & June'], [], 'Alexander Reyes')).toMatchObject({ value: ['June'], confidence: 'high' })
+    expect(parsePartnerMuses(['who: Ana & Anabel'], [], 'Ana')).toMatchObject({ value: ['Anabel'], confidence: 'high' })
+  })
+
+  it('reads pair tags without a label, and offers "ft." tags', () => {
+    expect(parsePartnerMuses([], ['felix & june'], 'Felix')).toMatchObject({ value: ['June'], confidence: 'high', source: 'high_confidence_tag' })
+    expect(parsePartnerMuses([], ['felix x june', 'threads'], 'Felix')).toMatchObject({ value: ['June'], confidence: 'high' })
+    expect(parsePartnerMuses([], ['felix / ooc'], 'Felix').value).toBeNull()
+    expect(parsePartnerMuses([], ['ft. june'], 'Felix')).toMatchObject({ value: ['June'], confidence: 'medium' })
+    expect(parsePartnerMuses([], ['felix & june', 'felix & theo'], 'Felix').value).toBeNull()
+  })
+
   it('decodes HTML and preserves Unicode declarations', () => {
     expect(parsePartnerMuses(['<p>✦ Who: Ilyas &amp; Sól</p>'], [], 'Ilyas').value).toEqual(['Sól'])
   })
