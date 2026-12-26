@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-export const EFFECTIVE_DATE = 'November 23, 2026'
+export const EFFECTIVE_DATE = 'December 26, 2026'
 const CONTACT = 'privacy@rpthreadbuddy.app'
 
 type Block = { h?: string; p?: string; li?: string[] }
