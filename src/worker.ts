@@ -172,7 +172,7 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
 }
 
 export default {
-  fetch(request, env, ctx) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url)
     // One host only: the session cookie is per host, and the Tumblr callback returns to APP_ORIGIN,
     // so a writer who started on www. would come back signed out and fail to connect.
@@ -185,7 +185,13 @@ export default {
     if (url.pathname === '/api' || url.pathname.startsWith('/api/') || url.pathname === '/c' || url.pathname.startsWith('/c/')) {
       return createApp(env).fetch(request, env, ctx)
     }
-    return env.ASSETS.fetch(request)
+    const asset = await env.ASSETS.fetch(request)
+    // Built files carry a hash of their contents in the name, so a browser never needs to ask for one twice.
+    // Not in public/_headers: a missing file answers with index.html, and that must not be kept for a year.
+    if (!url.pathname.startsWith('/assets/') || !asset.ok || asset.headers.get('content-type')?.includes('text/html')) return asset
+    const kept = new Response(asset.body, asset)
+    kept.headers.set('Cache-Control', 'public, max-age=31536000, immutable')
+    return kept
   },
   scheduled(_event, env, ctx) {
     const runId = `sched-${Date.now()}-${Math.floor(Math.random()*1e6)}`

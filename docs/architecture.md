@@ -52,6 +52,14 @@ New accounts are created through the email-link flow. Password sign-in is availa
 
 Every 30 minutes `runRefreshBatch` takes up to 60 blogs: rank 1 of every workspace first (stalest first), then rank 2, so a big account cannot starve a small one. Blogs in backoff (`refresh_cursors.next_retry_at`) are skipped. Per blog: one notifications call, one notes call per thread (shared across the character's blogs), one post read per new reply. Budgets: Tumblr fetches (default 30, `REFRESH_FETCH_BUDGET`) and D1 calls (800). A Tumblr 429 stops the run and holds the next one until Retry-After. Ceiling: Tumblr allows 1,000 calls/hour and 5,000/day for the whole app.
 
+## Handling a crowd
+
+- **Copies of the server:** Cloudflare starts as many Workers as the traffic needs, close to each visitor, so there is no load balancer to run. Keep it that way: no state in module variables; use D1, R2 or a Durable Object.
+- **Caching:** public character pages (`/c/*`) are kept for a minute per Cloudflare location (`public-share.ts`). The share row is read on every visit, so a link that was turned off or rotated stops at once. Built files under `/assets/` are kept by browsers for a year (`worker.ts`). Signed-in `/api` answers stay `no-store`.
+- **Background work:** Tumblr sync, pushes and clean-up run in the cron. Team emails go out in `waitUntil` after the reply. Sign-in and invite emails are awaited on purpose, so a failure can be shown.
+- **Load test:** `npm run load-test` (or `npm run load-test 50 500`) fills a throwaway local database with 1,000 writers and opens the main pages 10, 100 and 1,000 at a time. Compare runs before and after a change.
+- **First real limits:** Tumblr's 1,000 calls an hour for the whole site, then due pushes (9 a run, `sendDuePushes`).
+
 ## Latest-reply previews
 
 Tumblr's API agreement limits keeping post text to three days without reading it again (`src/tumblr/previews.ts`). The cron clears any stored preview (`latest_reply_excerpt`) not read for 71 hours (`latest_reply_read_at`). Pages that show previews (Dashboard, thread page, Tumblr activity) ask `POST /api/branches/previews` for rows marked `previewDue`: missing, or two days old. So the cost follows the threads people look at, not all threads. Limits: 20 posts a request, 200 an hour per account, 400 an hour and 2,000 a day for the site, on top of the cron's 1,440 a day. That keeps about 4,000 viewed threads fresh; past it, cards show the premise instead.

@@ -40,6 +40,6 @@ export async function rereadPreviews(db: D1Database, workspaceId: string, client
 /** Clears every preview not read in the last three days (an hour early, since the cron runs every 30 minutes). */
 export function clearOldPreviews(db: D1Database, now: Date) {
   return db.prepare(`UPDATE reply_branches SET latest_reply_excerpt=NULL,latest_reply_read_at=NULL,latest_reply_source='unresolved',latest_reply_confidence='none'
-    WHERE latest_reply_excerpt IS NOT NULL AND (latest_reply_read_at IS NULL OR latest_reply_read_at < ?)`)
+    WHERE latest_reply_excerpt IS NOT NULL AND COALESCE(latest_reply_read_at,'') < ?`)
     .bind(new Date(now.getTime() - 71 * 3_600_000).toISOString()).run()
 }

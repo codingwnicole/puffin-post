@@ -37,8 +37,8 @@ export function supportRoutes() {
       .bind(id, body.kind, body.title, body.description, scope.userId, now, now).run()
     // The report is already saved and shows on the support board. A failed team email must not tell the
     // submitter it failed, or they send it again and the board gets duplicates.
-    try { await emailSupport(c.env, scope.email, body.kind, body.title, body.description) }
-    catch (error) { console.warn('Support report saved but the team email failed', { id, error: error instanceof Error ? error.message : String(error) }) }
+    c.executionCtx.waitUntil(emailSupport(c.env, scope.email, body.kind, body.title, body.description)
+      .catch(error => console.warn('Support report saved but the team email failed', { id, error: error instanceof Error ? error.message : String(error) })))
     return c.json({ id }, 201)
   })
   app.post('/:id/vote', async c => {
