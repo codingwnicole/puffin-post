@@ -164,7 +164,8 @@ export async function runRefreshBatch(env: Env, now: Date, limit: number, option
   ) ORDER BY rn, lastAttempt, id LIMIT ?`).bind(now.toISOString(), now.toISOString(), options.workspaceId ?? null, options.workspaceId ?? null, effectiveLimit).all<RefreshTarget & { totalDue: number }>()
   const selected = candidates.results
   dueTargets = selected[0]?.totalDue ?? 0
-  const connectedMetadataRows = await db.prepare("SELECT id, workspace_id AS workspaceId, account_metadata_json AS metadata FROM tumblr_connections WHERE status='active'").all<{id:string;workspaceId:string;metadata:string}>()
+  // Only the accounts in this run, not everyone's blog lists.
+  const connectedMetadataRows = await db.prepare("SELECT id, workspace_id AS workspaceId, account_metadata_json AS metadata FROM tumblr_connections WHERE status='active' AND workspace_id IN (SELECT value FROM json_each(?))").bind(JSON.stringify([...new Set(selected.map(target => target.workspaceId))])).all<{id:string;workspaceId:string;metadata:string}>()
   const ownedBlogsByWorkspace = new Map<string, ReturnType<typeof ownedTumblrBlogs>>()
   const indexOwnedBlogs = () => {
     const metadataByWorkspace = new Map<string, string[]>()

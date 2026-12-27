@@ -20,7 +20,9 @@ export function featureSuggestionRoutes() {
     const createdAt = new Date().toISOString()
     await scope.db.prepare('INSERT INTO feature_suggestions (id,workspace_id,submitted_by_user_id,message,created_at) VALUES (?,?,?,?,?)')
       .bind(crypto.randomUUID(), scope.workspaceId, scope.userId, body.message, createdAt).run()
-    await emailOwner(c.env, SUPPORT_EMAIL, scope.email, body.message)
+    // Saved already, so the writer doesn't wait for the team email, and a failed one doesn't ask them to send it twice.
+    c.executionCtx.waitUntil(emailOwner(c.env, SUPPORT_EMAIL, scope.email, body.message)
+      .catch(error => console.warn('Suggestion saved but the team email failed', { error: error instanceof Error ? error.message : String(error) })))
     return c.json({ ok: true }, 201)
   })
   return app

@@ -64,9 +64,9 @@ export function settingsRoutes() {
       scope.db.prepare('SELECT last_error AS error,last_attempt_at AS attemptedAt FROM refresh_cursors WHERE workspace_id=? AND last_error IS NOT NULL ORDER BY last_attempt_at DESC LIMIT 1').bind(scope.workspaceId).first<{error:string;attemptedAt:string}>(),
       scope.db.prepare(`
         SELECT tc.id AS connectionId,
-          (SELECT MAX(rc.last_successful_refresh_at) FROM refresh_cursors rc JOIN character_blogs cb ON rc.character_blog_id=cb.id WHERE cb.workspace_id=tc.workspace_id AND cb.tumblr_connection_id=tc.id) AS lastSynced,
-          (SELECT rc.last_error FROM refresh_cursors rc JOIN character_blogs cb ON rc.character_blog_id=cb.id WHERE cb.workspace_id=tc.workspace_id AND cb.tumblr_connection_id=tc.id AND rc.last_error IS NOT NULL ORDER BY rc.last_attempt_at DESC LIMIT 1) AS lastError,
-          (SELECT rc.last_attempt_at FROM refresh_cursors rc JOIN character_blogs cb ON rc.character_blog_id=cb.id WHERE cb.workspace_id=tc.workspace_id AND cb.tumblr_connection_id=tc.id AND rc.last_error IS NOT NULL ORDER BY rc.last_attempt_at DESC LIMIT 1) AS lastErrorAt
+          (SELECT MAX(rc.last_successful_refresh_at) FROM refresh_cursors rc JOIN character_blogs cb ON rc.workspace_id=cb.workspace_id AND rc.character_blog_id=cb.id WHERE cb.workspace_id=tc.workspace_id AND cb.tumblr_connection_id=tc.id) AS lastSynced,
+          (SELECT rc.last_error FROM refresh_cursors rc JOIN character_blogs cb ON rc.workspace_id=cb.workspace_id AND rc.character_blog_id=cb.id WHERE cb.workspace_id=tc.workspace_id AND cb.tumblr_connection_id=tc.id AND rc.last_error IS NOT NULL ORDER BY rc.last_attempt_at DESC LIMIT 1) AS lastError,
+          (SELECT rc.last_attempt_at FROM refresh_cursors rc JOIN character_blogs cb ON rc.workspace_id=cb.workspace_id AND rc.character_blog_id=cb.id WHERE cb.workspace_id=tc.workspace_id AND cb.tumblr_connection_id=tc.id AND rc.last_error IS NOT NULL ORDER BY rc.last_attempt_at DESC LIMIT 1) AS lastErrorAt
         FROM tumblr_connections tc WHERE tc.workspace_id=?
       `).bind(scope.workspaceId).all<{connectionId:string; lastSynced:string|null; lastError:string|null; lastErrorAt:string|null}>(),
     ])

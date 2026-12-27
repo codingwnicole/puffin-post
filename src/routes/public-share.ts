@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { cache } from 'hono/cache'
 import { HTTPException } from 'hono/http-exception'
 import type { Env } from '../worker'
 import { sendEmail } from '../mail'
@@ -262,6 +263,20 @@ function thankYouPage(appOrigin: string): string {
 export function publicShareRoutes() {
   const app = new Hono<{ Bindings: Env }>()
 
+  // A link that gets passed around is rendered once a minute per Cloudflare location, not once per visitor.
+  // The share row is still read every time and is part of the key, so turning a link off, rotating it, or
+  // changing its settings shows at once. Other edits (name, portrait, thread counts) can take the minute.
+  app.use('/:slug/*', cache({
+    cacheName: 'share-pages',
+    cacheControl: 's-maxage=60',
+    onCacheNotAvailable: false,
+    keyGenerator: async c => {
+      const share = await (c.env as Env).DB.prepare('SELECT updated_at AS updatedAt FROM character_shares WHERE slug=? AND disabled_by_moderator=0')
+        .bind(c.req.param('slug')).first<{ updatedAt: string }>()
+      return `${c.req.path}|${share?.updatedAt ?? 'gone'}` // 'gone' renders a 404, which is never stored
+    },
+  }))
+
   app.get('/:slug', async c => {
     const data = await loadShare(c.env.DB, c.req.param('slug'))
     if (!data) return c.html(notFoundPage(c.env.APP_ORIGIN), 404, { 'Content-Security-Policy': PAGE_CSP, 'Cache-Control': 'public, max-age=60' })
@@ -346,11 +361,8 @@ export function publicShareRoutes() {
     }
     await c.env.DB.prepare('INSERT INTO share_reports (id,slug,reason,created_at) VALUES (?,?,?,?)').bind(crypto.randomUUID(), slug, reason, new Date().toISOString()).run()
     if (c.env.BOOTSTRAP_OWNER_EMAIL) {
-      try {
-        await sendEmail(c.env, { to: [c.env.BOOTSTRAP_OWNER_EMAIL], subject: `RP Thread Buddy share report: ${slug}`, text: `Reason: ${reason}\n\nLink: ${c.env.APP_ORIGIN}/c/${slug}` }, 'Email provider rejected the report')
-      } catch {
-        console.error('Share report saved but moderator notification failed')
-      }
+      c.executionCtx.waitUntil(sendEmail(c.env, { to: [c.env.BOOTSTRAP_OWNER_EMAIL], subject: `RP Thread Buddy share report: ${slug}`, text: `Reason: ${reason}\n\nLink: ${c.env.APP_ORIGIN}/c/${slug}` }, 'Email provider rejected the report')
+        .catch(() => console.error('Share report saved but moderator notification failed')))
     }
     return c.html(thankYouPage(c.env.APP_ORIGIN))
   })
