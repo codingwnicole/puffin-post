@@ -23,6 +23,8 @@ test('empty inbox offers the add-thread form; a filter with no matches keeps its
   await page.goto('/#inbox?status=their_turn'); await page.reload()
   await expect(page.getByRole('heading', { name: 'No threads match these filters' })).toBeVisible()
   await expect(page.locator('.filter-bar select').first()).toHaveValue('their_turn')
+  await page.getByRole('button', { name: 'Show all threads' }).click()
+  await expect(page.locator('.onboarding')).toBeVisible()
   await ctx.close()
 })
 
