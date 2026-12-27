@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { TrackingOptions } from '../lib/api'
 
-export type ArchiveView = 'active' | 'archived' | 'all'
+export type ArchiveView = 'active' | 'archived' | 'finished' | 'all'
 export interface InboxFilters { status:string; characterId:string; tagId:string; q:string; oldestFirst:boolean; archiveView:ArchiveView }
 export const DEFAULT_FILTERS: InboxFilters = { status:'', characterId:'', tagId:'', q:'', oldestFirst:false, archiveView:'active' }
 export type InboxSort = 'waiting' | 'recent' | 'character' | 'partner'
@@ -19,7 +19,7 @@ export default function FilterBar({ filters, tags, sort, onSort, onChange }:{fil
     <summary>Sort and filter{active > 0 ? ` · ${active} on` : ''}</summary>
     <div className="filter-bar" aria-label="Filter replies">
       <label>Turn<select value={filters.status} onChange={e=>onChange(e.target.value==='archived'?{...filters,status:'',archiveView:'archived'}:{...filters,status:e.target.value})}><option value="">Any turn</option><option value="your_turn">Your turn</option><option value="their_turn">Their turn</option><option value="queued">On hold</option></select></label>
-      <label>Archive<select value={filters.archiveView} onChange={e=>onChange({...filters,archiveView:e.target.value as ArchiveView,status:''})}><option value="active">Active threads</option><option value="archived">Archived threads</option><option value="all">All threads</option></select></label>
+      <label>Archive<select value={filters.archiveView} onChange={e=>onChange({...filters,archiveView:e.target.value as ArchiveView,status:''})}><option value="active">Active threads</option><option value="archived">Archived threads</option><option value="finished">Finished threads</option><option value="all">All threads</option></select></label>
       {tags.length>0&&<label>Tag<select value={filters.tagId} onChange={e=>onChange({...filters,tagId:e.target.value})}><option value="">All tags</option>{tags.map(x=><option value={x.id} key={x.id}>{x.displayLabel}</option>)}</select></label>}
       <label>Sort by<select value={sort} onChange={e=>onSort(e.target.value as InboxSort)}>{(Object.keys(SORT_LABELS) as InboxSort[]).map(key=><option key={key} value={key}>{SORT_LABELS[key]}</option>)}</select></label>
       <label>Search<input type="search" value={filters.q} onChange={e=>onChange({...filters,q:e.target.value})} placeholder="Title, character or partner" /></label>

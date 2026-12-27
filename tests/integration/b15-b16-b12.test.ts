@@ -42,6 +42,28 @@ describe('B15: Thread archive/restore', () => {
   })
 })
 
+describe('Finished threads', () => {
+  it('files a finished thread apart from archived ones and restores it', async () => {
+    const [a, b] = await Promise.all([fixture.request('/api/starters', 'POST', { ...starterInput, partnerName: 'rowan' }), fixture.request('/api/starters', 'POST', { ...starterInput, partnerName: 'rowan', title: 'Second scene', postUrl: 'https://a.tumblr.com/post/999001' })])
+    const finished = (await a.json()) as Starter & { finishedAt: string | null }, archived = (await b.json()) as Starter
+    const done = await fixture.request(`/api/starters/${finished.id}/finish`, 'POST')
+    expect(done.status).toBe(200)
+    const body = await done.json() as { starter: Starter & { finishedAt: string | null } }
+    expect(body.starter.archived).toBe(1)
+    expect(body.starter.finishedAt).toBeTruthy()
+    await fixture.request(`/api/starters/${archived.id}/archive`, 'POST')
+    const ids = async (q: string) => ((await (await fixture.request(`/api/inbox?${q}`)).json()) as { branches: InboxBranch[] }).branches.map(x => x.starterId)
+    expect(await ids('finishedOnly=true')).toEqual([finished.id])
+    expect(await ids('archivedOnly=true')).toEqual([archived.id])
+    expect(await ids('')).toEqual([])
+    const restored = await (await fixture.request(`/api/starters/${finished.id}/restore`, 'POST')).json() as { starter: Starter & { finishedAt: string | null } }
+    expect(restored.starter.archived).toBe(0)
+    expect(restored.starter.finishedAt).toBeNull()
+    expect(await ids('finishedOnly=true')).toEqual([])
+    expect((await fixture.request('/api/starters/nope/finish', 'POST')).status).toBe(404)
+  })
+})
+
 describe('B16: Premise editing', () => {
   it('saving the scene summary replaces the summary read from the post, so cards show it too', async () => {
     const created = await fixture.request('/api/starters', 'POST', starterInput)

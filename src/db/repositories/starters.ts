@@ -5,7 +5,7 @@ export async function getStarter(scope: WorkspaceScope, id: string): Promise<Sta
   await requireMembership(scope.db, scope.userId, scope.workspaceId)
   const starter = await scope.db.prepare(`SELECT id, workspace_id AS workspaceId, character_id AS characterId, rp_group_id AS groupId,
     title, source, root_post_id AS rootPostId, root_blog_id AS rootBlogId, thread_root_id AS threadRootId, thread_root_blog_id AS threadRootBlogId, description, created_at AS createdAt,
-    premise, archived, archived_at AS archivedAt,
+    premise, archived, archived_at AS archivedAt, finished_at AS finishedAt,
     title_source AS titleSource, title_confidence AS titleConfidence, title_evidence AS titleEvidence,
     title_manual_override_at AS titleManualOverrideAt, starter_author_status AS starterAuthorStatus,
     starter_author_blog_id AS starterAuthorBlogId, starter_author_blog_uuid AS starterAuthorBlogUuid,
@@ -38,6 +38,8 @@ export interface Starter {
   premise: string
   archived: number
   archivedAt: string | null
+  /** Set when the writer marked the thread finished (it is also archived). */
+  finishedAt: string | null
   titleSource: string
   titleConfidence: string
   titleEvidence: string
@@ -122,7 +124,7 @@ export async function createStarter(input: CreateStarterInput): Promise<Starter>
   const selectStarter = (where: string, params: (string | null)[]) =>
     db.prepare(`SELECT id, workspace_id AS workspaceId, character_id AS characterId, rp_group_id AS groupId,
     title, source, root_post_id AS rootPostId, root_blog_id AS rootBlogId, thread_root_id AS threadRootId,
-    thread_root_blog_id AS threadRootBlogId, description, created_at AS createdAt, premise, archived, archived_at AS archivedAt,
+    thread_root_blog_id AS threadRootBlogId, description, created_at AS createdAt, premise, archived, archived_at AS archivedAt, finished_at AS finishedAt,
     title_source AS titleSource, title_confidence AS titleConfidence, title_evidence AS titleEvidence,
     title_manual_override_at AS titleManualOverrideAt, starter_author_status AS starterAuthorStatus,
     starter_author_blog_id AS starterAuthorBlogId, starter_author_blog_uuid AS starterAuthorBlogUuid,
@@ -142,7 +144,7 @@ export async function createStarter(input: CreateStarterInput): Promise<Starter>
   const starter: Starter = {
     id: crypto.randomUUID(), workspaceId, characterId: input.characterId, groupId:input.groupId ?? null, title: input.title.trim(),
     source: 'tumblr', rootPostId: input.rootPostId, rootBlogId: input.rootBlogId, threadRootId, threadRootBlogId, postUrl: `https://${input.rootBlogId}/post/${input.rootPostId}`,
-    description: input.description ?? '', createdAt: new Date().toISOString(), premise: input.premise ?? '', archived: 0, archivedAt: null,
+    description: input.description ?? '', createdAt: new Date().toISOString(), premise: input.premise ?? '', archived: 0, archivedAt: null, finishedAt: null,
     titleSource: input.titleSource ?? 'legacy', titleConfidence: input.titleConfidence ?? 'none', titleEvidence: input.titleEvidence ?? '', titleManualOverrideAt: input.titleSource === 'manual' ? new Date().toISOString() : null,
     starterAuthorStatus: input.starterAuthorStatus ?? 'unresolved', starterAuthorBlogId: input.starterAuthorBlogId ?? null,
     starterAuthorBlogUuid: input.starterAuthorBlogUuid ?? null, starterAuthorSource: input.starterAuthorSource ?? 'unresolved',

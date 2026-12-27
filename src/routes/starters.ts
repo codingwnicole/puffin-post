@@ -329,19 +329,13 @@ export function starterRoutes() {
   })
   app.get('/:starterId', async c => { const scope = await requireWorkspace(c), id = c.req.param('starterId'); return c.json({ starter:await getStarter(scope,id), branches:await listInboxBranches({ ...scope,starterId:id,includeArchived:true }) }) })
 
-  app.post('/:starterId/archive', async c => {
+  // Archive, finish and restore only differ in the columns they set. Finished is archived plus finished_at,
+  // so reminders, counts and your-turn already skip it; restore clears both.
+  for (const [action, set] of [['archive','archived=1, archived_at=?1, finished_at=NULL'],['finish','archived=1, archived_at=?1, finished_at=?1'],['restore','archived=0, archived_at=NULL, finished_at=NULL']] as const) app.post(`/:starterId/${action}`, async c => {
     const scope=await requireWorkspace(c)
     const starterId=c.req.param('starterId')
-    if(!await scope.db.prepare('SELECT id FROM starters WHERE workspace_id=? AND id=?').bind(scope.workspaceId,starterId).first()) throw new HTTPException(404,{message:'Starter not found'})
-    await scope.db.prepare('UPDATE starters SET archived=1, archived_at=? WHERE workspace_id=? AND id=?').bind(new Date().toISOString(),scope.workspaceId,starterId).run()
-    return c.json({ starter: await getStarter(scope,starterId) },200)
-  })
-
-  app.post('/:starterId/restore', async c => {
-    const scope=await requireWorkspace(c)
-    const starterId=c.req.param('starterId')
-    if(!await scope.db.prepare('SELECT id FROM starters WHERE workspace_id=? AND id=?').bind(scope.workspaceId,starterId).first()) throw new HTTPException(404,{message:'Starter not found'})
-    await scope.db.prepare('UPDATE starters SET archived=0, archived_at=NULL WHERE workspace_id=? AND id=?').bind(scope.workspaceId,starterId).run()
+    const done=await scope.db.prepare(`UPDATE starters SET ${set} WHERE workspace_id=?2 AND id=?3 RETURNING id`).bind(new Date().toISOString(),scope.workspaceId,starterId).first()
+    if(!done) throw new HTTPException(404,{message:'Starter not found'})
     return c.json({ starter: await getStarter(scope,starterId) },200)
   })
 

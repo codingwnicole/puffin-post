@@ -37,7 +37,8 @@ export function branchRoutes() {
   app.get('/inbox', async c => {
     const scope = await requireWorkspace(c)
     const archivedOnly = z.enum(['true','false']).optional().parse(c.req.query('archivedOnly')) === 'true'
-    const status = archivedOnly ? undefined : z.enum(['your_turn','their_turn','queued','archived']).optional().parse(c.req.query('status'))
+    const finishedOnly = z.enum(['true','false']).optional().parse(c.req.query('finishedOnly')) === 'true'
+    const status = archivedOnly || finishedOnly ? undefined : z.enum(['your_turn','their_turn','queued','archived']).optional().parse(c.req.query('status'))
     const includeArchived = z.enum(['true','false']).optional().parse(c.req.query('includeArchived')) === 'true'
     const characterId=z.string().max(100).optional().parse(c.req.query('characterId'))
     const tagId=z.string().max(100).optional().parse(c.req.query('tagId'))
@@ -47,7 +48,7 @@ export function branchRoutes() {
     const limit=Math.min(200,Math.max(1,Number(c.req.query('limit'))||200))
     const offset=Math.max(0,Number(c.req.query('offset'))||0)
     // The four counts share one trip to the database, made alongside the list.
-    const [branches, [owed, overdueDrafts, dueSoon, titles]] = await Promise.all([listInboxBranches({ ...scope,status:doNext?'your_turn':status,characterId,tagId,q,oldestFirst,includeArchived,archivedOnly,limit,offset }), scope.db.batch<{count:number}>([
+    const [branches, [owed, overdueDrafts, dueSoon, titles]] = await Promise.all([listInboxBranches({ ...scope,status:doNext?'your_turn':status,characterId,tagId,q,oldestFirst,includeArchived,archivedOnly,finishedOnly,limit,offset }), scope.db.batch<{count:number}>([
       scope.db.prepare("SELECT count(*) AS count FROM reply_branches b JOIN starters s ON s.id=b.starter_id AND s.workspace_id=b.workspace_id JOIN characters c ON c.id=s.character_id AND c.workspace_id=s.workspace_id WHERE b.workspace_id=? AND b.status='your_turn' AND b.archived_at IS NULL AND s.archived=0 AND c.state<>'archived'").bind(scope.workspaceId),
       scope.db.prepare("SELECT count(*) AS count FROM reply_drafts WHERE workspace_id=? AND state='open' AND reminder_at IS NOT NULL AND reminder_at<=?").bind(scope.workspaceId,new Date().toISOString()),
       scope.db.prepare("SELECT count(*) AS count FROM reply_branches b JOIN starters s ON s.id=b.starter_id AND s.workspace_id=b.workspace_id WHERE b.workspace_id=? AND s.archived=0 AND b.status<>'archived' AND b.archived_at IS NULL AND b.next_check_at IS NOT NULL AND b.next_check_at<=?").bind(scope.workspaceId,new Date(Date.now()+7*86400000).toISOString()),

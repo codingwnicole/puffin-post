@@ -62,6 +62,8 @@ export interface InboxQuery extends WorkspaceScope {
   branchId?: string
   includeArchived?: boolean
   archivedOnly?: boolean
+  /** Only threads the writer marked finished; archivedOnly then leaves them out. */
+  finishedOnly?: boolean
   characterId?: string
   tagId?: string
   q?: string
@@ -94,6 +96,7 @@ export interface InboxBranch extends ReplyBranch {
   rootPostId: string
   rootBlogId: string
   starterArchived: number
+  starterFinishedAt?: string | null
   partnerLabel: string | null
   userRecap?: string
   /** 1 when the latest-reply preview should be read from Tumblr again (POST /api/branches/previews). */
@@ -257,9 +260,9 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
   const { db, userId, workspaceId, status } = input
   await requireMembership(db, userId, workspaceId)
   if (status !== undefined && !REPLY_STATUSES.includes(status)) throw new Error('Invalid reply status')
-  const hideArchived = !(input.includeArchived || input.archivedOnly || input.characterId)
-  const statusFilter = input.archivedOnly
-    ? '(b.archived_at IS NOT NULL OR b.status = \'archived\' OR s.archived = 1)'
+  const hideArchived = !(input.includeArchived || input.archivedOnly || input.finishedOnly || input.characterId)
+  const statusFilter = input.finishedOnly ? 's.finished_at IS NOT NULL' : input.archivedOnly
+    ? '(b.archived_at IS NOT NULL OR b.status = \'archived\' OR s.archived = 1) AND s.finished_at IS NULL'
     : status === 'archived'
       ? '(b.archived_at IS NOT NULL OR b.status = \'archived\' OR s.archived = 1)'
       : status === undefined
@@ -285,7 +288,7 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
         WHEN (SELECT COUNT(*) FROM rp_group_characters rgc WHERE rgc.workspace_id = s.workspace_id AND rgc.character_id = s.character_id) > 1 THEN 'multiple_rps'
         ELSE 'no_rps'
       END AS rpUnsortedReason,
-      s.source, s.root_post_id AS rootPostId, s.root_blog_id AS rootBlogId, s.archived AS starterArchived, p.display_label AS partnerLabel,
+      s.source, s.root_post_id AS rootPostId, s.root_blog_id AS rootBlogId, s.archived AS starterArchived, s.finished_at AS starterFinishedAt, p.display_label AS partnerLabel,
       ${SUMMARIES_ON_SQL} AS summariesOn, NULLIF(t.card,'') AS summaryCard, NULLIF(t.body,'') AS summaryBody, t.edited_at AS summaryEditedAt, t.last_post_at AS summaryPostAt,
       COALESCE(t.gaps,0) AS summaryGaps, COALESCE(t.off,0) AS summaryOff, COALESCE(t.last_post_id<>b.latest_post_id AND t.body<>'',0) AS summaryBehind, t.last_error IS NOT NULL AS summaryFailed
     FROM reply_branches b
@@ -305,7 +308,7 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
       ${input.q ? "AND (lower(s.title) LIKE ? OR lower(s.description) LIKE ? OR lower(c.name) LIKE ? OR lower(COALESCE(p.display_label,'')) LIKE ? OR lower(b.user_recap) LIKE ? OR lower(b.partner_muses_json) LIKE ?)" : ''}
     ORDER BY COALESCE(b.last_activity_at, b.created_at) ${input.oldestFirst ? 'ASC' : 'DESC'}, b.id
     LIMIT ${input.limit ?? 200} OFFSET ${input.offset ?? 0}
-   `).bind(...[workspaceId, ...(status !== undefined && status !== 'archived' && !input.archivedOnly ? [status] : []), ...(input.starterId ? [input.starterId] : []), ...(input.branchId ? [input.branchId] : []), ...(input.characterId ? [input.characterId] : []), ...(input.tagId ? [input.tagId] : []), ...(input.q ? Array(6).fill(`%${input.q.toLocaleLowerCase()}%`) : [])]).all<InboxBranch & { partnerMusesJson?: string | null }>()
+   `).bind(...[workspaceId, ...(status !== undefined && status !== 'archived' && !input.archivedOnly && !input.finishedOnly ? [status] : []), ...(input.starterId ? [input.starterId] : []), ...(input.branchId ? [input.branchId] : []), ...(input.characterId ? [input.characterId] : []), ...(input.tagId ? [input.tagId] : []), ...(input.q ? Array(6).fill(`%${input.q.toLocaleLowerCase()}%`) : [])]).all<InboxBranch & { partnerMusesJson?: string | null }>()
   const branches = result.results.map(row => parseBranch(row) as InboxBranch)
   if (branches.some(branch => branch.partnerId && !branch.partnerMuses?.length)) {
     const played = await db.prepare(`SELECT DISTINCT partner_id AS partnerId, j.value AS name, b.partner_muses_source AS source FROM reply_branches b, json_each(b.partner_muses_json) j

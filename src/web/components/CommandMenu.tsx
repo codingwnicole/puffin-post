@@ -20,6 +20,7 @@ const COMMANDS: Hit[] = [
   { id: 'characters', label: 'Characters', route: 'characters' },
   { id: 'activity', label: 'Tumblr activity', route: 'activity' },
   { id: 'archived', label: 'Archived threads', route: 'dashboard?archivedOnly=true' },
+  { id: 'finished', label: 'Finished threads', route: 'dashboard?finishedOnly=true', also: 'completed done ended' },
   { id: 'planner', label: 'Character ideas', route: 'planner' },
   { id: 'tools', label: 'Writing tools', route: 'tools', meta: 'Prompts, names, dice, counters', also: 'prompt deck name generator dice coin word count case converter fancy text symbols' },
   { id: 'focus', label: 'Focus timer', route: 'tools/focus' },
