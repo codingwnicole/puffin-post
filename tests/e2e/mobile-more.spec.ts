@@ -19,6 +19,8 @@ test('More menus on a touch phone open on tap, stay open, and close on demand', 
   await page.waitForTimeout(600)
   await expect(nav).toHaveClass(/is-open/)
   await expect(nav.locator('.rd-more-toggle')).toHaveAttribute('aria-expanded', 'true')
+  // Under 16px, iOS Safari zooms the page when the field takes focus.
+  await expect(page.locator('.rd-sheet-note')).toHaveCSS('font-size', '16px')
   await page.locator('.rd-sheet-close').tap()
   await expect(nav).not.toHaveClass(/is-open/)
   await nav.locator('.rd-more-toggle').tap()

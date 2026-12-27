@@ -1023,8 +1023,14 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 @media(max-width:430px){
   .summary-card.plotting-pulse{align-items:flex-start;flex-direction:column;gap:12px}
   .rd-shell main :is(.tracking-card:not(.branch-card),.settings-section){padding:16px}
-  .rd-shell :is(main,dialog) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}
   .rd-shell .branch-turn-actions .turn-action{max-width:100%;white-space:normal}
+}
+
+/* iOS Safari zooms the page when a focused field is under 16px: give every text field 16px on touch screens and phones. */
+@media (pointer:coarse),(max-width:760px){
+  .rd-shell :is(main,dialog) :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+  .rd-card-editor :is(input:not([type=radio]):not([type=checkbox]):not([type=file]):not([type=color]),textarea,select),
+  .rd-desk-form :is(input,textarea),.rd-sheet-note{font-size:16px}
 }
 
 /* Self-contained structure for character profile, activity, and alert settings. */
