@@ -456,7 +456,7 @@ exact command and environment, and whether it deploys from `main` after a merged
 
 **Desk themes** (Settings › Appearance): Meadow, Tidepool, Lavender hour and Mushroom.
 - Stored in the existing `puffin-post.theme` key as `desk`; Meadow is stored as no value.
-- Applied as `<html data-desk>`. The redesign.css "phase 5: desk themes" block overrides `--accent` and `--highlight`, with separate values for dark mode.
+- Applied as `<html data-desk>`. The redesign.css "phase 5: desk themes" block overrides `--accent` and `--highlight`, with separate values for dark mode, and derives the desk, nav and page colours from the tint.
 - Fixed a bug that was already there: the saved light/dark choice was only applied while Settings was open. `main.tsx` now applies the theme at startup and follows live system changes.
 
 **Focus cycles** (`#tools/focus`, linked from Writing tools):

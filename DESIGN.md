@@ -143,7 +143,7 @@ Density is moderate. The Dashboard and lists are scannable at a glance on a phon
 A restrained warm-neutral palette with one sage accent and a small set of meaning-carrying turn colours.
 
 ### Primary
-- **Meadow Sage** (meadow): the accent. Primary buttons, focus-adjacent highlights, progress rings, ticks, the brand mark. Its tint (meadow-tint) marks a selected command or a highlighted row. Desk themes (Tidepool, Lavender hour, Mushroom) swap only this accent and its tint.
+- **Meadow Sage** (meadow): the accent. Primary buttons, focus-adjacent highlights, progress rings, ticks, the brand mark. Its tint (meadow-tint) marks a selected command or a highlighted row. Desk themes (Tidepool, Lavender hour, Mushroom) swap this accent and its tint, and tint the desk, nav and page to match; cards stay paper.
 - **Harbor Ink** (harbor-ink): links, text buttons and the focus ring. Kept separate from the accent so links read as links on any desk theme.
 
 ### Secondary
@@ -297,7 +297,7 @@ The Dashboard summary: a ring showing owed against waiting, and a small wheel th
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the Writer's Desk tokens; desk themes may change only the accent and its tint.
+- **Do** keep the Writer's Desk tokens; desk themes may change only the accent, its tint, and the desk, nav and page behind the cards (plus the faint text colour where contrast needs it).
 - **Do** use one filled sage button per region.
 - **Do** keep turn colours for turn meaning only: plum yours, blue outline theirs, brown on hold.
 - **Do** set the writer's words in Newsreader and interface text in Figtree.

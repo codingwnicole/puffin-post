@@ -106,11 +106,14 @@ test('desk themes recolour the accent, survive a reload and pair with dark mode'
   const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().toUpperCase())
   await page.goto('/#settings'); await page.reload()
   expect(await accent()).toBe('#56715B')
+  const desk = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  const looks = new Set([await desk()])
   for (const [label, light, dark] of [['Tidepool', '#3E6870', '#98C4C9'], ['Lavender hour', '#685C88', '#C2B8DF'], ['Mushroom', '#7A5F49', '#D6BBA2']]) {
     await page.goto('/#settings')
     await page.getByRole('radio', { name: label }).check()
     await page.getByRole('combobox', { name: 'Theme' }).selectOption('light')
     expect(await accent()).toBe(light)
+    looks.add(await desk())
     await page.goto('/#dashboard'); await page.reload() // applied at startup, not only on Settings
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     expect(await accent()).toBe(light)
@@ -124,6 +127,7 @@ test('desk themes recolour the accent, survive a reload and pair with dark mode'
     await page.waitForTimeout(450)
     await page.screenshot({ path: `test-results/pages/desk-${label.split(' ')[0].toLowerCase()}-dark.png` })
   }
+  expect(looks.size).toBe(4) // the desk itself changes; the accent alone looked like the picker did nothing
   await page.goto('/#settings')
   await page.getByRole('radio', { name: 'Meadow' }).check()
   expect(await accent()).toBe('#A3C0A4')
