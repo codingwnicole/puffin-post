@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { InboxBranch } from '../../db/repositories/branches'
 import { spokenTitle } from '../../shared/thread-title'
 import { countWords } from '../../shared/writing-sprints'
+import GoalProgress, { loadGoals, type Goal } from '../components/GoalProgress'
 import GifShelf from '../components/GifShelf'
 import ThreadTitle from '../components/ThreadTitle'
 import { api } from '../lib/api'
@@ -69,6 +70,13 @@ function Mine({ branch, draft }: Writing) {
   const [turnError, setTurnError] = useState('')
   const [old, setOld] = useState(Boolean(draft && branch.status === 'your_turn' && branch.lastActivityAt && Date.parse(draft.savedAt) < Date.parse(branch.lastActivityAt)))
   const words = countWords(text)
+  const [goal, setGoal] = useState<Goal>()
+  useEffect(() => {
+    let active = true
+    // An extra, not part of writing: if it fails the page just shows no goal.
+    loadGoals().then(goals => { if (active) setGoal(['day', 'week', 'month'].flatMap(window => goals.filter(g => g.window === window))[0]) }, () => {})
+    return () => { active = false }
+  }, [])
 
   async function startFresh() {
     if (!await confirmAction(`Clear your draft for “${spokenTitle(branch.title)}”? You can't get it back.`, 'Clear draft')) return
@@ -100,6 +108,7 @@ function Mine({ branch, draft }: Writing) {
       <button type="button" className="secondary-button" onClick={() => { keepTheirs(); boxRef.current?.focus() }}>Keep the one saved elsewhere</button>
     </>}
     <p className="rd-write-meta"><span>{words.toLocaleString()} {words === 1 ? 'word' : 'words'}</span><span role="status">{conflict ? '' : state === 'saving' ? 'Saving…' : state === 'unsaved' ? 'Unsaved changes' : state === 'saved' && text ? 'Saved' : ''}</span></p>
+    {goal && <GoalProgress goal={goal} />}
     {state === 'error' && <div className="rd-write-notice" role="alert"><p>Not saved yet. Your words are still here. {error}</p><button type="button" className="secondary-button" onClick={() => void flush()}>Try again</button></div>}
     <div className="rd-write-actions">
       <button type="button" disabled={!text} onClick={() => void copy()}>Copy reply</button>

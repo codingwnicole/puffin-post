@@ -11,7 +11,7 @@ async function open(page: Page, hash: string) {
       '/api/tumblr-activity': { asks: [], mentions: [], threadCandidates: [], blogs: [], diagnostics: [] },
       '/api/tumblr-activity/unread-count': { count: 0 },
       '/api/starters/options': { characters: [], partners: [] },
-      '/api/goals': [{ id: 'g1', targetWords: 1000, window: 'week', startsAt: '2026-12-01T00:00:00Z', endsAt: '2026-12-08T00:00:00Z' }],
+      '/api/goals': [{ id: 'g1', targetWords: 1000, window: 'week', wordsDone: 0, startsAt: '2026-12-01T00:00:00Z', endsAt: '2026-12-08T00:00:00Z' }],
     }
     return route.fulfill({ json: body[path] ?? [] })
   })

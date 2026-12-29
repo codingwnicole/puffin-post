@@ -63,6 +63,7 @@ const PRIVACY: Block[] = [
     'The gifs you add to a character’s shelf, with their tags and source link. They are stored privately in your workspace, and deleting a gif or its character also deletes the stored file',
     'The Tumblr blogs you track, plus the threads and posts we import from them',
     'Your reply drafts, reminders, and the reply branches you are working on',
+    'Your writing goals, and a word count for each reply you mark “I replied” on the writing page. The count stays if you delete the thread, so your goal does not lose it',
     'Writing sprint reply text and reply titles in this browser only; if you are signed in, account history stores sprint titles and kind, dates, duration, word and reply totals, goals, and room participant count, but not reply text',
     'For private sprint rooms, random room and participant identifiers, temporary display names, connection status, timer settings, hashed invite/password credentials, and aggregate word and reply totals in Cloudflare Durable Objects for up to 24 hours; reply prose, character names, tracked-thread details, and room passwords are not shared with other participants',
     'Your Tumblr OAuth connection, stored server-side and never shown to your browser',

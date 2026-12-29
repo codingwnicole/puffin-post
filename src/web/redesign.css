@@ -1445,3 +1445,10 @@ label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
   .rd-write-panes{grid-template-columns:minmax(0,1fr) 280px;column-gap:32px}
   .rd-write-theirs{grid-column:1/-1}
 }
+
+/* ======================= Writing goals ======================= */
+.rd-goal-progress{display:grid;gap:6px;width:100%;max-width:320px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rd-goal-progress progress{width:100%;accent-color:var(--accent)}
+.rd-shell main .rd-goals button{min-height:44px}
+.rd-goals .goal-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rd-goals .goal-form-actions{display:flex;flex-wrap:wrap;gap:8px}
