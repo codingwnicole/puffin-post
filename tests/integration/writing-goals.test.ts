@@ -90,3 +90,42 @@ it('falls back to UTC for an unknown time zone', async () => {
   await goal()
   expect((await goalsIn('Not/AZone'))[0].periodEndsAt).toBe((await goalsIn('UTC'))[0].periodEndsAt)
 })
+
+const reply = () => fixture.env.DB.prepare('SELECT words, written_at AS at FROM reply_words ORDER BY written_at').all<{ words: number; at: string }>().then(r => r.results)
+// The writer's turn again, with the last activity `ms` from now. The partner has answered if that is after the count.
+const turnBack = (ms: number) => fixture.env.DB.prepare("UPDATE reply_branches SET status='your_turn', last_activity_at=?").bind(new Date(Date.now() + ms).toISOString()).run()
+const longAgo = () => fixture.env.DB.prepare('UPDATE reply_words SET written_at=?').bind(days(40)).run()
+
+it('counts a new reply typed over the old draft, but not a second go at the same one', async () => {
+  await goal()
+  const lamp = await thread()
+  await lamp.reply('one two three')
+  await turnBack(-60_000) // "I replied" undone
+  await lamp.reply('one two three four')
+  expect(await done()).toBe(4)
+  await turnBack(60_000) // they answered
+  await lamp.reply('five six')
+  expect(await done()).toBe(6)
+})
+
+it('counts a new reply of the same length in a later period', async () => {
+  await goal()
+  const lamp = await thread()
+  await lamp.reply('one two three')
+  await longAgo()
+  await turnBack(-86_400_000)
+  await lamp.reply('six seven eight')
+  expect(await done()).toBe(3)
+  expect((await reply()).map(row => row.words)).toEqual([3, 3])
+})
+
+it('keeps a correction in the period the reply was first counted in', async () => {
+  await goal()
+  const lamp = await thread()
+  await lamp.reply('one two three')
+  await longAgo()
+  const [first] = await reply()
+  await lamp.reply('one two three four')
+  expect(await reply()).toEqual([{ words: 4, at: first.at }])
+  expect(await done()).toBe(0)
+})

@@ -38,10 +38,15 @@ export function writingRoutes() {
     const now = new Date(Math.max(Date.now(), baseSavedAt ? Date.parse(baseSavedAt) + 1 : 0)).toISOString()
     const savedAt = text ? now : null
     // One conditional write, so two devices cannot both win.
+    // A draft typed over after the partner answered a counted one is a new reply, so it gets a new start and counts on its own.
+    // ponytail: a thread added by hand has no activity date, so typing over its draft is still the same one; emptying the box starts another.
     const saved = await db.prepare(`UPDATE reply_branches SET draft_text=?, draft_saved_at=?,
-      draft_started_at=CASE WHEN ?='' THEN NULL WHEN draft_text='' THEN ? ELSE draft_started_at END
+      draft_started_at=CASE WHEN ?='' THEN NULL WHEN draft_text='' THEN ?
+        WHEN draft_text<>? AND status='your_turn' AND EXISTS (SELECT 1 FROM reply_words w WHERE w.workspace_id=reply_branches.workspace_id
+          AND w.reply_branch_id=reply_branches.id AND w.draft_started_at=reply_branches.draft_started_at AND reply_branches.last_activity_at>w.written_at) THEN ?
+        ELSE draft_started_at END
       WHERE workspace_id=? AND id=? AND draft_saved_at IS ? RETURNING id`)
-      .bind(text, savedAt, text, now, workspaceId, id, baseSavedAt).first()
+      .bind(text, savedAt, text, now, text, now, workspaceId, id, baseSavedAt).first()
     if (saved) return c.json({ saved: true, savedAt })
     const { row } = await load(c)
     return c.json({ saved: false, text: row.text, savedAt: row.savedAt })
@@ -69,11 +74,11 @@ export function writingRoutes() {
     const scope = await requireWorkspace(c)
     const id = c.req.param('branchId')
     const branch = await updateReplyBranch(scope, id, { status: 'their_turn' })
-    // Count the draft toward writing goals: once per draft, with a new number only if its words changed.
+    // Count the draft toward writing goals: once per draft. Marking it again replaces the number but keeps its first date.
     const draft = await scope.db.prepare("SELECT draft_text AS text, draft_started_at AS startedAt FROM reply_branches WHERE workspace_id=? AND id=? AND draft_text<>''")
       .bind(scope.workspaceId, id).first<{ text: string; startedAt: string }>()
     if (draft) await scope.db.prepare(`INSERT INTO reply_words (workspace_id,user_id,reply_branch_id,draft_started_at,words,written_at) VALUES (?,?,?,?,?,?)
-      ON CONFLICT DO UPDATE SET words=excluded.words, written_at=excluded.written_at WHERE words<>excluded.words`)
+      ON CONFLICT DO UPDATE SET words=excluded.words`)
       .bind(scope.workspaceId, scope.userId, id, draft.startedAt, countWords(draft.text), new Date().toISOString()).run()
     return c.json(branch)
   })

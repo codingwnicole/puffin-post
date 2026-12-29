@@ -39,6 +39,16 @@ test('each goal shows how far along it is, in the browser\'s time zone', async (
   expect(asked[0]).toBe('America/New_York')
 })
 
+test('a writer with a goal can add another', async ({ page }) => {
+  const { posted } = await open(page, 'goals', [goal('g1', 'week', 1000, 450)])
+  await page.getByRole('button', { name: 'Add a goal' }).click({ timeout: 15000 })
+  await expect(page.getByRole('button', { name: 'Add a goal' })).toHaveCount(0)
+  await page.getByLabel('Words', { exact: true }).fill('300')
+  await page.getByRole('button', { name: 'Add goal', exact: true }).click()
+  await expect.poll(() => posted).toEqual([{ targetWords: 300, window: 'day' }])
+  await expect(page.getByRole('button', { name: 'Add a goal' })).toBeVisible()
+})
+
 test('a new goal is only a number and how often', async ({ page }) => {
   const { posted } = await open(page, 'goals', [])
   await page.getByRole('button', { name: 'Add a goal' }).click()

@@ -76,6 +76,7 @@ export default function WritingGoalsPage() {
           ))}
         </div>
       )}
+      {!loading && goals.length > 0 && !adding && <button type="button" className="secondary-button" onClick={beginAdd}>Add a goal</button>}
       {adding && (
         <form className="goal-form tracking-card tracking-form" onSubmit={submit}>
           <label>Words<input name="targetWords" type="number" min="1" max="1000000" required /></label>
