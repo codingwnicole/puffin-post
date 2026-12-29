@@ -70,6 +70,7 @@ export const siteSchema = z.object({
   style: styleSchema.prefault({}),
   stickers: list(z.enum(SITE_STICKERS), 8).default([]),
   tagline: text(120).default(''),
+  banner: pictureId.default(''),
   pages: list(pageSchema, 6).default([])
     .refine(pages => new Set(pages.map(page => page.id)).size === pages.length, 'Page ids cannot repeat'),
 }).strict()
@@ -146,9 +147,9 @@ export const readableOn = (hex: string): '#000000' | '#ffffff' => contrast(hex, 
 const siteBlocks = (profile: CharacterProfile) => profile.site.look ? profile.site.pages.flatMap(page => page.blocks) : []
 
 export function publishedPictureIds(profile: CharacterProfile): Set<string> {
-  return new Set(siteBlocks(profile).flatMap(block =>
+  return new Set([profile.site.look ? profile.site.banner : '', ...siteBlocks(profile).flatMap(block =>
     block.kind === 'people' ? block.people.map(person => person.pictureId)
-      : block.kind === 'snapshots' ? block.pictures.map(picture => picture.pictureId) : []).filter(Boolean))
+      : block.kind === 'snapshots' ? block.pictures.map(picture => picture.pictureId) : [])].filter(Boolean))
 }
 
 export function siteUsesSection(profile: CharacterProfile, key: ProfileSection): boolean {

@@ -135,6 +135,27 @@ describe('character mini sites', () => {
     expect(html).not.toMatch(/<script| on[a-z]+=/)
   })
 
+  it('draws a header picture only when it still exists', () => {
+    expect(render({ look: 'velvet', banner: PICTURE })).toContain(`<div class="banner"><img src="/m/${PICTURE}" alt=""></div>`)
+    expect(render({ look: 'cottage', banner: PICTURE })).toContain('<div class="banner"><img')
+    for (const [look, drawn] of [['velvet', true], ['cottage', false], ['computer', false]] as const) {
+      const html = render({ look, banner: PICTURE }, { pictureUrl: () => null })
+      expect(html).not.toContain('<img')
+      expect(html.includes('<div class="banner drawn"></div>')).toBe(drawn)
+    }
+    expect(render({ banner: PICTURE }, { pictureUrl: () => '"><script>' })).not.toContain('<script')
+  })
+
+  it('leaves no gaps in the box', () => {
+    const seats = (look: string, widths: string, portraitUrl: string | null) => [...render({ look, pages: [page('aaaaaa', 'home',
+      ...[...widths].map(width => block('note', { width: width === 'h' ? 'half' : 'full', text: 'Hello' })), block('note', { text: '' }))] }, { portraitUrl })
+      .matchAll(/<section class="piece (\w+)"/g)].map(match => match[1]).join(' ')
+    expect(seats('cottage', 'hhhfhh', '/me')).toBe('lead lead full full half half')
+    expect(seats('computer', 'fhh', '/me')).toBe('lead half half')
+    expect(seats('cottage', 'hhh', null)).toBe('half half full')
+    expect(seats('velvet', 'hfhh', '/me')).toBe('full full half half')
+  })
+
   it('has every piece of art on disk, credited and harmless', () => {
     const files = readdirSync('public/site-art').filter(file => file !== 'CREDITS.txt').sort()
     const credits = readFileSync('public/site-art/CREDITS.txt', 'utf8')

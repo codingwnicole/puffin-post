@@ -137,6 +137,14 @@ it('serves only pictures the published site uses', async () => {
   expect(await status(`${path}/m/${UNUSED}`)).toBe(200)
   expect(await status(`${path}/m/${OTHER}`)).toBe(404)
 
+  const banner = (id: string) => { const { site: value } = site(page('aaaaaa', snapshot(USED))); return publish({ site: { ...value, banner: id } }) }
+  await banner(UNUSED)
+  expect(await text(path)).toContain(`<div class="banner"><img src="${path}/m/${UNUSED}"`)
+  expect(await status(`${path}/m/${UNUSED}`)).toBe(200)
+  await banner(OTHER)
+  expect(await text(path)).not.toContain(OTHER)
+  for (const id of [UNUSED, OTHER]) expect(await status(`${path}/m/${id}`)).toBe(404)
+
   await publish(site(page('aaaaaa', snapshot(USED))))
   await fixture.request(`/api/characters/character-a/moodboard/${USED}`, 'DELETE')
   expect(await status(path)).toBe(200)

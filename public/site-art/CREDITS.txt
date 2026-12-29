@@ -33,9 +33,6 @@ ice-cream.svg
 cherries.svg
     "Cherries" by Nicu Buculei. Original: food/fruit/cherries.svg
 
-candy-cane.svg
-    "Candy" by Nicu Buculei. Original: food/desserts/candy_10.svg
-
 teddy.svg
     "Stylized Teddy Bear with Heart" by Gerald G. Original: recreation/toys/stylized_teddy_bear_wit_01.svg
 
@@ -192,9 +189,6 @@ desk-lamp.svg
 fingerprint.svg
     "Fingerprint" by Stefan Illner. Original: people/fingerprint_stefan_illne_.svg
 
-gilt-1.svg, gilt-2.svg, gilt-3.svg, gilt-4.svg
-    "Flourish Three, Corner" by Nathan Eady. Original: decorations/flourish_three_corner_01.svg. Also changed: four copies turned for the four corners, filled with one colour.
-
 vine-1.svg, vine-2.svg, vine-3.svg, vine-4.svg
     "celtic-vine-corner" by Steve Doonan. Original: recreation/games/cards/celtic-vine-corner_steve_01.svg. Also changed: four copies turned for the four corners.
 
@@ -286,14 +280,8 @@ aldine.svg
 pointing-hand.svg
     "righthand"
 
-curls.svg
-    "decofour" and "decofive", side by side.
-
 sprigs.svg
     "floweroneleft" and "floweroneright", side by side.
-
-fleurons.svg
-    "aldineleft" and "aldineright", side by side.
 
 
 5. 98.CSS by Jordan Scales

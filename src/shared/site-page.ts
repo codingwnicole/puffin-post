@@ -3,7 +3,7 @@ import { PROFILE_SECTION_LABELS } from './character-profile'
 import { contrast, readableOn, type CharacterSite, type SiteBlock, type SitePage } from './character-site'
 import { escapeHtml } from './html'
 import { prose } from './profile-sections'
-import { LETTERING, LOOKS, SITE_CSS, type Look } from './site-looks'
+import { LAYOUTS, LETTERING, LOOKS, SITE_CSS, type Look } from './site-looks'
 
 export interface ResolvedStyle extends Look {
   paperTo: string | null; paperAngle: number
@@ -94,16 +94,27 @@ function contents(block: SiteBlock, input: SiteInput): string {
   }
 }
 
-function piece(block: SiteBlock, html: string): string {
+function piece(block: SiteBlock, html: string, seat: string): string {
   // The social profile brings its own heading, so it only gets a title when the writer gives it one.
   const title = block.title || (block.kind === 'section' && block.section !== 'social' ? PROFILE_SECTION_LABELS[block.section] : '')
-  return `<section class="sheet piece ${block.width}" data-kind="${block.kind}">${title && `<h2><span>${e(title)}</span></h2>`}<div class="in">${html}</div></section>`
+  return `<section class="piece ${seat}" data-kind="${block.kind}">${title && `<h2><span>${e(title)}</span></h2>`}<div class="in">${html}</div></section>`
 }
 
-const drawPages = (input: SiteInput) => input.profile.site.pages.map((page: SitePage) => ({ page, html: page.blocks.map(block => {
-  const html = contents(block, input)
-  return html && piece(block, html)
-}).join('') }))
+/** Where each piece sits in the box. `lead` pieces go beside the portrait; other halves pair up, and one with no partner takes the whole row. */
+function seats(blocks: SiteBlock[], beside: boolean): string[] {
+  const half = (at: number) => blocks[at]?.width === 'half'
+  const seat = beside ? half(0) && half(1) ? ['lead', 'lead'] : ['lead'] : []
+  while (seat.length < blocks.length) seat.push(...half(seat.length) && half(seat.length + 1) ? ['half', 'half'] : ['full'])
+  return seat
+}
+
+const layoutOf = (input: SiteInput) => LAYOUTS[resolveStyle(input.profile.site).frame]
+
+const drawPages = (input: SiteInput) => input.profile.site.pages.map((page: SitePage) => {
+  const filled = page.blocks.map(block => ({ block, html: contents(block, input) })).filter(({ html }) => html)
+  const seat = seats(filled.map(({ block }) => block), Boolean(input.portraitUrl) && layoutOf(input) !== 'banner')
+  return { page, lead: seat.filter(name => name === 'lead').length, html: filled.map(({ block, html }, at) => piece(block, html, seat[at])).join('') }
+})
 
 /** Whether a visitor can open this page: it exists and has something on it, so it is in the menu. */
 export const hasPage = (input: SiteInput, pageId: string): boolean => drawPages(input).some(({ page, html }) => page.id === pageId && html !== '')
@@ -114,7 +125,8 @@ export const firstPageId = (input: SiteInput): string | undefined => drawPages(i
 /** A whole page of a character's mini site. Pure, so the Worker and the editor's preview draw the same thing. */
 export function renderSite(input: SiteInput): string {
   const { name, profile: { site } } = input
-  const style = resolveStyle(site)
+  const style = resolveStyle(site), layout = LAYOUTS[style.frame]
+  const banner = site.banner && input.pictureUrl(site.banner)
   const pages = drawPages(input)
   const filled = pages.filter(({ html }) => html)
   const here = pages.find(({ page }) => page.id === input.pageId) ?? filled[0] ?? pages[0]
@@ -129,12 +141,15 @@ export function renderSite(input: SiteInput): string {
 ${input.head}
 <style>${styleSheet(style)}</style>
 </head>
-<body data-frame="${style.frame}" data-pattern="${style.pattern}">
+<body data-frame="${style.frame}" data-pattern="${style.pattern}" data-layout="${layout}" style="--beside:${(here?.lead || 1) + (layout === 'side' ? menu ? 2 : 1 : 0)}">
 <div class="wrap">
-<header class="sheet top"><i class="deco" aria-hidden="true"></i><div class="in">${input.portraitUrl ? `<span class="portrait"><img src="${e(input.portraitUrl)}" alt=""></span>` : ''}<div class="who"><h1>${e(name)}</h1>${site.tagline && `<p class="tagline">${e(site.tagline)}</p>`}</div></div>${site.stickers.length ? `<span class="stickers" aria-hidden="true">${site.stickers.map(sticker => `<i>${e(sticker)}</i>`).join('')}</span>` : ''}</header>
+<i class="deco" aria-hidden="true"><span>${e(name)}</span></i>
+${banner || layout === 'banner' ? `<div class="banner${banner ? '' : ' drawn'}">${banner ? `<img src="${e(banner)}" alt="">` : ''}</div>` : ''}
+<header class="top">${input.portraitUrl ? `<span class="portrait"><img src="${e(input.portraitUrl)}" alt=""></span>` : ''}<div class="who"><h1>${e(name)}</h1>${site.tagline && `<p class="tagline">${e(site.tagline)}</p>`}</div></header>
 ${menu}
 <main>${here?.html ?? ''}</main>
-<footer class="sheet foot"><div class="in">${input.footer}</div></footer>
+<footer class="foot">${input.footer}</footer>
+${site.stickers.length ? `<span class="stickers" aria-hidden="true">${site.stickers.map(sticker => `<i>${e(sticker)}</i>`).join('')}</span>` : ''}
 </div>
 </body>
 </html>`

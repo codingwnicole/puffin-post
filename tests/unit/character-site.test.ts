@@ -75,6 +75,10 @@ describe('character site', () => {
     const pages = [page('aaaaaa', [person('', one), snapshots, { ...newBlock('section', 'other'), section: 'quizzes' }])]
     const profile = characterProfileSchema.parse({ site: { look: 'plain', pages } })
     expect([...publishedPictureIds(profile)]).toEqual([one, two])
+    const banner = '33333333-3333-4333-8333-333333333333'
+    expect([...publishedPictureIds(characterProfileSchema.parse({ site: { look: 'plain', banner, pages } }))]).toEqual([banner, one, two])
+    expect(publishedPictureIds(characterProfileSchema.parse({ site: { banner } })).size).toBe(0)
+    expect(siteSchema.safeParse({ banner: 'https://a.test/b.png' }).success).toBe(false)
     expect(siteUsesSection(profile, 'quizzes')).toBe(true)
     expect(siteUsesSection(profile, 'quicklinks')).toBe(false)
     const simple = characterProfileSchema.parse({ site: { pages } })
