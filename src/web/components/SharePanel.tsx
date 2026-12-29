@@ -80,7 +80,7 @@ export default function SharePanel({ character, counts, cardRef, close, onChange
 
   const toggleSharing = async () => {
     if (share) {
-      if (!await confirmAction(`Turn off sharing for ${character.name}? The share link${share.miniSite ? ' and every page of the mini site' : ''} will stop working.`, 'Turn off sharing')) return
+      if (!await confirmAction(`Turn off sharing for ${character.name}? The share link${share.miniSite ? ' and every page of the mini site' : ''} will stop working.${share.miniSite ? ' Your pages are kept, and publishing them again makes a new link.' : ''}`, 'Turn off sharing')) return
       setSaving(true); setError('')
       try { await api(`/characters/${character.id}/share`, 'DELETE'); setShare(null); onChanged?.() }
       catch (problem) { setError((problem as Error).message) }

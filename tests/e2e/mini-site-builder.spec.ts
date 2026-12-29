@@ -637,6 +637,13 @@ test('words in a section that cannot be saved yet come back after leaving and af
   await stay(page, `mini-site/${id}`)
   await social()
   await expect(bio).toHaveValue('A long bio')
+  // Signing out would delete them, so it asks first.
+  await stay(page, `character/${id}`)
+  await page.locator('.rd-side').getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByRole('dialog')).toContainText('Some of what you wrote is not saved yet')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await stay(page, `mini-site/${id}`)
+  await social()
   let warned = false
   page.on('dialog', dialog => { warned = true; void dialog.accept() })
   await page.reload()

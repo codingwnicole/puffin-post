@@ -91,7 +91,7 @@ test('privacy policy says what a mini site shows, and what stays private', async
   await mockSignedOut(page)
   await page.goto('/#privacy')
   await expect(page.getByText(/a mini site you publish shows, to anyone with its link/i)).toBeVisible()
-  for (const words of [/Every page and sub-page/, /the pictures you choose from their moodboard/i, /whole moodboard/i, /quiz results you set to show/i]) await expect(page.getByRole('listitem').filter({ hasText: words })).toBeVisible()
+  for (const words of [/Every page and sub-page/, /the pictures you choose from their moodboard/i, /whole moodboard/i, /quiz results you set to show/i, /trading card.*even if you do not add it as a piece/i]) await expect(page.getByRole('listitem').filter({ hasText: words })).toBeVisible()
   await expect(page.getByText(/until you publish/).first()).toBeVisible()
   await expect(page.getByText(/Turning sharing off takes down every page/)).toBeVisible()
 })

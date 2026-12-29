@@ -66,6 +66,8 @@ export function clearApiCache() { getCache.clear(); try { for (let i = sessionSt
 // into sessionStorage on every change and restore it after a failed save or a
 // reload. Clear on successful save so the server copy wins.
 const DRAFT_PREFIX = 'puffin-draft:'
+/** Saving removes a draft's local copy, so any still here holds words that exist nowhere else. */
+export const hasLocalDrafts = () => { try { return Object.keys(sessionStorage).some(key => key.startsWith(DRAFT_PREFIX)) } catch { return false } }
 export function saveDraftLocal(key: string, text: string) { try { sessionStorage.setItem(DRAFT_PREFIX + key, text) } catch { /* quota or private mode: text stays in the field either way */ } }
 export function restoreDraftLocal(key: string): string | null { try { return sessionStorage.getItem(DRAFT_PREFIX + key) } catch { return null } }
 export function clearDraftLocal(key: string) { try { sessionStorage.removeItem(DRAFT_PREFIX + key) } catch { /* ignore */ } }
