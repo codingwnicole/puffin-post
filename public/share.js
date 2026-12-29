@@ -26,7 +26,7 @@
       event.preventDefault()
       if (preparingPng) return
       var preview = window.open('', '_blank')
-      var status = document.querySelector('[data-png-status]')
+      var status = (link.closest('section') || document).querySelector('[data-png-status]')
       if (status) { status.hidden = false; status.textContent = 'Preparing PNG preview…' }
       if (!preview) { if (status) status.textContent = 'Allow popups to open the PNG preview, then try again.'; return }
       preview.opener = null
@@ -85,7 +85,7 @@
   var coarsePointer = window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches
   // Moving pictures hold still on their first frame for visitors who ask for less motion.
   if (reducedMotion) {
-    document.querySelectorAll('img, svg image').forEach(async function (picture) {
+    var holdStill = async function (picture) {
       var attribute = picture.localName === 'img' ? 'src' : 'href'
       try {
         var blob = await (await fetch(picture.getAttribute(attribute))).blob()
@@ -96,6 +96,12 @@
         canvas.getContext('2d').drawImage(frame, 0, 0)
         picture.setAttribute(attribute, canvas.toDataURL())
       } catch { /* the picture stays as it was */ }
+    }
+    document.querySelectorAll('svg image').forEach(holdStill)
+    // Lazy pictures wait until they load. Once only, because holding one sets its src and loads it again.
+    document.querySelectorAll('img').forEach(function (picture) {
+      if (picture.complete && picture.naturalWidth) holdStill(picture)
+      else picture.addEventListener('load', function () { holdStill(picture) }, { once: true })
     })
   }
   if (!reducedMotion && !coarsePointer) {

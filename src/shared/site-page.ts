@@ -108,6 +108,9 @@ const drawPages = (input: SiteInput) => input.profile.site.pages.map((page: Site
 /** Whether a visitor can open this page: it exists and has something on it, so it is in the menu. */
 export const hasPage = (input: SiteInput, pageId: string): boolean => drawPages(input).some(({ page, html }) => page.id === pageId && html !== '')
 
+/** The page visitors land on: the first with something on it. */
+export const firstPageId = (input: SiteInput): string | undefined => drawPages(input).find(({ html }) => html)?.page.id
+
 /** A whole page of a character's mini site. Pure, so the Worker and the editor's preview draw the same thing. */
 export function renderSite(input: SiteInput): string {
   const { name, profile: { site } } = input

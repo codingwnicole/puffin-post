@@ -14,7 +14,7 @@ import { Side, emptyCard, normalizeCard, type CardProfile, type CardStats, THEME
 import { parsePlaylist } from '../shared/embeds'
 import { emptyCharacterProfile, hasExplicitMoodboardSetting, parsePublicCharacterProfile, PROFILE_SECTION_LABELS, type CharacterProfile, type ProfileSection } from '../shared/character-profile'
 import { publishedPictureIds, siteUsesSection } from '../shared/character-site'
-import { hasPage, renderSite, type SiteInput } from '../shared/site-page'
+import { firstPageId, hasPage, renderSite, type SiteInput } from '../shared/site-page'
 import { list, prose, renderSections, type SectionExtras } from '../shared/profile-sections'
 
 type ShareRow = { id: string; workspaceId: string; characterId: string; slug: string; style: 'card' | 'stats'; showMoodboard: number; showPlaylist: number; showStats: number; indexable: number; previewObjectKey: string | null; disabledByModerator: number; publicProfileJson: string; publicProfilePublishedAt: string | null }
@@ -22,7 +22,7 @@ type MoodItem = { id: string; kind: string; pinId: string | null }
 type CharRow = { name: string; color: string | null; iconObjectKey: string | null; portraitObjectKey: string | null; cardJson: string | null }
 
 const PAGE_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://embed.music.apple.com https://assets.pinterest.com https://petracoding.github.io; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
-const EMBED_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; frame-ancestors *; base-uri 'none'"
+const EMBED_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors *; base-uri 'none'"
 
 function savedCard(cardJson: string | null): CardProfile {
   try { return normalizeCard(cardJson ? JSON.parse(cardJson) as Partial<CardProfile> : null) } catch { return emptyCard() }
@@ -250,16 +250,18 @@ function siteInput(share: ShareRow, char: CharRow, card: CardProfile, stats: Car
   const { profile } = extras, { slug } = share, name = shownName(char, card), portrait = portraitUrl(share, char)
   const pictures = new Set(moodItems.filter(item => item.kind === 'image').map(item => item.id))
   const tracks = cardTracks(card), mood = moodboardHtml(slug, card, moodItems), pageHref = (id: string) => `/c/${slug}/p/${id}`
-  const path = pageId === null ? `/c/${slug}` : pageHref(pageId)
-  return {
+  const input: SiteInput = {
     profile, name, pageId, portraitUrl: portrait, pageHref,
     pictureUrl: id => pictures.has(id) ? `/c/${slug}/m/${id}` : null,
     cardHtml: publicCardHtml(share, char, card, stats),
     musicHtml: songCardHtml(card, false) + (tracks.length ? trackListHtml(tracks) : '') + (playlistEmbed(share, card)?.html ?? ''),
     sections: renderSections(profile, { name, portraitUrl: portrait, quizzes: extras.quizzes, quicklinks: extras.quicklinks, moodboard: mood.grid + mood.board }),
-    head: `<link rel="canonical" href="${escapeHtml(appOrigin + path)}">\n${shareTags(share, name, card, appOrigin, path)}\n<script src="/share.js" defer></script>`,
+    head: '',
     footer: `<div class="footer">${footerHtml(slug, appOrigin)}</div>`,
   }
+  // The first page also has an address of its own, but the plain link is the one to share.
+  const path = pageId === null || pageId === firstPageId(input) ? `/c/${slug}` : pageHref(pageId)
+  return { ...input, head: `<link rel="canonical" href="${escapeHtml(appOrigin + path)}">\n${shareTags(share, name, card, appOrigin, path)}\n<script src="/share.js" defer></script>` }
 }
 
 function renderEmbed(share: ShareRow, char: CharRow, card: CardProfile, stats: CardStats, appOrigin: string): string {

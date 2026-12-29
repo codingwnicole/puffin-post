@@ -91,14 +91,16 @@ export default function CharacterProfilePage({ id }: { id: string }) {
     if (!files.length) return
     setBusy(true)
     try {
+      setError(null)
       for (const file of files) {
         const form = new FormData()
         form.append('image', await fitImage(file, 1200))
         await apiUpload(`/characters/${id}/moodboard`, form)
       }
-      setError(null); await reload()
     } catch (problem) { setError(problem instanceof Error ? problem.message : 'Something went wrong') }
-    finally { setBusy(false) }
+    // Even after a failure, so the pictures saved before it show.
+    await reload()
+    setBusy(false)
   }
 
   const addPin = (event: FormEvent) => {

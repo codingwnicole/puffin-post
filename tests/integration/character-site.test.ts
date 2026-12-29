@@ -191,6 +191,14 @@ it('keeps the trading card as the link picture', async () => {
   expect(await text(path + '/p/bbbbbb')).not.toContain('data-card-flip')
 })
 
+it('gives the first page with something on it one shared address', async () => {
+  const path = await publish(site(page('aaaaaa', note('')), page('bbbbbb', note('First words')), page('cccccc', note('More'))))
+  const shared = async (address: string) => (await text(address)).match(/(?<=rel="canonical" href="|og:url" content=")[^"]+/g)
+  const { APP_ORIGIN } = fixture.env
+  for (const address of [path, path + '/p/bbbbbb']) expect(await shared(address)).toEqual([APP_ORIGIN + path, APP_ORIGIN + path])
+  expect(await shared(path + '/p/cccccc')).toEqual([`${APP_ORIGIN}${path}/p/cccccc`, `${APP_ORIGIN}${path}/p/cccccc`])
+})
+
 it('holds 36 pictures and the card still takes 12', async () => {
   await fixture.env.DB.batch(Array.from({ length: 35 }, (_, position) => fixture.env.DB
     .prepare("INSERT INTO character_moodboard_items (id,workspace_id,character_id,position,kind,pin_id) VALUES (?,'a','character-a',?,'pin','1234567890')").bind(`pin-${position}`, position)))
