@@ -21,8 +21,8 @@ export default function OnboardingTour({open,onClose}:{open:boolean;onClose:()=>
   const close=(completed=false)=>{try{sessionStorage.removeItem('rptb-tour-open');if(completed)localStorage.setItem('rptb-tour-completed','v1')}catch{}if(ref.current?.open)ref.current.close();onClose()}
   const current=steps[step]
   return <dialog ref={ref} className="modal-overlay onboarding-overlay" aria-labelledby="tour-title" aria-describedby="tour-description" onCancel={event=>{event.preventDefault();close()}} onClick={event=>{if(event.target===event.currentTarget)close()}}><div className="modal-card onboarding-tour">
-    <div className="tour-topline"><p className="eyebrow">Welcome to RP Thread Buddy</p><button type="button" className="text-button" onClick={()=>close()}>Exit tour</button></div>
-    <p className="field-help">Step {step+1} of {steps.length}</p><h2 id="tour-title">{current.title}</h2><p id="tour-description">{current.body}</p><div className="tour-example"><strong>Example</strong><p>{current.example}</p></div><a className="button secondary-button tour-link" href={current.href}>{current.link}</a>
+    <div className="tour-topline"><p className="field-help">Step {step+1} of {steps.length}</p><button type="button" className="text-button" onClick={()=>close()}>Exit tour</button></div>
+    <h2 id="tour-title">{current.title}</h2><p id="tour-description">{current.body}</p><div className="tour-example"><strong>Example</strong><p>{current.example}</p></div><a className="button secondary-button tour-link" href={current.href}>{current.link}</a>
     <div className="tour-controls"><button type="button" className="secondary-button" disabled={step===0} onClick={()=>setStep(value=>Math.max(0,value-1))}>Back</button><div><button type="button" className="text-button" onClick={()=>close()}>Skip</button>{step<steps.length-1?<button type="button" onClick={()=>setStep(value=>value+1)}>Next</button>:<button type="button" onClick={()=>close(true)}>Finish tour</button>}</div></div>
   </div></dialog>
 }

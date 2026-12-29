@@ -159,7 +159,7 @@ h1,h2,.page-heading{font-family:var(--f-display);font-weight:400;letter-spacing:
 @media (max-width:760px){
   .rd-shell{display:block;padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
   .rd-side{display:none}
-  .rd-topbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:40;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--canvas) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+  .rd-topbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:40;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--canvas);border-bottom:1px solid var(--border)}
   .rd-topbar .rd-brand{margin-right:auto;padding:0}
   .rd-topbar .rd-beta{display:none}
   .rd-topbar .rd-search{margin:0;width:44px;justify-content:center;padding:0}
@@ -629,7 +629,7 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-profile-details .rd-profile-detail-wide{grid-column:1/-1}
 .rd-profile-details dt{font:600 12px/1.3 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--subtle)}
 .rd-profile-details dd{margin:0;color:var(--text);font-size:14px;overflow-wrap:anywhere}
-.rd-profile-about blockquote{margin:0 0 12px;padding:10px 12px;border-left:3px solid var(--accent);border-radius:0 8px 8px 0;background:var(--highlight);font:italic 400 17px/1.5 var(--f-read);color:var(--text)}
+.rd-profile-about blockquote{margin:0 0 12px;padding:10px 12px;border-radius:var(--r-ctl);background:var(--highlight);font:italic 400 17px/1.5 var(--f-read);color:var(--text)}
 .rd-profile-facts ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .rd-profile-facts li{padding:8px 10px;border-radius:var(--r-ctl);background:var(--surface-muted);font-size:13px}
 .rd-profile-facts li::before{content:"✦";margin-right:7px;color:var(--accent)}
@@ -1375,3 +1375,6 @@ label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
 @media (pointer:coarse){
   .rd-shell :is(main,dialog,.rd-topbar) :is(button:not(.rd-chip .text-button,.tcard-inner),.button,select,input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range])){min-height:44px}
 }
+
+/* status words on roadmap, support and idea cards are plain text, not pills */
+.rd-shell main :is(.roadmap-status,.support-status,.planner-stage){flex:none;font:600 12px/1.5 var(--f-ui);color:var(--muted);white-space:nowrap}
