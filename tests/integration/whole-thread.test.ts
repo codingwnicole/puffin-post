@@ -101,3 +101,11 @@ it('keeps picture-only posts, and says to connect again when Tumblr refuses the 
   expect(refused.status).toBe(409)
   expect(await refused.text()).toBe('Connect Tumblr again to read this thread.')
 })
+
+it('claims no post as the writer\'s own in a shared workspace, where a connected blog may be a partner\'s', async () => {
+  const opener = sim.start('a', 'Ann lit the lamp.')
+  const id = await track(sim.reply('bea', opener, 'Bea saw it.'))
+  await db().prepare("INSERT INTO memberships (workspace_id,user_id,role) VALUES ('a','b','member')").run()
+  const body = await (await read(id)).json() as any
+  expect(body.posts.map((post: any) => post.mine)).toEqual([false, false])
+})

@@ -85,7 +85,10 @@ export function writingRoutes() {
       byHand: 'This thread was added by hand, so there are no posts to read.', key: 'thread', perHour: 20,
       tooMany: 'You have read a lot of threads this hour.', disconnected }, 200_000)
     const chain = await readChain(client, { ...target, covered: null, maxFetches: 20, keepEmpty: true }).catch(unreadable(disconnected))
-    const own = (await metadataForWorkspace(scope.db, scope.workspaceId)).identifiers
+    // Connections don't record who made them, so in a shared workspace a partner's own blog could pass as the
+    // writer's. Nothing counts as theirs there, which leaves out the download rather than risk a partner's words in it.
+    const shared = await scope.db.prepare('SELECT 1 FROM memberships WHERE workspace_id=? LIMIT 1 OFFSET 1').bind(scope.workspaceId).first()
+    const own = shared ? new Set<string>() : (await metadataForWorkspace(scope.db, scope.workspaceId)).identifiers
     const [branch] = await listInboxBranches({ ...scope, branchId: id, includeArchived: true })
     const posts: ThreadPost[] = chain.posts.map(entry => {
       const mine = Boolean(entry.blog && own.has(entry.blog))
