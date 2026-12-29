@@ -24,6 +24,7 @@ const CharacterProfileStudioPage = lazyPage(() => import('./pages/CharacterProfi
 const WritePage = lazyPage(() => import('./pages/WritePage'))
 const WritingGoalsPage = lazyPage(() => import('./pages/WritingGoalsPage'))
 const PartnerPage = lazyPage(() => import('./pages/PartnerPage'))
+const ReadThreadPage = lazyPage(() => import('./pages/ReadThreadPage'))
 
 const LEGAL_ROUTES = ['terms', 'privacy', 'cookies'] as const
 type LegalRoute = (typeof LEGAL_ROUTES)[number]
@@ -53,7 +54,7 @@ const pageLoading = <div className="skeletons" role="status" aria-label="Loading
 function routeFor(hash: string): { page: AppPage; render: () => ReactNode } {
   const [path, query = ''] = hash.split('?')
   const param = (prefix: string) => path.startsWith(prefix) ? path.slice(prefix.length) : null
-  const shortcutId = param('character-shortcut/'), studioId = param('character-profile/'), profileId = param('character/'), starterId = param('starter/'), writeId = param('write/'), partnerId = param('partner/')
+  const shortcutId = param('character-shortcut/'), studioId = param('character-profile/'), profileId = param('character/'), starterId = param('starter/'), writeId = param('write/'), partnerId = param('partner/'), readId = param('read/')
   const sprintRoomId = param('sprint-room/')
   const queryParams = new URLSearchParams(query)
   if (sprintRoomId !== null) return { page: 'tools', render: () => <WritingSprintsPage roomId={sprintRoomId} inviteToken={queryParams.get('invite') ?? ''} /> }
@@ -64,6 +65,7 @@ function routeFor(hash: string): { page: AppPage; render: () => ReactNode } {
   if (profileId !== null) return { page: 'characters', render: () => <CharacterProfilePage key={profileId} id={profileId} /> }
   if (starterId !== null) return { page: 'starter', render: () => <StarterPage key={starterId} id={starterId} /> }
   if (writeId !== null) return { page: 'write', render: () => <WritePage key={writeId} id={writeId} /> }
+  if (readId !== null) return { page: 'read', render: () => <ReadThreadPage key={readId} id={readId} /> }
   if (partnerId !== null) return { page: 'partner', render: () => <PartnerPage key={partnerId} id={partnerId} /> }
   const page = path as AppPage
   const render = PAGES[page]

@@ -1473,3 +1473,16 @@ label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
 .rd-held{margin:12px 0 0}
 .rd-away p,.rd-held p{margin:0}
 @media (pointer:coarse){.rd-shell main :is(.rd-away,.rd-held,.rd-going-away) :is(button,input){min-height:44px}}
+
+/* Read it through: one column of the writers' words. */
+.rd-read{max-width:68ch}
+.rd-shell main .rd-read .page-heading{margin-bottom:16px}
+.rd-read>p{margin:0 0 16px}
+.rd-read ol{display:grid;gap:32px;margin:32px 0 0;padding:0;list-style:none}
+.rd-read h2{margin:0;font:400 20px/1.25 var(--f-display);color:var(--text);overflow-wrap:anywhere}
+.rd-read article p{margin:8px 0 0;overflow-wrap:anywhere;font:400 17px/1.5 var(--f-read);color:var(--text)}
+.rd-read :is(.rd-read-back,h2 a){display:inline-flex;align-items:center;min-height:44px;color:var(--focus)}
+.rd-read-keep{display:grid;gap:8px;justify-items:start}
+.rd-read .rd-read-keep p{margin:0}
+.rd-shell main .rd-read button{min-height:44px}
+.rd-read [role=alert]{color:var(--danger)}

@@ -207,6 +207,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
         {branch.lastActivityAt && <span>Updated <time dateTime={branch.lastActivityAt}>{new Date(branch.lastActivityAt).toLocaleString()}</time></span>}
         {isManual && branch.latestReplyExcerpt && <p className="preserve-lines branch-excerpt">{branch.latestReplyExcerpt}</p>}
         {(branch.partnerMuses??[]).length>0&&<span className="branch-muses">Partner character{branch.partnerMuses!.length===1?'':'s'}: {branch.partnerMuses!.join(', ')}</span>}
+        {!isManual && <a className="button secondary-button" href={`#read/${branch.id}`} onClick={closeDetails}>Read it through</a>}
         <a className="button secondary-button" href={`#starter/${branch.starterId}`}>Thread details &amp; archive settings</a>
         {branch.partnerId && branch.partnerLabel && <a className="button secondary-button" href={`#partner/${branch.partnerId}`} onClick={closeDetails}>Everything with @{partner}</a>}
       </div>
