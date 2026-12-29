@@ -104,8 +104,9 @@ test('remove asks first, and an emptied filter offers every gif again', async ({
   await expect(shelf.getByRole('link', { name: save })).toBeVisible()
 })
 
-test('with reduced motion, tiles stay still until Play gifs', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+for (const level of ['reduce', 'gentle', 'off'] as const) test(`with ${level} motion, tiles stay still until Play gifs`, async ({ page }) => {
+  if (level === 'reduce') await page.emulateMedia({ reducedMotion: 'reduce' })
+  else await page.addInitScript(motion => localStorage.setItem('puffin-post.theme', JSON.stringify({ mode: 'light', motion })), level)
   const { shelf } = await open(page, two)
   const image = shelf.getByRole('link', { name: save }).locator('img')
   await shelf.getByRole('link', { name: save }).scrollIntoViewIfNeeded() // tiles decode as they near the screen
@@ -115,6 +116,44 @@ test('with reduced motion, tiles stay still until Play gifs', async ({ page }) =
   await expect(image).toHaveAttribute('loading', 'lazy')
   await shelf.getByRole('button', { name: 'Pause gifs' }).click()
   await expect(image).toHaveAttribute('src', /^data:image\/png/)
+})
+
+test('motion turned off in the OS while the page is open stops the gifs', async ({ page }) => {
+  const { shelf } = await open(page, two)
+  await expect(shelf.getByRole('button', { name: 'Pause gifs' })).toBeVisible()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(shelf.getByRole('button', { name: 'Play gifs' })).toBeVisible()
+})
+
+test('a too-long tag or hopeless file is named before anything is sent', async ({ page }) => {
+  const { shelf, uploads } = await open(page)
+  await shelf.getByLabel('Gif files').setInputFiles([...files('one.gif'), { name: 'photo.png', mimeType: 'image/png', buffer: GIF }, { name: 'huge.gif', mimeType: 'image/gif', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) }])
+  await expect(shelf.getByRole('alert')).toHaveText([/photo\.png was not added\. Use a GIF image/, /huge\.gif was not added\. GIFs can be up to 10 MB/])
+  await expect(shelf.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  await shelf.getByRole('button', { name: 'Dismiss' }).first().click()
+  await shelf.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(shelf.getByRole('alert')).toHaveCount(0)
+  await expect(shelf.getByLabel('Source link (optional)')).toHaveAttribute('maxlength', '2000')
+  const tags = shelf.getByLabel('Tags'), long = 'a'.repeat(41)
+  await tags.fill(long)
+  await shelf.getByRole('button', { name: 'Upload 1 gif' }).click()
+  await expect(shelf.getByRole('alert')).toHaveText('Keep each tag to 40 characters or fewer.')
+  await expect(tags).toHaveValue(long)
+  await tags.fill(Array.from({ length: 13 }, (_, i) => `t${i}`).join(','))
+  await shelf.getByRole('button', { name: 'Upload 1 gif' }).click()
+  await expect(shelf.getByRole('alert')).toHaveText('Use up to 12 tags.')
+  expect(uploads).toHaveLength(0)
+})
+
+test('a second removal leaves the first button disabled', async ({ page }) => {
+  const { shelf } = await open(page, two)
+  await page.route('**/api/characters/c1/gifs/a', () => {}) // never answers
+  for (const name of ['Remove gif, tagged soft, rain', 'Remove gif, tagged angry']) {
+    await shelf.getByRole('button', { name }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Remove gif', exact: true }).click()
+  }
+  await expect(shelf.getByRole('button', { name: 'Remove gif, tagged angry' })).toHaveCount(0)
+  await expect(shelf.getByRole('button', { name: 'Remove gif, tagged soft, rain' })).toBeDisabled()
 })
 
 test('without ImageDecoder a still tile shows its tags until played', async ({ page }) => {
@@ -131,6 +170,24 @@ test('without ImageDecoder a still tile shows its tags until played', async ({ p
 test.describe('phone', () => {
   test.use({ viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })
 
+  test('a share the browser refused goes through on the next tap without fetching again', async ({ page }) => {
+    await page.addInitScript(() => {
+      const shared: number[] = []
+      Object.assign(window, { shared })
+      Object.defineProperty(navigator, 'canShare', { value: () => true })
+      Object.defineProperty(navigator, 'share', { value: async ({ files }: { files: File[] }) => { shared.push(files[0].size); if (shared.length === 1) throw new DOMException('too late', 'NotAllowedError') } })
+    })
+    let fetched = 0
+    page.on('request', request => { if (request.resourceType() === 'fetch' && request.url().endsWith('/file')) fetched++ })
+    const { shelf } = await open(page, two)
+    await shelf.getByRole('link', { name: save }).click()
+    await expect(shelf.getByRole('alert')).toHaveText('The gif is ready. Choose it again to share it.')
+    await shelf.getByRole('link', { name: save }).click()
+    await expect.poll(() => page.evaluate(() => (window as unknown as { shared: number[] }).shared)).toEqual([GIF.length, GIF.length])
+    await expect(shelf.getByRole('alert')).toHaveCount(0)
+    expect(fetched).toBe(1)
+  })
+
   test('save opens the share sheet, a cancel is quiet, targets are 44px and nothing scrolls sideways', async ({ page }) => {
     await page.addInitScript(() => {
       const shared: string[] = []
@@ -144,6 +201,8 @@ test.describe('phone', () => {
     await expect(shelf.getByRole('alert')).toHaveCount(0)
     for (const control of [shelf.getByRole('button', { name: 'Pause gifs' }), shelf.getByRole('button', { name: 'angry', exact: true }), shelf.getByRole('button', { name: 'Remove gif, tagged angry' }), shelf.getByRole('link', { name: 'Open the source' }), shelf.getByRole('button', { name: 'Add gifs' })])
       expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    const tops = await Promise.all([shelf.getByRole('link', { name: 'Open the source' }), shelf.getByRole('button', { name: 'Remove gif, tagged soft, rain' })].map(async control => (await control.boundingBox())!.y))
+    expect(tops[0]).toBe(tops[1])
     await shelf.getByLabel('Gif files').setInputFiles(files('one.gif'))
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
     await shelf.screenshot({ path: '.superpowers/shots/B2-shelf-375.png', animations: 'disabled' })
@@ -155,6 +214,8 @@ test('the shelf at 1280px', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 })
   const { shelf } = await open(page, [...two, gif('c', ['soft']), gif('d', [])])
   await expect(shelf.locator('img')).toHaveCount(4)
+  const tops = await Promise.all([shelf.getByRole('link', { name: 'Open the source' }), shelf.getByRole('button', { name: 'Remove gif, tagged soft, rain' })].map(async control => (await control.boundingBox())!.y))
+  expect(Math.abs(tops[0] - tops[1])).toBeLessThan(2)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
   await page.screenshot({ path: '.superpowers/shots/B2-page-1280.png', fullPage: true })
   await shelf.screenshot({ path: '.superpowers/shots/B2-shelf-1280.png' })

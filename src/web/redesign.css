@@ -646,6 +646,7 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-gifs-form input{width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:var(--r-ctl);background:var(--surface);color:var(--text);font:400 14.5px var(--f-ui)}
 .rd-gifs-grid{justify-self:stretch;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;padding:0;list-style:none}
 .rd-gifs-grid li{display:grid;align-content:start;justify-items:center;gap:4px;min-width:0}
+.rd-gifs-grid .rd-gif-actions{justify-self:stretch;display:flex;flex-wrap:wrap;justify-content:center;gap:2px;font-size:14px}
 .rd-gifs-grid .rd-gif-save{justify-self:stretch;display:block;border-radius:var(--radius);color:var(--text)}
 .rd-gif-frame{display:grid;place-items:center;aspect-ratio:1;overflow:hidden;border-radius:var(--radius);background:var(--surface-muted);text-align:center;overflow-wrap:anywhere;font-size:13px}
 .rd-gif-frame img{width:100%;height:100%;min-height:0;object-fit:contain}
