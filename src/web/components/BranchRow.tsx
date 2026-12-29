@@ -180,7 +180,10 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
   // ponytail: the excerpt Tumblr refresh already stored; no placeholder sentence when there is nothing to show.
   const excerpt = branch.latestReplyExcerpt || branch.description
   const displayedStatus = archived ? 'archived' : status
-  const days = archived ? null : waitingDays(branch.lastActivityAt ?? branch.createdAt, tripOf(branch))
+  // How long a reply has been owed leaves out days away; when something was posted is a date, so it doesn't.
+  const since = branch.lastActivityAt ?? branch.createdAt
+  const posted = archived ? null : waitingDays(since, null)
+  const days = status === 'your_turn' && !archived ? waitingDays(since, tripOf(branch)) : posted
   const stale = status === 'your_turn' && days !== null && days >= STALE_DAYS
   const tumblr = isManual ? null : tumblrHref()
   const turnButtons = (extraClass = '') => status === 'your_turn'
@@ -210,7 +213,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
       <div className="thread-tags">{tags.map(tag => <span key={tag.id}>{tag.displayLabel}<button type="button" className="rd-tip" aria-label={`Remove ${tag.displayLabel}`} onClick={() => void api(`/tags/${tag.id}/starters/${branch.starterId}`, 'DELETE').then(loadTags, problem => setError((problem as Error).message))}>×</button></span>)}{addingLabel ? <form className="label-add" onSubmit={event => void addLabel(event)}><label>New label<input name="label" maxLength={60} autoFocus /></label><button type="submit">Add</button><button type="button" className="secondary-button" onClick={() => setAddingLabel(false)}>Cancel</button></form> : <button type="button" className="text-button" onClick={() => setAddingLabel(true)}>+ Add label</button>}</div>
       {!archived&&<div className="scene-drawer-turn-actions" aria-label="Update thread turn">{turnButtons()}</div>}
       {branch.refreshError && <p className="refresh-warning" role="status"><strong>Refresh needs attention:</strong> {branch.refreshError}</p>}
-      <ThreadRecap branch={branch} status={displayedStatus} days={days} />
+      <ThreadRecap branch={branch} status={displayedStatus} days={posted} />
       <StorySoFar branch={branch} status={displayedStatus} onChange={onChange} />
       <div className="branch-manage">
         <p className="field-help">Changes save when you leave a field.</p>

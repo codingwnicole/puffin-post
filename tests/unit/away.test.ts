@@ -22,4 +22,6 @@ it('brings owed threads back three a day, longest waiting first', () => {
   expect(easeBack(ten, away, at('2026-12-27T00:00:00Z')).held).toBe(0)
   expect(easeBack(ten, away, at('2026-12-15T00:00:00Z')).held).toBe(0) // still away: everything stays listed
   expect(easeBack(ten, null).held).toBe(0)
+  // paused by mistake and ended within the hour: nothing to ease back from
+  expect(easeBack(ten, { since: '2026-12-20T00:00:00Z', until: '2026-12-20T00:59:00Z' }, at('2026-12-20T09:00:00Z')).held).toBe(0)
 })
