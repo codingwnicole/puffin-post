@@ -184,7 +184,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
   const stale = status === 'your_turn' && days !== null && days >= STALE_DAYS
   const tumblr = isManual ? null : tumblrHref()
   const turnButtons = (extraClass = '') => status === 'your_turn'
-    ? <button type="button" className={`turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('their_turn')}>I replied</button>
+    ? <button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('their_turn')}>I replied</button>
     : status === 'their_turn'
       ? <button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('your_turn')}>Their reply came in</button>
       : <><button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('your_turn')}>Your turn</button><button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('their_turn')}>Their turn</button></>
@@ -194,9 +194,9 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
     {titleOffer}{unnamed && <NameTheirCharacter branchId={branch.id} partner={branch.partnerId ? handle : 'your partner'} ideas={branch.nameIdeas} onSaved={onChange} />}
     <StoryLine branch={branch} />
     {excerpt && <p className="rd-excerpt">{excerpt}</p>}
-    {/* One clear action per state: "I replied" on owed scenes, "Their reply came in" on waiting ones. Queued scenes
+    {/* One clear action per state: "Write reply" on owed scenes, "Their reply came in" on waiting ones. Queued scenes
         have no current turn yet, so both choices show. The scene drawer's Status field still sets any state. */}
-    <div className="branch-turn-actions">{!archived && turnButtons()}{tumblr && <a className="button secondary-button" href={tumblr} target="_blank" rel="noopener noreferrer">Open on Tumblr</a>}<button ref={triggerRef} type="button" className="text-button scene-card-trigger" aria-label={`${expanded ? 'Hide' : 'Show'} thread details: ${spokenTitle(displayTitle)}, ${archived ? 'archived' : statusLabel(displayedStatus)}`} aria-expanded={expanded} aria-controls={`scene-details-${branch.id}`} onClick={toggleExpanded}><span className="scene-card-hint">Details</span></button></div>
+    <div className="branch-turn-actions">{!archived && status === 'your_turn' && <a className="button turn-action" href={`#write/${branch.id}`}>{branch.hasDraft ? 'Continue reply' : 'Write reply'}</a>}{!archived && turnButtons()}{tumblr && <a className="button secondary-button" href={tumblr} target="_blank" rel="noopener noreferrer">Open on Tumblr</a>}<button ref={triggerRef} type="button" className="text-button scene-card-trigger" aria-label={`${expanded ? 'Hide' : 'Show'} thread details: ${spokenTitle(displayTitle)}, ${archived ? 'archived' : statusLabel(displayedStatus)}`} aria-expanded={expanded} aria-controls={`scene-details-${branch.id}`} onClick={toggleExpanded}><span className="scene-card-hint">Details</span></button></div>
     {expanded && <dialog ref={dialogRef} className="scene-drawer" aria-labelledby={`scene-title-${branch.id}`} onCancel={event => { event.preventDefault(); closeDetails() }} onClick={event => { if (event.target === event.currentTarget) closeDetails() }}><div className="scene-card-expanded" id={`scene-details-${branch.id}`}>
       <header className="scene-drawer-head"><div>{(!isAuto || secondary[0]) && <span className="branch-meta">{isAuto ? secondary[0] : <ThreadTitle title={pairing} />}</span>}<h2 id={`scene-title-${branch.id}`}><ThreadTitle title={displayTitle} /></h2></div><button type="button" className="secondary-button scene-drawer-close" onClick={closeDetails}>Close</button></header>
       <div className="branch-details">
