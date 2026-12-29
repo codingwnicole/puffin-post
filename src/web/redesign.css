@@ -1452,3 +1452,16 @@ label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
 .rd-shell main .rd-goals button{min-height:44px}
 .rd-goals .goal-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .rd-goals .goal-form-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Partner page (detail pattern): one column of sections. */
+.rd-partner{display:grid;gap:28px;max-width:760px;margin:0 auto}
+.rd-partner section{display:grid;gap:12px;min-width:0}
+.rd-partner h2{margin:0}
+.rd-partner :is(.tracking-form input,.tracking-form select){min-height:44px}
+.rd-partner .branch-list{display:grid;gap:10px}
+.rd-partner :is(.rd-partner-plots,.rd-partner-blogs){display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.rd-partner-plots li{overflow-wrap:anywhere}
+.rd-partner-blogs li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;overflow-wrap:anywhere}
+.rd-partner :is(header .text-action,.rd-partner-blogs button,form button),.rd-partner-link{display:inline-flex;align-items:center;justify-content:center;justify-self:start;min-height:44px;white-space:nowrap}
+.rd-partner-blogs button{flex-shrink:0}
+.rd-partner-blogs span{min-width:0}

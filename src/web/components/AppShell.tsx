@@ -11,7 +11,7 @@ import DeskRail, { DeskBar } from './DeskRail'
 import OnboardingTour from './OnboardingTour'
 import SprintStats from './SprintStats'
 
-export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'parking-lot' | 'connections' | 'tools' | 'activity' | 'support' | 'roadmap' | 'starter' | 'goals' | 'thread-titles' | 'write'
+export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'parking-lot' | 'connections' | 'tools' | 'activity' | 'support' | 'roadmap' | 'starter' | 'goals' | 'thread-titles' | 'write' | 'partner'
 
 type NavItem = readonly [page: AppPage, label: string, icon: 'inbox' | 'parking' | 'characters' | 'activity' | 'tools' | 'planner' | 'connections' | 'settings' | 'roadmap' | 'support']
 // Desktop groups the pages into folder drawers; the phone tab bar shows `tabs`, the rest live in the More sheet.
@@ -77,7 +77,7 @@ function useSwipeToClose(sheetRef: React.RefObject<HTMLDivElement | null>, open:
 }
 
 export default function AppShell({ page, children }: { page:AppPage; children:ReactNode }) {
-  const current = page === 'write' ? 'dashboard' : page // writing a reply is part of Home
+  const current = page === 'write' || page === 'partner' ? 'dashboard' : page // writing a reply and a partner's page are part of Home
   const [signingOut, setSigningOut] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
   const [offline, setOffline] = useState(!navigator.onLine)
