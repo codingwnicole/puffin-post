@@ -11,7 +11,7 @@ import DeskRail, { DeskBar } from './DeskRail'
 import OnboardingTour from './OnboardingTour'
 import SprintStats from './SprintStats'
 
-export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'parking-lot' | 'connections' | 'tools' | 'activity' | 'support' | 'roadmap' | 'starter' | 'goals' | 'thread-titles' | 'write' | 'partner' | 'read'
+export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'parking-lot' | 'connections' | 'tools' | 'activity' | 'support' | 'roadmap' | 'starter' | 'goals' | 'thread-titles' | 'write' | 'partner' | 'read' | 'mini-site'
 
 type NavItem = readonly [page: AppPage, label: string, icon: 'inbox' | 'parking' | 'characters' | 'activity' | 'tools' | 'planner' | 'connections' | 'settings' | 'roadmap' | 'support']
 // Desktop groups the pages into folder drawers; the phone tab bar shows `tabs`, the rest live in the More sheet.
@@ -77,7 +77,7 @@ function useSwipeToClose(sheetRef: React.RefObject<HTMLDivElement | null>, open:
 }
 
 export default function AppShell({ page, children }: { page:AppPage; children:ReactNode }) {
-  const current = page === 'write' || page === 'partner' || page === 'read' ? 'dashboard' : page // writing a reply, rereading a thread and a partner's page are part of Home
+  const current = page === 'write' || page === 'partner' || page === 'read' ? 'dashboard' : page === 'mini-site' ? 'characters' : page // writing a reply, rereading a thread and a partner's page are part of Home
   const [signingOut, setSigningOut] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
   const [offline, setOffline] = useState(!navigator.onLine)
@@ -164,7 +164,7 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
   const search = <button type="button" className="rd-search rd-tip" aria-label={`Search / commands ${shortcutKey}`} onClick={() => setCommandOpen(true)} aria-keyshortcuts="Control+K Meta+K"><Icon name="search" /><span>Search / commands</span>{' '}<kbd>{shortcutKey}</kbd></button>
   const brand = <div className="rd-brand"><a href={signedIn ? '#dashboard' : '/'} className="rd-brand-home"><span className="rd-brand-mark" aria-hidden="true">RP</span><span className="rd-brand-name">RP Thread Buddy</span></a>{signedIn && <span className="rd-beta">Private beta</span>}</div>
 
-  return <div className={`rd-shell${signedIn ? '' : ' rd-guest'}`}>
+  return <div className={`rd-shell${signedIn ? '' : ' rd-guest'}${page === 'mini-site' ? ' rd-whole-window' : ''}`}>
     <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>Skip to content</a>
     {!signedIn && <header className="rd-guest-brand">{brand}</header>}
     {signedIn && <nav className="rd-side" aria-label="Primary">

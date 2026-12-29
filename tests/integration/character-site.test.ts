@@ -230,3 +230,17 @@ it('holds 36 pictures and the card still takes 12', async () => {
   const card = renderToString(createElement(Side, { side: 'mood', name: 'Wren', profile: emptyCard(), stats: { total: 0, mine: 0, theirs: 0, rps: [] }, portrait: null, moodboard, uid: 'm' }))
   expect(card.match(/\/picture-\d+\.png/g)).toEqual(moodboard.slice(0, 12))
 })
+
+it('says whether visitors already see what is in the draft', async () => {
+  const live = async () => (await (await fixture.request(PROFILE)).json() as { share: { live: boolean } | null }).share?.live
+  expect(await live()).toBeUndefined()
+  await publish(site(page('aaaaaa', note('Hello'))))
+  expect(await live()).toBe(true)
+  await draft(site(page('aaaaaa', note('Hello again'))))
+  expect(await live()).toBe(false)
+  await fixture.request(PROFILE + '/unpublish', 'POST')
+  expect(await live()).toBe(false)
+  // The editor's hints for empty pieces never reach a visitor.
+  const path = await publish(site(page('aaaaaa', note('Hello'), note('')), page('bbbbbb')))
+  expect(await text(path)).not.toContain('hint')
+})

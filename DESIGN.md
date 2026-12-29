@@ -312,6 +312,8 @@ The art in the looks (patterns, frames, ornaments, seals, little pictures) comes
 
 `tests/unit/site-page.test.ts` fails when a file is missing, unused or uncredited. Keep each look under 150 KB of art.
 
+**The builder** (`#mini-site/<id>`, `MiniSitePage.tsx`, `rd-site-*`) is a split pane that takes the whole window: a 380px panel beside the real page, or Edit and Preview tabs at 900px and below. The preview is the server's own `renderSite` in a frame without scripts, so it can't drift from the published page. The app's tokens dress the panel; the look dresses only the preview.
+
 ## Words
 
 `tests/unit/vocabulary.test.ts` fails if a retired word returns to the interface. Code and API names may differ.

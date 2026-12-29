@@ -15,7 +15,7 @@ import { parsePlaylist } from '../shared/embeds'
 import { emptyCharacterProfile, hasExplicitMoodboardSetting, parsePublicCharacterProfile, PROFILE_SECTION_LABELS, type CharacterProfile, type ProfileSection } from '../shared/character-profile'
 import { publishedPictureIds, siteUsesSection } from '../shared/character-site'
 import { firstPageId, hasPage, renderSite, type SiteInput } from '../shared/site-page'
-import { list, prose, renderSections, type SectionExtras } from '../shared/profile-sections'
+import { cardTracks, list, prose, renderSections, songCardHtml, trackListHtml, type SectionExtras } from '../shared/profile-sections'
 
 type ShareRow = { id: string; workspaceId: string; characterId: string; slug: string; style: 'card' | 'stats'; showMoodboard: number; showPlaylist: number; showStats: number; indexable: number; previewObjectKey: string | null; disabledByModerator: number; publicProfileJson: string; publicProfilePublishedAt: string | null }
 type MoodItem = { id: string; kind: string; pinId: string | null }
@@ -60,8 +60,6 @@ export type PublicProfileExtras = Pick<SectionExtras, 'quizzes' | 'quicklinks'> 
 
 const shownName = (char: CharRow, card: CardProfile) => card.nickname.trim() || char.name
 const portraitUrl = (share: ShareRow, char: CharRow) => char.portraitObjectKey || char.iconObjectKey ? `/c/${share.slug}/portrait` : null
-const cardTracks = (card: CardProfile) => (card.tracklist || []).filter(Boolean).slice(0, 10)
-const trackListHtml = (tracks: string[]) => `<ol class="track-list">${tracks.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ol>`
 
 // The pieces below are drawn on both the simple page and a mini site.
 
@@ -84,17 +82,6 @@ function publicCardHtml(share: ShareRow, char: CharRow, card: CardProfile, stats
   const backSvg = renderToString(createElement(Side, { side: 'back', name, profile: card, stats: share.showStats ? stats : { total: 0, mine: 0, theirs: 0, rps: [] }, portrait: null, moodboard: [], uid: 'b' }))
   const cardPng = `/c/${escapeHtml(share.slug)}/card.png`
   return `<div class="public-card" id="public-card" data-flipped="false"><div class="public-card-inner"><a class="public-card-face public-card-front" href="${cardPng}" data-png-preview target="_blank" rel="noopener" aria-label="Open ${escapeHtml(name)}'s card PNG">${frontSvg}</a><a class="public-card-face public-card-back" href="${cardPng}" data-png-preview target="_blank" rel="noopener" aria-label="Open ${escapeHtml(name)}'s card PNG">${backSvg}</a></div></div><p data-png-status role="status" hidden></p><div class="card-controls"><button type="button" class="btn-muted" data-card-flip="public-card" aria-pressed="false">Flip card</button><a href="${cardPng}" data-png-preview target="_blank" rel="noopener">Open PNG preview</a></div>`
-}
-
-function songCardHtml(card: CardProfile, jumpToPlaylist: boolean): string {
-  const songTitle = card.song || card.artist || ''
-  const songArtist = card.song && card.artist ? card.artist : ''
-  return songTitle ? `<div class="hero-song-card">
-  <span class="hero-song-symbol" aria-hidden="true">♫</span>
-  <div class="hero-song-copy"><span class="hero-song-label">Theme song</span><strong class="hero-song-title">${escapeHtml(songTitle)}</strong>${songArtist ? `<span class="hero-song-artist">${escapeHtml(songArtist)}</span>` : ''}</div>
-  <span class="hero-song-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-  ${jumpToPlaylist ? '<a class="hero-song-link" href="#playlist">Jump to playlist <span aria-hidden="true">↓</span></a>' : ''}
-</div>` : ''
 }
 
 function playlistEmbed(share: ShareRow, card: CardProfile): { spotify: boolean; html: string } | null {

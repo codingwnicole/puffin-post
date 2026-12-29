@@ -2,28 +2,34 @@ import { useEffect, useRef, useState } from 'react'
 import { api, clearDraftLocal, restoreDraftJson, saveDraftLocal } from './api'
 
 type Saved = { text: string; savedAt: string | null }
+/** Stores the text if `base` is still what the server holds; otherwise answers with what it holds. */
+type Send = (text: string, base: string | null) => Promise<{ saved: true; savedAt: string | null } | { saved: false } & Saved>
 /** sent: saves that got no answer. The server may hold any one of them. */
 type Local = { text: string; baseSavedAt: string | null; sent?: string[] }
 
 const PAUSE_MS = 1500
 export const MAX_REPLY = 100_000
 
-// The latest draft opened for each thread. Only it may write that thread's local copy or save, so a slow save from
+// The latest draft opened for each key. Only it may write that key's local copy or save, so a slow save from
 // a page already left can't touch newer words.
 const drafts = new Map<string, { flush: () => Promise<boolean> }>()
 const leaving = new Map<string, Promise<boolean>>()
 const within3s = (work: Promise<boolean>) => Promise.race([work, new Promise<boolean>(done => setTimeout(done, 3000, false))])
 
-/** The save started by leaving this thread's page. Read the draft after it, or the page would open on older text. */
-export const draftSettled = (branchId: string) => within3s(leaving.get(`reply:${branchId}`) ?? Promise.resolve(true))
+/** The save started by leaving this draft's page. Read the draft after it, or the page would open on older text. */
+export const draftSettled = (key: string) => within3s(leaving.get(key) ?? Promise.resolve(true))
 /** Before signing out: false when some words could not be saved. */
 export const saveDrafts = () => within3s(Promise.all([...drafts.values()].map(draft => draft.flush())).then(done => done.every(Boolean)))
 /** After signing out: nothing more is written on this device. */
 export const closeDrafts = () => drafts.clear()
 
-/** One thread's reply text: saves itself after a pause, one request at a time, and never replaces what was typed. */
-export function useReplyDraft(branchId: string, initial: { text: string; savedAt: string } | null) {
-  const key = `reply:${branchId}`
+/** One thread's reply text. */
+export const useReplyDraft = (branchId: string, initial: { text: string; savedAt: string } | null) =>
+  useDraft(`reply:${branchId}`, initial, (text, baseSavedAt) => api<Awaited<ReturnType<Send>>>(`/branches/${branchId}/draft`, 'PUT', { text, baseSavedAt }, { keepalive: true })
+    .catch(problem => { throw text.length > MAX_REPLY ? new Error(`A reply can be up to ${MAX_REPLY.toLocaleString()} characters.`) : problem }))
+
+/** Saves itself after a pause, one request at a time, and never replaces what was typed. `send` is kept from the first render. */
+export function useDraft(key: string, initial: Saved | null, send: Send) {
   const [start] = useState(() => {
     const server: Saved = initial ?? { text: '', savedAt: null }, local = restoreDraftJson<Local>(key)
     if (!local) return { server, text: server.text, base: server.savedAt, conflict: null, sent: [] }
@@ -57,13 +63,13 @@ export function useReplyDraft(branchId: string, initial: { text: string; savedAt
     keepLocal() // before sending, so a reload in the middle knows this text too
     setState('saving'); setError('')
     try {
-      const answer = await api<{ saved: true; savedAt: string | null } | { saved: false } & Saved>(`/branches/${branchId}/draft`, 'PUT', { text: sent, baseSavedAt: live.base }, { keepalive: true })
+      const answer = await send(sent, live.base)
       if (answer.saved) { settle({ text: sent, savedAt: answer.savedAt }); return true }
       if (!live.sent.includes(answer.text)) { setConflict({ text: answer.text, savedAt: answer.savedAt }); setState('unsaved'); return false }
       settle(answer)
       return answer.text === sent || await save()
     } catch (problem) {
-      setError(sent.length > MAX_REPLY ? `A reply can be up to ${MAX_REPLY.toLocaleString()} characters.` : (problem as Error).message); setState('error')
+      setError((problem as Error).message); setState('error')
       return false
     }
   }
@@ -103,7 +109,7 @@ export function useReplyDraft(branchId: string, initial: { text: string; savedAt
     document.addEventListener('visibilitychange', hidden)
     window.addEventListener('online', online)
     return () => { document.removeEventListener('visibilitychange', hidden); window.removeEventListener('online', online); leaving.set(key, flush()) }
-  }, []) // the page is keyed by thread, so branchId never changes here
+  }, []) // pages are keyed by what they edit, so the key never changes here
 
   // The local copy ends with the tab, so ask before closing it on unsaved words.
   useEffect(() => {

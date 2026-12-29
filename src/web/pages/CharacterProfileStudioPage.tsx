@@ -81,7 +81,9 @@ export default function CharacterProfileStudioPage({ id }: { id: string }) {
     try {
       const checked = characterProfileSchema.safeParse(profile)
       if (!checked.success) throw new Error(`Check “${PROFILE_SECTION_LABELS[checked.error.issues[0].path[0] as ProfileSection] ?? 'your page'}”: something there is too long or in the wrong format.`)
-      await api(`/character-profiles/${id}/draft`, 'PUT', checked.data)
+      // The mini site is edited on its own page, maybe in another tab, so what is stored there now is kept.
+      const { draft } = await api<StudioData>(`/character-profiles/${id}`)
+      await api(`/character-profiles/${id}/draft`, 'PUT', { ...checked.data, site: normalizeCharacterProfile(draft ?? {}).site })
       setSaved(JSON.stringify(profile))
       if (publish) {
         const result = await api<{ url: string; publishedAt: string }>(`/character-profiles/${id}/publish`, 'POST')
@@ -139,6 +141,7 @@ export default function CharacterProfileStudioPage({ id }: { id: string }) {
     <a className="text-action" href={`#character/${id}`}>Back to {data.character.name}</a>
     <h1 id="profile-studio-title" className="page-heading">Edit public page</h1>
     <p className="page-description">Build {title}&rsquo;s page one optional section at a time. Your character card stays a separate feature and remains the featured visual on the shared page.</p>
+    <p className="rd-site-invite"><a className="button secondary-button" href={`#mini-site/${id}`}>{profile.site.pages.length ? 'Edit mini site' : 'Make it a mini site'}</a><span>{profile.site.look ? 'Visitors get the mini site once it is published. Its “From the character’s page” pieces show what you write here.' : `Give ${title} a look and little pages of their own. What you wrote here is kept.`}</span></p>
     {error && <p role="alert" className="profile-error">{error}</p>}{message && <p role="status" className="success-pulse">{message}</p>}
     <div className="actions profile-studio-actions"><button type="button" className="secondary-button" onClick={() => { window.location.hash = `character/${id}` }}>Edit character card</button><button type="button" className="secondary-button" disabled={busy} onClick={() => void saveDraft(false)}>{busy ? 'Saving.' : 'Save private draft'}</button>{dirty && <button type="button" className="text-button" disabled={busy} onClick={() => void discardChanges()}>Discard unsaved changes</button>}<button type="button" disabled={busy} onClick={() => void saveDraft(true)}>{busy ? 'Publishing.' : data.share?.publishedAt ? 'Save & publish updates' : 'Publish profile'}</button>{data.share?.publishedAt && <button type="button" className="secondary-button" disabled={busy} onClick={() => void unpublish()}>Unpublish sections</button>}</div>
     {data.share?.url && <p className="field-help">Public page: <a href={data.share.url} target="_blank" rel="noopener noreferrer">{data.share.url}</a>{data.share.publishedAt ? ' · Published' : ' · Card share exists; profile sections are still private'}</p>}

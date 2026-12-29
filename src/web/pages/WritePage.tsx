@@ -20,7 +20,7 @@ export default function WritePage({ id }: { id: string }) {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
-    draftSettled(id).then(() => api<Writing>(`/branches/${encodeURIComponent(id)}/writing`))
+    draftSettled(`reply:${id}`).then(() => api<Writing>(`/branches/${encodeURIComponent(id)}/writing`))
       .then(next => { if (active) setWriting(next) }, problem => { if (active) setError((problem as Error).message) })
     return () => { active = false }
   }, [id, attempt])

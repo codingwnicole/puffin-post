@@ -17,6 +17,7 @@ export interface SiteInput {
   pageHref(id: string): string
   cardHtml: string; musicHtml: string; sections: Record<ProfileSection, string>
   head: string; footer: string                                     // share tags, report form
+  hint?(block: SiteBlock | null): string                           // the editor's preview only: words for an empty piece, or an empty page (null)
 }
 
 /** The look with the writer's own choices on top. Colours are checked again here because they go straight into CSS. */
@@ -58,7 +59,7 @@ const titleOf = (block: SiteBlock) => block.title
     : block.fold !== 'none' ? PIECE_TITLES[block.kind] : '')
 
 /** One piece's contents, or an empty string when a visitor would find nothing in it. `open` holds the pages a button may lead to. */
-function contents(block: SiteBlock, input: SiteInput, open: Set<string>): string {
+export function contents(block: SiteBlock, input: SiteInput, open: Set<string>): string {
   const h = titleOf(block) ? 'h3' : 'h2' // names step up a level when the piece has no title above them
   switch (block.kind) {
     case 'note': return prose(block.text)
@@ -104,7 +105,7 @@ function contents(block: SiteBlock, input: SiteInput, open: Set<string>): string
 
 function piece(block: SiteBlock, html: string, seat: string): string {
   const title = titleOf(block), heading = title && `<h2><span>${e(title)}</span></h2>`, body = `<div class="in">${html}</div>`
-  return `<section class="piece ${seat}" data-kind="${block.kind}">${block.fold === 'none' ? heading + body
+  return `<section class="piece ${seat}" data-kind="${block.kind}" id="piece-${block.id}">${block.fold === 'none' ? heading + body
     : `<details class="fold"${block.fold === 'open' ? ' open' : ''}><summary>${heading}</summary>${body}</details>`}</section>`
 }
 
@@ -119,7 +120,7 @@ function seats(blocks: SiteBlock[], beside: boolean): string[] {
 const layoutOf = (input: SiteInput) => LAYOUTS[resolveStyle(input.profile.site).frame]
 
 /** Pages with something on them. A page of nothing but buttons counts once one of them leads somewhere, so go round until no more do. */
-function openPages(input: SiteInput): Set<string> {
+export function openPages(input: SiteInput): Set<string> {
   const open = new Set<string>()
   for (let before = -1; before < open.size;) {
     before = open.size
@@ -132,10 +133,11 @@ function openPages(input: SiteInput): Set<string> {
 function drawPages(input: SiteInput) {
   const { pages } = input.profile.site, open = openPages(input)
   const beside = Boolean(input.portraitUrl) && LAYOUTS[resolveStyle(input.profile.site).frame] !== 'banner'
+  const hint = (block: SiteBlock | null) => input.hint ? `<p class="hint">${e(input.hint(block))}</p>` : ''
   return pages.filter(page => !page.under).flatMap(top => [top, ...pages.filter(page => page.under === top.id)]).map((page: SitePage) => {
-    const filled = page.blocks.map(block => ({ block, html: contents(block, input, open) })).filter(({ html }) => html)
+    const filled = page.blocks.map(block => ({ block, html: contents(block, input, open) || hint(block) })).filter(({ html }) => html)
     const seat = seats(filled.map(({ block }) => block), beside)
-    return { page, lead: seat.filter(name => name === 'lead').length, html: filled.map(({ block, html }, at) => piece(block, html, seat[at])).join('') }
+    return { page, lead: seat.filter(name => name === 'lead').length, html: filled.map(({ block, html }, at) => piece(block, html, seat[at])).join('') || (input.hint ? `<section class="piece full"><div class="in">${hint(null)}</div></section>` : '') }
   })
 }
 

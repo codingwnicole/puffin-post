@@ -1,5 +1,6 @@
 import type { CharacterProfile, ProfileSection } from './character-profile'
 import { escapeHtml } from './html'
+import type { CardProfile } from '../web/components/TradingCard'
 
 export interface SectionExtras {
   name: string
@@ -48,4 +49,19 @@ export function renderSections(profile: CharacterProfile, extras: SectionExtras)
     social: social(profile, extras), quizzes: quizzes(extras.quizzes ?? []), quicklinks: quicklinks(extras.quicklinks ?? []),
     moodboard: extras.moodboard,
   }
+}
+
+export const cardTracks = (card: CardProfile) => (card.tracklist || []).filter(Boolean).slice(0, 10)
+export const trackListHtml = (tracks: string[]) => `<ol class="track-list">${tracks.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ol>`
+
+/** The theme song from the trading card. */
+export function songCardHtml(card: CardProfile, jumpToPlaylist: boolean): string {
+  const songTitle = card.song || card.artist || ''
+  const songArtist = card.song && card.artist ? card.artist : ''
+  return songTitle ? `<div class="hero-song-card">
+  <span class="hero-song-symbol" aria-hidden="true">♫</span>
+  <div class="hero-song-copy"><span class="hero-song-label">Theme song</span><strong class="hero-song-title">${escapeHtml(songTitle)}</strong>${songArtist ? `<span class="hero-song-artist">${escapeHtml(songArtist)}</span>` : ''}</div>
+  <span class="hero-song-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+  ${jumpToPlaylist ? '<a class="hero-song-link" href="#playlist">Jump to playlist <span aria-hidden="true">↓</span></a>' : ''}
+</div>` : ''
 }

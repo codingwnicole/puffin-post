@@ -50,6 +50,16 @@ describe('character mini sites', () => {
     expect(html.match(/&lt;img src=x onerror=1&gt;/g)!.length).toBeGreaterThan(50)
   })
 
+  it('shows hints only when the editor asks for them', () => {
+    const pages = [page('aaaaaa', 'home', block('note', { text: 'Hello' }), block('badges', {})), page('bbbbbb', 'later')]
+    const hinted = render({ pages }, { hint: piece => piece ? `<add ${piece.kind}>` : 'blank page' })
+    expect(hinted).toContain('&lt;add badges&gt;')
+    expect(hinted).not.toContain('add note')
+    expect(hinted).toContain('later')
+    expect(render({ pages }, { pageId: 'bbbbbb', hint: () => 'blank page' })).toContain('blank page')
+    for (const pageId of [null, 'bbbbbb']) for (const gone of ['class="hint"', 'data-kind="badges"', 'later</span>']) expect(render({ pages }, { pageId })).not.toContain(gone)
+  })
+
   it('hides empty pieces and empty pages', () => {
     const kinds = ['note', 'facts', 'moments', 'badges', 'sliders', 'people', 'snapshots', 'pockets', 'messages', 'letter', 'section', 'music', 'card'] as const
     const html = render({ pages: [
