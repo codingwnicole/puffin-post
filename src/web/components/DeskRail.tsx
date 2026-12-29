@@ -93,7 +93,7 @@ function DeskMusic({ link, onLink }: { link: string; onLink: (link: string) => v
     <h3 id="desk-music">Music</h3>
     {editing || !player
       ? <form className="rd-desk-form" onSubmit={submit}>
-          <label>Playlist link<input name="playlist" type="url" inputMode="url" defaultValue={link} placeholder="Spotify, YouTube or Apple Music" /></label>
+          <label>Playlist link <span className="field-help">Spotify, YouTube or Apple Music</span><input name="playlist" type="url" inputMode="url" defaultValue={link} /></label>
           <button type="submit" className="secondary-button">Save</button>
           {error && <p role="alert" className="field-help">{error}</p>}
           <p className="field-help">The same links your character playlists accept. Kept in this browser.</p>
@@ -129,7 +129,7 @@ function QuickNote() {
     <h3 id="desk-note">Quick note</h3>
     <form className="rd-desk-form" onSubmit={event => void submit(event)}>
       <label className="visually-hidden" htmlFor="desk-note-text">Quick note</label>
-      <textarea id="desk-note-text" rows={3} maxLength={20000} value={text} placeholder="A line of dialogue, a plot idea…" onChange={event => { setText(event.target.value); setError(''); saveDraftLocal(NOTE_DRAFT, event.target.value) }} />
+      <textarea id="desk-note-text" rows={3} maxLength={20000} value={text} onChange={event => { setText(event.target.value); setError(''); saveDraftLocal(NOTE_DRAFT, event.target.value) }} />
       <button type="submit" className="secondary-button" disabled={saving}>{saving ? 'Saving…' : 'Save to Notebook'}</button>
       <p role="status" className="field-help">{status}</p>
       {error && <p role="alert" className="field-help">{error}</p>}

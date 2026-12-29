@@ -1,11 +1,23 @@
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  return parse<T>(await fetch(`/api${path}`, { method, headers: { 'content-type':'application/json' },
+  return parse<T>(await send(`/api${path}`, { method, headers: { 'content-type':'application/json' },
     ...(body !== undefined ? { body:JSON.stringify(body) } : {}) }))
 }
 
 // Multipart uploads (icons, portraits, moodboard images, share previews). Same errors as api().
 export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
-  return parse<T>(await fetch(`/api${path}`, { method: 'POST', body: form }))
+  return parse<T>(await send(`/api${path}`, { method: 'POST', body: form }))
+}
+
+async function send(url: string, init: RequestInit) {
+  try { return await fetch(url, init) } catch { throw new Error("Couldn't reach RP Thread Buddy. Check your connection, then try again.") }
+}
+
+// The server's own words, unless they are a crash, a proxy's HTML page or a validator's shorthand.
+function errorText(status: number, message: string): string {
+  if (message.startsWith('Invalid request body')) return "One of the fields isn't in the right format. Check them, then try again."
+  if (message && message !== 'Request failed' && !message.startsWith('<') && !/^\d{3} /.test(message)) return message
+  if (status >= 500) return "Something went wrong on our side. Wait a minute, then try again. If it keeps happening, tell us in Help & feedback."
+  return "That didn't work. Reload the page, then try again."
 }
 
 async function parse<T>(response: Response): Promise<T> {
@@ -15,7 +27,7 @@ async function parse<T>(response: Response): Promise<T> {
     if (response.status === 401 && (!text.trim() || text.trim() === 'Sign in required')) throw new Error("You've been signed out. Your text is kept; sign in again.")
     let error: { error?: string; code?: string } | null = null
     try { error = JSON.parse(text) as { error?: string; code?: string } } catch { /* Some platform errors are plain text. */ }
-    const thrown = new Error(error?.error ?? (text.trim() || `Request failed (${response.status})`))
+    const thrown = new Error(errorText(response.status, error?.error ?? (error ? '' : text.trim())))
     if (error?.code) (thrown as Error & { code?: string }).code = error.code
     throw thrown
   }
@@ -50,6 +62,9 @@ const DRAFT_PREFIX = 'puffin-draft:'
 export function saveDraftLocal(key: string, text: string) { try { sessionStorage.setItem(DRAFT_PREFIX + key, text) } catch { /* quota or private mode: text stays in the field either way */ } }
 export function restoreDraftLocal(key: string): string | null { try { return sessionStorage.getItem(DRAFT_PREFIX + key) } catch { return null } }
 export function clearDraftLocal(key: string) { try { sessionStorage.removeItem(DRAFT_PREFIX + key) } catch { /* ignore */ } }
+// The same for forms with many fields, and for state objects.
+export function restoreDraftJson<T>(key: string): T | null { try { return JSON.parse(restoreDraftLocal(key) ?? 'null') as T | null } catch { return null } }
+export function saveFormDraft(key: string, form: HTMLFormElement) { saveDraftLocal(key, JSON.stringify(Object.fromEntries(new FormData(form)))) }
 
 // Safe prefetch: warm the destination's main D1-backed GET on hover/focus so the
 // page seeds from cache. Only list-style, never-Tumblr GETs are eligible — starter

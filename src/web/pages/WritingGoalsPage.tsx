@@ -93,7 +93,7 @@ export default function WritingGoalsPage() {
       )}
       {adding && (
         <form className="goal-form tracking-card tracking-form" onSubmit={submit}>
-          <label>Target words<input name="targetWords" type="number" min="1" max="1000000" required placeholder="1000" /></label>
+          <label>Target words<input name="targetWords" type="number" min="1" max="1000000" required /></label>
           <label>
             Window
             <select name="window" required>

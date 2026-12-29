@@ -178,7 +178,7 @@ export default function ReplyParkingLotPage() {
         <label>Draft notes<textarea name="notes" maxLength={20000} defaultValue={restoreDraftLocal('park:new') ?? ''} onChange={event => saveDraftLocal('park:new', event.target.value)} /></label>
         <label>Characters (optional)<select name="characterIds" multiple size={Math.min(5, Math.max(2, options.characters.length))}>{options.characters.map(character => <option key={character.id} value={character.id}>{character.name}</option>)}</select><span className="field-help">Choose more than one for a shared plot or multi-character thread.</span></label>
         <label>Partner (optional)<select name="partnerId"><option value="">Choose later</option>{options.partners.map(partner => <option key={partner.id} value={partner.id}>{partner.name}</option>)}</select></label>
-        <label>Or type a new partner<input name="partnerText" maxLength={200} placeholder="name or Tumblr blog" /></label>
+        <label>Or type a new partner<input name="partnerText" maxLength={200} /><span className="field-help">Their name or Tumblr blog.</span></label>
         <label>Source URL<input type="url" name="sourceUrl" maxLength={2000} /></label>
         <label>Reminder date (optional)<input type="date" name="reminder" /><span className="field-help">Shows as overdue here once the day passes.</span></label>
         <div className="actions"><button disabled={busy}>{KIND_SAVE_LABEL[newPurpose]}</button><button type="button" className="secondary-button" onClick={() => { if (addRef.current) addRef.current.open = false }}>Cancel</button></div>
