@@ -1,6 +1,7 @@
 import { confirmAction } from '../lib/confirm'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { changedParts, pickParts, weigh } from '../lib/site-edit'
+import { draftSettled } from '../lib/reply-draft'
+import { changedParts, pickParts, same, weigh } from '../lib/site-edit'
 import { api, clearDraftLocal, restoreDraftJson, saveDraftLocal } from '../lib/api'
 import { characterProfileSchema, emptyCharacterProfile, normalizeCharacterProfile, PROFILE_SECTION_LABELS, PROFILE_SECTION_ORDER, type CharacterProfile, type ProfileSection } from '../../shared/character-profile'
 import ProfileSectionForm, { type SectionData } from '../components/ProfileSectionForms'
@@ -10,6 +11,9 @@ type StudioData = { character: { id: string; name: string; card: { nickname?: st
 type MoodboardItem = { id: string; kind: 'image' | 'pin'; pinId: string | null }
 
 const TOGGLES: Record<ProfileSection, string> = { introduction: 'Show introduction', biography: 'Show biography', basics: 'Show details', personality: 'Show personality', relationships: 'Show relationships', wishlist: 'Show want to write', quotes: 'Show quotes', songs: 'Show theme songs', trivia: 'Show trivia', social: 'Show fictional profile', quizzes: 'Show public quiz results', quicklinks: 'Show my character quicklinks', moodboard: 'Show moodboard' }
+/** Unsaved parts kept in this tab, and what those parts were before. */
+type Kept = { parts: Partial<CharacterProfile>; was: Partial<CharacterProfile> }
+const partNames = (parts: string[]) => parts.map(part => `“${PROFILE_SECTION_LABELS[part as ProfileSection] ?? 'Section order'}”`).join(' and ')
 const lineText = (values: string[]) => values.join('\n')
 
 export default function CharacterProfileStudioPage({ id }: { id: string }) {
@@ -17,12 +21,15 @@ export default function CharacterProfileStudioPage({ id }: { id: string }) {
   const [profile, setProfile] = useState<CharacterProfile>(() => emptyCharacterProfile())
   // The last version the server has. Anything different is mirrored in this tab, so a failed save or leaving loses nothing.
   const [saved, setSaved] = useState<string | null>(null)
+  // What restored words started from. It can be older than `saved`, and then saving asks before replacing anything newer.
+  const [origin, setOrigin] = useState<Partial<CharacterProfile>>({})
   const draftKey = `profile:${id}`, dirty = saved !== null && JSON.stringify(profile) !== saved
   useEffect(() => {
     if (saved === null) return
-    if (dirty) saveDraftLocal(draftKey, JSON.stringify(pickParts(profile, changedParts(profile, JSON.parse(saved) as CharacterProfile)))) // only what was changed here
-    else clearDraftLocal(draftKey)
-  }, [draftKey, dirty, profile, saved])
+    if (!dirty) { clearDraftLocal(draftKey); return }
+    const base = JSON.parse(saved) as CharacterProfile, parts = changedParts(profile, base) // only what was changed here
+    saveDraftLocal(draftKey, JSON.stringify({ parts: pickParts(profile, parts), was: pickParts({ ...base, ...origin }, parts) } satisfies Kept))
+  }, [draftKey, dirty, profile, saved, origin])
   const [moodboardItems, setMoodboardItems] = useState<MoodboardItem[] | null>(null)
   const [moodboardError, setMoodboardError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -34,11 +41,13 @@ export default function CharacterProfileStudioPage({ id }: { id: string }) {
   }
   useEffect(() => {
     let active = true
-    void api<StudioData>(`/character-profiles/${id}`).then(result => {
+    void draftSettled(`site:${id}`).then(() => api<StudioData>(`/character-profiles/${id}`)).then(result => {
       if (!active) return
-      const stored = normalizeCharacterProfile(result.draft ?? {}, Boolean(result.share?.showMoodboard)), kept = restoreDraftJson<CharacterProfile>(`profile:${id}`)
-      setSaved(JSON.stringify(stored)); setProfile({ ...stored, ...kept })
-      if (kept) setMessage('Your unsaved changes are back. Save the page to keep them.')
+      const stored = normalizeCharacterProfile(result.draft ?? {}, Boolean(result.share?.showMoodboard)), local = restoreDraftJson<Kept | Partial<CharacterProfile>>(`profile:${id}`)
+      const kept: Kept | null = !local ? null : 'parts' in local ? local : { parts: local as Partial<CharacterProfile>, was: {} } // was: {} for words kept before this was recorded
+      setSaved(JSON.stringify(stored)); setProfile({ ...stored, ...kept?.parts }); setOrigin(kept?.was ?? {})
+      const newer = (Object.keys(kept?.was ?? {}) as Array<keyof CharacterProfile>).filter(part => !same(kept!.was[part], stored[part]) && !same(kept!.parts[part], stored[part]))
+      if (kept) setMessage(`Your unsaved changes are back. ${newer.length ? `${partNames(newer)} ${newer.length > 1 ? 'have' : 'has'} changed somewhere else since, so you’ll be asked before anything is replaced. ` : ''}Save the page to keep them.`)
       setData(result)
     }).catch(problem => { if (active) setError((problem as Error).message) })
     void api<MoodboardItem[]>(`/characters/${id}/moodboard`).then(items => {
@@ -84,11 +93,11 @@ export default function CharacterProfileStudioPage({ id }: { id: string }) {
       if (!checked.success) throw new Error(`Check “${PROFILE_SECTION_LABELS[checked.error.issues[0].path[0] as ProfileSection] ?? 'your page'}”: something there is too long or in the wrong format.`)
       // The mini site saves into the same draft, maybe in another tab, so whatever wasn't changed here is kept as it is there.
       const { draft, share } = await api<StudioData>(`/character-profiles/${id}`), stored = normalizeCharacterProfile(draft ?? {}, Boolean(share?.showMoodboard)), base = JSON.parse(saved!) as CharacterProfile
-      const { changed, clash } = weigh({ ...checked.data, site: base.site }, base, stored)
-      if (clash.length && !await confirmAction(`${clash.map(key => `“${PROFILE_SECTION_LABELS[key as ProfileSection] ?? 'Section order'}”`).join(' and ')} changed somewhere else too. Replace that with what is on this page?`, 'Replace')) return
+      const { changed, clash } = weigh({ ...checked.data, site: base.site }, base, stored, { ...base, ...origin })
+      if (clash.length && !await confirmAction(`${partNames(clash)} changed somewhere else too. Replace that with what is on this page?`, 'Replace')) return
       const next = { ...stored, ...pickParts(checked.data, changed) }
       await api(`/character-profiles/${id}/draft`, 'PUT', next)
-      setSaved(JSON.stringify(next)); setProfile(current => ({ ...next, ...pickParts(current, changedParts(current, profile)) })) // with anything typed since
+      setSaved(JSON.stringify(next)); setOrigin({}); setProfile(current => ({ ...next, ...pickParts(current, changedParts(current, profile)) })) // with anything typed since
       if (publish) {
         const result = await api<{ url: string; publishedAt: string }>(`/character-profiles/${id}/publish`, 'POST')
         setMessage(`Profile published: ${result.url}`)
@@ -99,7 +108,7 @@ export default function CharacterProfileStudioPage({ id }: { id: string }) {
   }
 
   async function discardChanges() {
-    if (saved && await confirmAction(`Discard your unsaved changes to ${title}'s public page?`, 'Discard changes')) { setProfile(JSON.parse(saved) as CharacterProfile); setMessage('') }
+    if (saved && await confirmAction(`Discard your unsaved changes to ${title}'s public page?`, 'Discard changes')) { setProfile(JSON.parse(saved) as CharacterProfile); setOrigin({}); setMessage('') }
   }
 
   async function unpublish() {

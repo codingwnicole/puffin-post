@@ -1,20 +1,20 @@
 import { characterProfileSchema, normalizeCharacterProfile, PROFILE_SECTION_LABELS, PROFILE_SECTION_ORDER, type CharacterProfile } from '../../shared/character-profile'
-import { newBlock, PIECE_TITLES, type CharacterSite, type SiteBlock, type SitePage, type SiteWorld } from '../../shared/character-site'
+import { newBlock, newId, PIECE_TITLES, type CharacterSite, type SiteBlock, type SitePage, type SiteWorld } from '../../shared/character-site'
 import { WORLDS } from '../../shared/site-worlds'
 import { api } from './api'
 
 export const MENU_LIMIT = 8, PAGE_LIMIT = 16, PIECE_LIMIT = 20
 
 type Part = keyof CharacterProfile
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export const pickParts = (from: CharacterProfile, parts: Part[]) => Object.fromEntries(parts.map(part => [part, from[part]])) as Partial<CharacterProfile>
 export const changedParts = (mine: CharacterProfile, base: CharacterProfile) => (Object.keys(mine) as Part[]).filter(part => !same(mine[part], base[part]))
 
 /** The simple page and the mini site share one draft. Compares this copy, the one it started from and the stored one, part by part.
- *  clash: parts changed both here and there. base: what to count changes from next, so parts left alone here are never written back. */
-export function weigh(mine: CharacterProfile, base: CharacterProfile, held: CharacterProfile) {
+ *  clash: parts changed both here and there, since `was` when the words are older than base. base: what to count changes from next, so parts left alone here are never written back. */
+export function weigh(mine: CharacterProfile, base: CharacterProfile, held: CharacterProfile, was = base) {
   const changed = changedParts(mine, base)
-  return { changed, clash: changed.filter(part => !same(held[part], base[part]) && !same(held[part], mine[part])),
+  return { changed, clash: changed.filter(part => !same(held[part], was[part]) && !same(held[part], mine[part])),
     base: { ...base, ...pickParts(held, changed) } }
 }
 
@@ -79,7 +79,6 @@ export const movePiece = (site: CharacterSite, id: string, by: -1 | 1) => setBlo
 export const removePiece = (site: CharacterSite, id: string) => setBlocks(site, holding(id, blocks => blocks.filter(block => block.id !== id)))
 export const addPiece = (site: CharacterSite, pageId: string, block: SiteBlock) => setBlocks(site, (blocks, page) => page.id === pageId ? [...blocks, block] : blocks)
 
-const newId = () => newBlock('note', 'other').id
 export const copyPiece = (site: CharacterSite, id: string) => setBlocks(site, holding(id, (blocks, at) => [...blocks.slice(0, at + 1), { ...blocks[at], id: newId() }, ...blocks.slice(at + 1)]))
 
 export const PAGE_STARTS = {

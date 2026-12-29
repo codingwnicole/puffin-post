@@ -14,10 +14,10 @@ import SitePages from '../components/SitePages'
 import SitePieces, { PieceExtras, PiecePicker } from '../components/SitePieces'
 import SitePreview, { type Picked } from '../components/SitePreview'
 import { normalizeCard, Side, type CardProfile } from '../components/TradingCard'
-import { api, apiUpload, restoreDraftJson, staleGet } from '../lib/api'
+import { api, apiUpload, clearDraftLocal, restoreDraftJson, saveDraftLocal, staleGet } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
 import { draftSettled, useDraft } from '../lib/reply-draft'
-import { addPiece, pagesInOrder, pickParts, pieceKind, remember, sendProfile, updatePiece, weigh, wrongSections, type Step } from '../lib/site-edit'
+import { addPiece, pagesInOrder, pickParts, pieceKind, remember, same, sendProfile, updatePiece, weigh, wrongSections, type Step } from '../lib/site-edit'
 import { fitImage } from '../lib/uploads'
 
 type Data = { character: { name: string; card: Partial<CardProfile> | null }; draft: unknown; share: { url: string; publishedAt: string | null; showMoodboard: number; live: boolean } | null } & SectionData
@@ -85,10 +85,21 @@ const NARROW = '(max-width:900px)'
 const useNarrow = () => useSyncExternalStore(change => { const media = matchMedia(NARROW); media.addEventListener('change', change); return () => media.removeEventListener('change', change) }, () => matchMedia(NARROW).matches)
 const TABS = { look: 'Look', pages: 'Pages', page: 'Page' }
 
+/** Sections typed here that can't be saved yet, and what was saved there before. Kept in this tab. */
+type Typed = Array<{ section: ProfileSection; words: unknown; was: unknown }>
+
+const wordsOf = (typed: Typed) => Object.fromEntries(typed.map(entry => [entry.section, entry.words])) as Partial<CharacterProfile>
+
 function Builder({ id, stored, start: begin, share: firstShare, data: firstData, moods: firstMoods, boardUrl, input: fixed }: { id: string } & Loaded) {
   const draft = useDraft(`site:${id}`, begin, (text, base) => sendProfile(id, text, base))
   // The words exactly as typed; the draft holds the tidied copy that is saved.
-  const [profile, setProfile] = useState(() => JSON.parse(draft.text) as CharacterProfile)
+  const [first] = useState(() => {
+    const profile = JSON.parse(draft.text) as CharacterProfile, typed = (restoreDraftJson<Typed>(`site-typed:${id}`) ?? []).filter(entry => !same(entry.words, profile[entry.section]))
+    const current = typed.filter(entry => same(entry.was, profile[entry.section]))
+    return { profile: { ...profile, ...wordsOf(current) }, older: typed.filter(entry => !current.includes(entry)) }
+  })
+  const [profile, setProfile] = useState<CharacterProfile>(first.profile)
+  const [older, setOlder] = useState(first.older) // typed over words that changed somewhere else since
   const { site } = profile, wrong = useMemo(() => wrongSections(profile), [profile])
   const [data, setData] = useState(firstData)
   const [moods, setMoods] = useState(firstMoods)
@@ -144,13 +155,23 @@ function Builder({ id, stored, start: begin, share: firstShare, data: firstData,
   })
   useEffect(() => { document.getElementById('site-start')?.focus({ preventScroll: true }) }, [])
 
+  useEffect(() => {
+    const saved = JSON.parse(draft.text) as CharacterProfile, typed: Typed = [...older, ...wrong.map(section => ({ section, words: profile[section], was: saved[section] }))]
+    if (!typed.length) { clearDraftLocal(`site-typed:${id}`); return }
+    saveDraftLocal(`site-typed:${id}`, JSON.stringify(typed))
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault() // the copy ends with the tab
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [id, older, wrong, profile, draft.text])
+
   function put(next: CharacterProfile) {
     // Tidied first, so nothing unsavable reaches the saved copy. A section that can't be saved yet keeps its last good words there.
     const tidy = JSON.stringify(characterProfileSchema.parse({ ...next, ...pickParts(JSON.parse(draft.text) as CharacterProfile, wrongSections(next)) }))
-    setProfile(next); setPublished(false)
+    setProfile(next); setPublished(false); setProblem('')
     if (tidy !== draft.text) draft.setText(tidy)
   }
   function changeAll(next: CharacterProfile, group = '') {
+    if (same(next, profile)) return
     setSteps(remember(steps, { was: profile, group: group && `${view}${group}`, at: Date.now() }))
     setSaid(''); put(next)
   }
@@ -212,7 +233,7 @@ function Builder({ id, stored, start: begin, share: firstShare, data: firstData,
     <p className="field-help">The simple page and the mini site share this, so changing it here changes it there too.</p>
     {wrong.includes(section) && <p role="alert">Not saved yet: something here is too long, or uses a character that isn’t allowed.</p>}
     {sectionProblem && <p role="alert">{sectionProblem}</p>}
-    <ProfileSectionForm section={section} id={id} profile={profile} setModule={(key, value) => changeAll({ ...profile, [key]: value }, key)} data={data} busy={busy} act={act} moodboard={{ empty: !moods.length, error: '' }} />
+    <ProfileSectionForm section={section} id={id} profile={profile} setModule={(key, value, tidied) => tidied ? put({ ...profile, [key]: value }) : changeAll({ ...profile, [key]: value }, key)} data={data} busy={busy} act={act} moodboard={{ empty: !moods.length, error: '' }} />
     {section === 'moodboard' && <UploadPicture pictures={pictures} onAdded={() => setSaid('The picture is on the moodboard.')} />}
   </div>
 
@@ -226,6 +247,8 @@ function Builder({ id, stored, start: begin, share: firstShare, data: firstData,
     {draft.conflict && <div className="rd-write-notice" role="alert"><p>This character’s page was changed somewhere else too. Nothing more is saved until you choose one.</p>
       <button type="button" className="secondary-button" onClick={draft.keepMine}>Keep this one</button><button type="button" className="secondary-button" onClick={keepTheirs}>Use the other one</button></div>}
     {draft.state === 'error' && <div className="rd-write-notice" role="alert"><p>Not saved yet. Your work is still here. {draft.error}</p><button type="button" className="secondary-button" onClick={() => void draft.flush()}>Try again</button></div>}
+    {older.length > 0 && <div className="rd-write-notice" role="alert"><p>{older.map(entry => `“${PROFILE_SECTION_LABELS[entry.section]}”`).join(' and ')} changed somewhere else after you typed in it here. What you typed isn’t saved yet.</p>
+      <button type="button" className="secondary-button" onClick={() => { changeAll({ ...profile, ...wordsOf(older) }); setOlder([]) }}>Use what I typed here</button><button type="button" className="secondary-button" onClick={() => setOlder([])}>Keep the newer words</button></div>}
     {problem && <p className="rd-write-notice" role="alert">{problem}</p>}
     {published && share && <div className="rd-write-notice rd-site-live" id="site-live" tabIndex={-1}><p>Your page is live. <a href={share.url} target="_blank" rel="noopener noreferrer">{share.url.replace(/^https?:\/\//u, '')}</a></p>
       <button type="button" className="secondary-button" onClick={() => void copy()}>Copy link</button><span role="status">{copied}</span></div>}

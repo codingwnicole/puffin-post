@@ -92,7 +92,7 @@ export const PIECE_TITLES: Record<Exclude<SiteBlockKind, 'section'>, string> = {
   pockets: 'Pockets', messages: 'Messages', letter: 'A letter', buttons: 'Links', music: 'Music', card: 'Trading card',
 }
 
-const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => (byte % 36).toString(36)).join('')
+export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => (byte % 36).toString(36)).join('')
 
 export function newBlock(kind: SiteBlockKind, world: SiteWorld): SiteBlock {
   const words = WORLDS[world]

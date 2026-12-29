@@ -15,9 +15,11 @@ function Rows<T>({ items, max, noun, blank, focus, onChange, children }: { items
     {/* Rows have no ids. Counting them into the key gives each a fresh start when one is taken away. */}
     {items.map((item, at) => <fieldset key={`${items.length}-${at}`} className="rd-site-row" id={`row-${at}`}>
       <legend>{name} {at + 1}</legend>
-      {items.length > 1 && <MoveButtons id={`row-${at}`} name={`${noun} ${at + 1}`} first={at === 0} last={at === items.length - 1} onMove={by => { onChange(swap(items, at, at + by)); focus(`${by < 0 ? 'up' : 'down'}-row-${at + by}`) }} />}
+      <div className="rd-site-row-tools">
+        {items.length > 1 && <MoveButtons id={`row-${at}`} name={`${noun} ${at + 1}`} first={at === 0} last={at === items.length - 1} onMove={by => { onChange(swap(items, at, at + by)); focus(`${by < 0 ? 'up' : 'down'}-row-${at + by}`) }} />}
+        <button type="button" className="text-button" aria-label={`Remove ${noun} ${at + 1}`} onClick={() => { onChange(items.filter((_, index) => index !== at)); focus('add-row') }}>Remove</button>
+      </div>
       {children(item, (next, field) => onChange(items.map((old, index) => index === at ? next : old), `${field}${at}`))}
-      <button type="button" className="text-button" aria-label={`Remove ${noun} ${at + 1}`} onClick={() => { onChange(items.filter((_, index) => index !== at)); focus('add-row') }}>Remove</button>
     </fieldset>)}
     <button type="button" id="add-row" className="secondary-button" disabled={items.length >= max} onClick={() => { onChange([...items, blank]); focus(`row-${items.length}`) }}>Add a {noun}</button>
     <p className="field-help">{items.length >= max ? `That’s all ${max} that fit here.` : `${items.length} of ${max}`}</p>

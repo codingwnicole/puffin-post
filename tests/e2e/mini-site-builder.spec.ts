@@ -595,3 +595,98 @@ test('from nothing to a visited sub-page with only a keyboard', async ({ page, c
   await expect(site).toHaveURL(/\/p\/\w{6}$/)
   await expect(site.getByRole('link', { name: /^her tag/ })).toHaveAttribute('href', 'https://wren.tumblr.com')
 })
+
+const stay = async (page: Page, hash: string) => { await page.evaluate(next => { location.hash = next }, hash) }
+
+test('unsaved words in the simple page editor never replace newer ones from the mini site without asking', async ({ page }) => {
+  const id = await open(page, filled(), { biography: { enabled: true, text: 'Old' }, introduction: { enabled: true, text: 'Old' } })
+  await stay(page, `character-profile/${id}`)
+  await page.locator('summary', { hasText: /^Biography$/ }).click()
+  await page.getByRole('textbox', { name: 'Biography' }).fill('Unsaved')
+  await page.getByLabel('Short introduction').fill('Only here')
+  await page.getByRole('link', { name: 'Edit mini site' }).click()
+  await add(page, /^Biography/)
+  await page.getByRole('textbox', { name: 'Biography' }).fill('Newer, from the mini site')
+  await state(page, 'Saved, only you can see it')
+
+  await stay(page, `character-profile/${id}`)
+  await expect(page.getByText('“Biography” has changed somewhere else since')).toBeVisible()
+  const save = page.getByRole('button', { name: 'Save private draft' }), biography = async () => (await read(page, id)).biography.text
+  await save.click()
+  await expect(page.getByRole('dialog')).toContainText('“Biography” changed somewhere else too')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  expect(await biography()).toBe('Newer, from the mini site')
+  await page.reload() // it asks again after a reload too
+  await save.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Replace' }).click()
+  await expect(page.getByText('Draft saved.')).toBeVisible()
+  expect(await biography()).toBe('Unsaved')
+  await save.click() // settled, so nothing more to ask
+  await expect(page.getByText('Draft saved.')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('words in a section that cannot be saved yet come back after leaving and after a reload', async ({ page }) => {
+  const id = await open(page, filled()), bio = page.getByRole('textbox', { name: 'Bio', exact: true }), social = () => page.getByRole('button', { name: /^Fictional social profile/ }).click()
+  await add(page, /^Fictional social profile/)
+  await page.getByLabel('Username').fill('wren!')
+  await bio.fill('A long bio')
+  await state(page, 'Not saved')
+  await stay(page, `character/${id}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Wren Marlowe' })).toBeVisible()
+  await stay(page, `mini-site/${id}`)
+  await social()
+  await expect(bio).toHaveValue('A long bio')
+  let warned = false
+  page.on('dialog', dialog => { warned = true; void dialog.accept() })
+  await page.reload()
+  expect(warned).toBe(true)
+  await social()
+  await expect(bio).toHaveValue('A long bio')
+
+  // Changed somewhere else meanwhile: neither copy wins in silence.
+  const now = await read(page, id) as unknown as Record<string, object>
+  await write(page, id, { ...now, social: { enabled: true, bio: 'From elsewhere' } })
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('“Fictional social profile” changed somewhere else')
+  await social()
+  await expect(bio).toHaveValue('From elsewhere')
+  await page.getByRole('button', { name: 'Use what I typed here' }).click()
+  await expect(bio).toHaveValue('A long bio')
+  await page.getByLabel('Username').fill('wren')
+  await state(page, 'Saved, only you can see it')
+  expect(await read(page, id)).toMatchObject({ social: { username: 'wren', bio: 'A long bio' } })
+  await page.reload()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('a half-written quiz result survives a look at another piece, and is gone once saved', async ({ page }) => {
+  await open(page, filled())
+  await add(page, /^Quizzes & results/)
+  await page.getByLabel('Quiz title').fill('Which lamp are you?')
+  await page.getByLabel('Result title').fill('The Lantern')
+  await page.getByLabel('Result text').fill('Steady, a little dim.')
+  await click(page, '#piece-n11111')
+  await expect(page.getByLabel('Words')).toHaveValue('Hello there')
+  await back(page)
+  const quizzes = page.getByRole('button', { name: /^Quizzes & results/ })
+  await quizzes.click()
+  await expect(page.getByLabel('Result text')).toHaveValue('Steady, a little dim.')
+  await expect(page.getByLabel('Quiz title')).toHaveValue('Which lamp are you?')
+  await page.getByRole('button', { name: 'Save result' }).click()
+  await expect(page.getByText('Quiz result saved.')).toBeVisible()
+  await back(page)
+  await quizzes.click()
+  await expect(page.getByLabel('Result text')).toHaveValue('')
+  await expect(page.getByLabel('Quiz title')).toHaveValue('Which lamp are you?')
+})
+
+test('Undo after typing in a list takes back the words with one press', async ({ page }) => {
+  await open(page, filled())
+  await add(page, /^Personality/)
+  const traits = page.getByLabel('Traits')
+  await traits.fill('patient\n')
+  await page.waitForTimeout(1200) // longer than the pause that joins changes
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(traits).toHaveValue('')
+})
