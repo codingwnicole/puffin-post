@@ -89,3 +89,17 @@ it('hides an explicitly disabled moodboard despite a stale legacy flag', () => {
   const html = renderPage(snapshot, char, card, stats, [{ id: 'image', kind: 'image', pinId: null }], 'https://example.test')
   expect(html).not.toContain('>Moodboard</h2>')
 })
+
+it('shows the want to write list only when on and filled, and escapes it', () => {
+  const profile = emptyCharacterProfile()
+  const render = () => renderPage(share, char, card, stats, [], 'https://example.test', { profile })
+  profile.wishlist = { enabled: true, entries: [] }
+  expect(render()).not.toContain('>Want to write</h2>')
+  profile.wishlist = { enabled: false, entries: ['<b>enemies</b>'] }
+  expect(render()).not.toContain('>Want to write</h2>')
+  expect(render()).not.toContain('enemies')
+  profile.wishlist.enabled = true
+  expect(render()).toContain('>Want to write</h2>')
+  expect(render()).toContain('&lt;b&gt;enemies&lt;/b&gt;')
+  expect(render()).not.toContain('<b>enemies</b>')
+})
