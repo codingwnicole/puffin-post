@@ -3,11 +3,13 @@ import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import type { Env } from '../worker'
 import { requireWorkspace } from '../auth/sessions'
-import { checkRateLimit } from '../auth/rate-limits'
 import { listInboxBranches, updateReplyBranch } from '../db/repositories/branches'
 import { isGone } from '../summaries/chain'
-import { threadClient } from '../summaries/runner'
-import { obeyTumblrPause } from './summaries'
+import { ownedTumblrBlogs } from '../tumblr/blog-identities'
+import { TumblrRateLimitedError } from '../tumblr/client'
+import { readableThread } from './summaries'
+
+const tumblrUrl = (blog: string, id: string) => `https://www.tumblr.com/${blog.replace(/\.tumblr\.com$/, '')}/${id}`
 
 const draftSchema = z.object({ text: z.string().max(100_000), baseSavedAt: z.iso.datetime().nullable() })
 
@@ -46,27 +48,21 @@ export function writingRoutes() {
   // Their reply in full. Read live and never saved.
   app.get('/:branchId/latest-post', async c => {
     const { db, workspaceId } = await requireWorkspace(c)
-    const thread = await db.prepare(`SELECT s.source, s.character_id AS characterId, b.latest_post_id AS latestPostId, b.last_poster AS latestBlog,
-        COALESCE(s.thread_root_id, s.root_post_id) AS rootPostId, COALESCE(s.thread_root_blog_id, s.root_blog_id) AS rootBlog
-      FROM reply_branches b JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id WHERE b.workspace_id=? AND b.id=?`)
-      .bind(workspaceId, c.req.param('branchId')).first<{ source: string; characterId: string; latestPostId: string | null; latestBlog: string | null; rootPostId: string; rootBlog: string }>()
-    if (!thread) throw new Error('Branch not found')
-    if (thread.source !== 'tumblr' || thread.rootBlog === 'manual') throw new HTTPException(409, { message: 'This thread was added by hand, so there is no post to read.' })
-    const gate = await checkRateLimit(db, `latest-post:${workspaceId}`, 120, 60 * 60_000)
-    if (!gate.allowed) throw new HTTPException(429, { message: `You have read a lot of replies this hour. Try again in ${Math.ceil(gate.retryAfterSeconds / 60)} minutes.` })
-    await obeyTumblrPause(db)
-    const client = await threadClient(c.env, workspaceId, thread.characterId, undefined, 200_000)
-    if (!client) throw new HTTPException(409, { message: 'Connect Tumblr again to read their reply here.' })
-    const replied = Boolean(thread.latestPostId && thread.latestBlog)
-    const postId = replied ? thread.latestPostId! : thread.rootPostId
-    try {
-      const post = await client.getPost(replied ? thread.latestBlog! : thread.rootBlog, postId)
-      return c.json({ blog: post.blogIdentifier, text: post.chain!.at(-1)!.text,
-        url: post.postUrl ?? `https://www.tumblr.com/${post.blogIdentifier.replace(/\.tumblr\.com$/, '')}/${post.id}`, isOpener: postId === thread.rootPostId })
-    } catch (error) {
+    const { client, blog, postId, rootPostId } = await readableThread(c.env, workspaceId, c.req.param('branchId'), {
+      byHand: 'This thread was added by hand, so there is no post to read.', key: 'latest-post', perHour: 120,
+      tooMany: 'You have read a lot of replies this hour.', disconnected: 'Connect Tumblr again to read their reply here.' }, 200_000)
+    const post = await client.getPost(blog, postId).catch(error => {
       if (isGone(error)) throw new HTTPException(404, { message: 'That post is gone from Tumblr.' })
-      throw error
-    }
+      if (error instanceof TumblrRateLimitedError) throw error
+      throw new HTTPException(502, { message: "Tumblr didn't answer. Try again in a minute." })
+    })
+    // The newest known post can be the writer's own; show the last one somebody else wrote, if the chain has one.
+    const connections = await db.prepare("SELECT account_metadata_json AS metadata FROM tumblr_connections WHERE workspace_id=? AND status='active'").bind(workspaceId).all<{ metadata: string }>()
+    const own = ownedTumblrBlogs(connections.results.map(row => row.metadata)).identifiers
+    const entry = [...post.chain!].reverse().find(item => !item.blog || !own.has(item.blog)) ?? post.chain!.at(-1)!
+    // A deleted blog keeps its words but has no name or post of its own, so the link stays on the post that was read.
+    const url = entry.blog && entry.postId && entry.postId !== post.id ? tumblrUrl(entry.blog, entry.postId) : post.postUrl ?? tumblrUrl(post.blogIdentifier, post.id)
+    return c.json({ blog: entry.blog ?? 'Deleted blog', text: entry.text, url, isOpener: entry.postId === rootPostId })
   })
   app.post('/:branchId/replied', async c => {
     const scope = await requireWorkspace(c)

@@ -85,7 +85,7 @@ async function tumblrThread() {
 async function track(sim: TumblrSim, postId: string, partner?: string) {
   const response = await fixture.request('/api/starters', 'POST', { characterId: 'character-a', postUrl: sim.url(postId), ...(partner ? { partnerBlogIdentifier: `${partner}.tumblr.com` } : {}) })
   expect(response.status).toBe(201)
-  return (await inbox()).branches.find(branch => branch.rootBlogId !== 'manual').id as string
+  return (await inbox()).branches.find(branch => branch.rootBlogId !== 'manual')?.id as string
 }
 const latest = (branchId: string, tenant = 'a') => fixture.request(`/api/branches/${branchId}/latest-post`, 'GET', undefined, tenant)
 const long = `${'word '.repeat(3999)}theend`
@@ -131,4 +131,30 @@ it('says when there is nothing to read: added by hand, deleted, disconnected or 
   expect(await gone.text()).toBe('That post is gone from Tumblr.')
   await db().prepare("UPDATE tumblr_connections SET status='disconnected' WHERE workspace_id='a'").run()
   expect((await latest(branchId)).status).toBe(409)
+})
+
+it("shows the partner's reply when the writer posted last", async () => {
+  const { sim, opener } = await tumblrThread()
+  const theirs = sim.reply('bea', opener, 'Bea saw it from the boat.')
+  const mine = sim.reply('a', theirs, 'Ann called down to her.')
+  const branchId = await track(sim, mine, 'bea')
+  await db().prepare("UPDATE reply_branches SET latest_post_id=?, last_poster='a.tumblr.com' WHERE workspace_id='a' AND id=?").bind(mine, branchId).run()
+  expect(await (await latest(branchId)).json()).toEqual({ blog: 'bea.tumblr.com', text: 'Bea saw it from the boat.', url: sim.url(theirs), isOpener: false })
+})
+
+it("keeps the writer's own post when nobody else is in the chain", async () => {
+  const { sim, opener } = await tumblrThread()
+  await track(sim, opener)
+  // An opener by the writer with no partner gets no branch from the import, so add one.
+  await db().prepare("INSERT INTO reply_branches (id,workspace_id,starter_id) SELECT 'mine',workspace_id,id FROM starters WHERE workspace_id='a' AND root_post_id=?").bind(opener).run()
+  expect(await (await latest('mine')).json()).toEqual({ blog: 'a.tumblr.com', text: 'Ann lit the lamp.', url: sim.url(opener), isOpener: true })
+})
+
+it.each([401, 500])('calls a Tumblr %i an outage, not a missing post', async status => {
+  const { sim, opener } = await tumblrThread()
+  const branchId = await track(sim, sim.reply('bea', opener, 'Bea saw it.'), 'bea')
+  globalThis.fetch = (async () => new Response('{}', { status })) as typeof fetch
+  const response = await latest(branchId)
+  expect(response.status).toBe(502)
+  expect(await response.text()).toBe("Tumblr didn't answer. Try again in a minute.")
 })
