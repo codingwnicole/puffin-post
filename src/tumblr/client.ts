@@ -2,6 +2,8 @@ import { oauthAuthorizationHeader } from './oauth'
 import { isAllowedTumblrHost } from './ssrf-guard'
 import { canonicalBlogIdentifier } from './normalize'
 
+type Layout = Array<{ type?: string; blocks?: number[] }>
+
 function postText(content?: Array<{ text?: string }>, trail?: Array<{ content?: Array<{ text?: string }> }>, fallback?: string, limit = 6000) {
   const text = [...(content ?? []), ...(trail?.flatMap(item => item.content ?? []) ?? [])]
     // Keep soft line breaks inside a block: the thread parser reads RP headers line by line.
@@ -14,7 +16,7 @@ function postText(content?: Array<{ text?: string }>, trail?: Array<{ content?: 
 
 export interface TumblrPost { blogIdentifier: string; id: string; rootPostId: string; rootBlogIdentifier: string; rootResolved?: boolean; parentBlogIdentifier?: string | null; threadPostIds: string[]; timestamp: string; tags: string[]; title?: string; preview?: string; parserText?: string; postUrl?: string; /** Who wrote which text: the post's own content (always first, even when it has no text, so a
  * gif-only reply never borrows the same blog's older trail text), then each trail entry. */ voices?: { blogIdentifier: string; text: string }[]; parentPostId?: string | null; /** The kept trail plus this post, oldest first. `blog`/`postId` are null for a deleted blog, whose words Tumblr still sends. */ chain?: ChainPost[] }
-export interface ChainPost { postId: string | null; blog: string | null; text: string; gapBefore?: boolean }
+export interface ChainPost { postId: string | null; blog: string | null; text: string; gapBefore?: boolean; /** `text` without an ask's question, which Tumblr keeps inside the answerer's own content. */ own?: string }
 /** Inputs for thread-root resolution; TumblrPost satisfies it (so getPost and
  * getRecentPosts share this one resolver without raw reblog fields leaking
  * into the public post shape). */
@@ -102,7 +104,7 @@ export function createTumblrClient(config: { consumerKey: string; consumerSecret
   // back to the trail, and RPers trim trails, so trail[0] is just the partner's last reply and every
   // reply looked like a new thread. The single-post endpoint (/posts/{id}) is replaced by the list
   // endpoint filtered by id, which returns the same NPF post plus the reblog info.
-  type RawPost = { blog_name?: string; id_string?: string; id?: string | number; timestamp?: number | string; reblogged_root_id?: string | number; reblogged_root_name?: string; reblogged_from_id?: string | number; reblogged_from_name?: string; tags?: string[]; summary?: string; title?: string; post_url?: string; content?: Array<{ text?: string }>; trail?: Array<{ content?: Array<{ text?: string }>; blog?: { name?: string }; post?: { id?: string | number } }> }
+  type RawPost = { blog_name?: string; id_string?: string; id?: string | number; timestamp?: number | string; reblogged_root_id?: string | number; reblogged_root_name?: string; reblogged_from_id?: string | number; reblogged_from_name?: string; tags?: string[]; summary?: string; title?: string; post_url?: string; content?: Array<{ text?: string }>; layout?: Layout; trail?: Array<{ content?: Array<{ text?: string }>; layout?: Layout; blog?: { name?: string }; post?: { id?: string | number } }> }
   const toPost = (post: RawPost): TumblrPost | null => {
     if (!post.blog_name || (post.id_string ?? post.id) == null) return null
     const title = (post.title ?? post.summary)?.trim().replace(/\s+/g, ' ').slice(0, 300)
@@ -110,7 +112,12 @@ export function createTumblrClient(config: { consumerKey: string; consumerSecret
     const blogIdentifier = `${post.blog_name}.tumblr.com`.toLowerCase(), id = String(post.id_string ?? post.id)
     const root = resolvePostThreadRoot({ blogIdentifier, id, rebloggedRootId: post.reblogged_root_id == null ? undefined : String(post.reblogged_root_id), rebloggedRootName: post.reblogged_root_name, rebloggedFromId: post.reblogged_from_id == null ? undefined : String(post.reblogged_from_id), rebloggedFromName: post.reblogged_from_name, trail: post.trail?.filter(item => Boolean(item.post?.id && item.blog?.name)).map(item => ({ blog: { name: (item.blog as { name: string }).name }, post: { id: String((item.post as { id: string | number }).id) } })) })
     const voices = [{ blogIdentifier, text: postText(post.content) ?? '' }, ...(post.trail ?? []).map(item => ({ blogIdentifier: `${item.blog?.name ?? ''}.tumblr.com`.toLowerCase(), text: postText(item.content) ?? '' }))].filter((voice, index) => (index === 0 || voice.text) && voice.blogIdentifier !== '.tumblr.com')
-    const chain = [...(post.trail ?? []).map(item => ({ postId: item.post?.id == null ? null : String(item.post.id), blog: item.blog?.name ? blogNameToIdentifier(item.blog.name) : null, text: postText(item.content, undefined, undefined, config.postTextLimit) ?? '' })), { postId: id, blog: blogIdentifier, text: postText(post.content, undefined, undefined, config.postTextLimit) ?? '' }]
+    const chainText = (content?: Array<{ text?: string }>, layout?: Layout) => {
+      const whole = (blocks?: Array<{ text?: string }>) => postText(blocks, undefined, undefined, config.postTextLimit) ?? ''
+      const asked = new Set(layout?.flatMap(row => row.type === 'ask' ? row.blocks ?? [] : []))
+      return { text: whole(content), ...(asked.size ? { own: whole(content?.filter((_, index) => !asked.has(index))) } : {}) }
+    }
+    const chain = [...(post.trail ?? []).map(item => ({ postId: item.post?.id == null ? null : String(item.post.id), blog: item.blog?.name ? blogNameToIdentifier(item.blog.name) : null, ...chainText(item.content, item.layout) })), { postId: id, blog: blogIdentifier, ...chainText(post.content, post.layout) }]
     const threadPostIds = [...new Set([id, root.postId, ...(post.trail ?? []).flatMap(item => item.post?.id == null ? [] : [String(item.post.id)])])]
     return { blogIdentifier, id, rootPostId: root.postId, rootBlogIdentifier: root.blogIdentifier, rootResolved: root.resolved, parentBlogIdentifier: post.reblogged_from_name ? blogNameToIdentifier(post.reblogged_from_name) : null, threadPostIds, timestamp: tumblrTime(post.timestamp), tags: post.tags ?? [], parentPostId: post.reblogged_from_id == null ? null : String(post.reblogged_from_id), chain, title, preview: parserText?.slice(0, 700), parserText, postUrl: post.post_url, voices }
   }

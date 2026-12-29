@@ -5,12 +5,20 @@ import type { Env } from '../worker'
 import { requireWorkspace } from '../auth/sessions'
 import { listInboxBranches, updateReplyBranch } from '../db/repositories/branches'
 import { countWords } from '../shared/writing-sprints'
-import { isGone } from '../summaries/chain'
-import { ownedTumblrBlogs } from '../tumblr/blog-identities'
+import type { ThreadPost } from '../shared/keepsake'
+import { isGone, readChain } from '../summaries/chain'
 import { TumblrRateLimitedError } from '../tumblr/client'
+import { metadataForWorkspace } from './activity-requirements'
 import { readableThread } from './summaries'
 
 const tumblrUrl = (blog: string, id: string) => `https://www.tumblr.com/${blog.replace(/\.tumblr\.com$/, '')}/${id}`
+
+// Why a post named by the thread couldn't be read, in words the writer can act on.
+const unreadable = (error: unknown): never => {
+  if (isGone(error)) throw new HTTPException(404, { message: 'That post is gone from Tumblr.' })
+  if (error instanceof TumblrRateLimitedError) throw error
+  throw new HTTPException(502, { message: "Tumblr didn't answer. Try again in a minute." })
+}
 
 const draftSchema = z.object({ text: z.string().max(100_000), baseSavedAt: z.iso.datetime().nullable() })
 
@@ -57,18 +65,30 @@ export function writingRoutes() {
     const { client, blog, postId, rootPostId } = await readableThread(c.env, workspaceId, c.req.param('branchId'), {
       byHand: 'This thread was added by hand, so there is no post to read.', key: 'latest-post', perHour: 120,
       tooMany: 'You have read a lot of replies this hour.', disconnected: 'Connect Tumblr again to read their reply here.' }, 200_000)
-    const post = await client.getPost(blog, postId).catch(error => {
-      if (isGone(error)) throw new HTTPException(404, { message: 'That post is gone from Tumblr.' })
-      if (error instanceof TumblrRateLimitedError) throw error
-      throw new HTTPException(502, { message: "Tumblr didn't answer. Try again in a minute." })
-    })
+    const post = await client.getPost(blog, postId).catch(unreadable)
     // The newest known post can be the writer's own; show the last one somebody else wrote, if the chain has one.
-    const connections = await db.prepare("SELECT account_metadata_json AS metadata FROM tumblr_connections WHERE workspace_id=? AND status='active'").bind(workspaceId).all<{ metadata: string }>()
-    const own = ownedTumblrBlogs(connections.results.map(row => row.metadata)).identifiers
+    const own = (await metadataForWorkspace(db, workspaceId)).identifiers
     const entry = [...post.chain!].reverse().find(item => !item.blog || !own.has(item.blog)) ?? post.chain!.at(-1)!
     // A deleted blog keeps its words but has no name or post of its own, so the link stays on the post that was read.
     const url = entry.blog && entry.postId && entry.postId !== post.id ? tumblrUrl(entry.blog, entry.postId) : post.postUrl ?? tumblrUrl(post.blogIdentifier, post.id)
     return c.json({ blog: entry.blog ?? 'Deleted blog', text: entry.text, url, isOpener: entry.postId === rootPostId })
+  })
+  // The whole thread, both writers. Read live and never saved.
+  app.get('/:branchId/thread', async c => {
+    const scope = await requireWorkspace(c)
+    const id = c.req.param('branchId')
+    const { client, ...target } = await readableThread(c.env, scope.workspaceId, id, {
+      byHand: 'This thread was added by hand, so there are no posts to read.', key: 'thread', perHour: 20,
+      tooMany: 'You have read a lot of threads this hour.', disconnected: 'Connect Tumblr again to read this thread.' }, 200_000)
+    const chain = await readChain(client, { ...target, covered: null, maxFetches: 20 }).catch(unreadable)
+    const own = (await metadataForWorkspace(scope.db, scope.workspaceId)).identifiers
+    const [branch] = await listInboxBranches({ ...scope, branchId: id, includeArchived: true })
+    const posts: ThreadPost[] = chain.posts.map(entry => {
+      const mine = Boolean(entry.blog && own.has(entry.blog))
+      return { blog: entry.blog, text: entry.text, url: entry.blog && entry.postId ? tumblrUrl(entry.blog, entry.postId) : null, mine,
+        ...(entry.gapBefore ? { gapBefore: true } : {}), ...(mine && entry.own !== undefined ? { own: entry.own } : {}) }
+    })
+    return c.json({ title: branch.title, characterName: branch.characterName, posts, gaps: chain.gaps })
   })
   app.post('/:branchId/replied', async c => {
     const scope = await requireWorkspace(c)
