@@ -7,7 +7,7 @@ import CardEditor from '../components/CardEditor'
 import SharePanel from '../components/SharePanel'
 import Icon from '../components/Icon'
 import GifShelf from '../components/GifShelf'
-import { parsePlaylist } from '../../shared/embeds'
+import { MOODBOARD_LIMIT, parsePlaylist } from '../../shared/embeds'
 import { fitImage, IMAGE_ACCEPT, IMAGE_HINT } from '../lib/uploads'
 import type { InboxBranch } from '../../db/repositories/branches'
 import BranchRow from '../components/BranchRow'
@@ -179,10 +179,10 @@ export default function CharacterProfilePage({ id }: { id: string }) {
       <div className="profile-content rd-profile-content">
         <div className="rd-profile-main">
           <section className="profile-section rd-profile-moodboard" aria-labelledby="moodboard-title">
-            <div className="profile-section-head"><div><h2 id="moodboard-title">Moodboard</h2></div><span>{items.length} of 12</span></div>
+            <div className="profile-section-head"><div><h2 id="moodboard-title">Moodboard</h2></div><span>{items.length} of {MOODBOARD_LIMIT}</span></div>
             <ul className="profile-grid" aria-label="Moodboard tiles">
-              {/* One row of empty slots after the last image, not all 12: the threads sit below this. */}
-              {Array.from({ length: Math.min(12, (Math.floor(items.length / 3) + 1) * 3) }, (_, i) => {
+              {/* One row of empty slots after the last image, not the whole board: the threads sit below this. */}
+              {Array.from({ length: Math.min(MOODBOARD_LIMIT, (Math.floor(items.length / 3) + 1) * 3) }, (_, i) => {
                 const item = items[i]
                 return item ? (
                   <li key={item.id} className="profile-tile">
@@ -201,11 +201,11 @@ export default function CharacterProfilePage({ id }: { id: string }) {
             {items.length === 0 && <p className="profile-empty">Upload 8–12 images that feel like this character, or add pins from Pinterest.</p>}
             <div className="profile-controls">
               <input ref={fileRef} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={onFiles} aria-label="Moodboard images" />
-              <button type="button" disabled={busy || items.length >= 12} onClick={() => fileRef.current?.click()}>Add images</button>
+              <button type="button" disabled={busy || items.length >= MOODBOARD_LIMIT} onClick={() => fileRef.current?.click()}>Add images</button>
               <form className="profile-pin-form" onSubmit={addPin}>
                 <label htmlFor="profile-pin-url">Pinterest pin link</label>
-                <input id="profile-pin-url" type="url" required value={pinUrl} onChange={event => setPinUrl(event.target.value)} placeholder="https://pinterest.com/pin/." disabled={busy || items.length >= 12} />
-                <button type="submit" className="secondary-button" disabled={busy || items.length >= 12}>Add a Pinterest pin</button>
+                <input id="profile-pin-url" type="url" required value={pinUrl} onChange={event => setPinUrl(event.target.value)} placeholder="https://pinterest.com/pin/." disabled={busy || items.length >= MOODBOARD_LIMIT} />
+                <button type="submit" className="secondary-button" disabled={busy || items.length >= MOODBOARD_LIMIT}>Add a Pinterest pin</button>
               </form>
               <p className="upload-hint">{IMAGE_HINT}</p>
             </div>

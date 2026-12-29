@@ -69,7 +69,7 @@ describe('character moodboard and playlist backend', () => {
       expect((await api.del(pinItem.id)).status).toBe(204)
       expect((await api.del(pinItem.id)).status).toBe(404)
 
-      for (let i = 0; i < 10; i++) await api.upload()
+      for (let i = 0; i < 34; i++) await api.upload()
       expect((await api.upload()).status).toBe(409)
       expect((await api.del(first.id)).status).toBe(204)
     } finally { await fixture.dispose() }
