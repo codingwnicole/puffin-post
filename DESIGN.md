@@ -283,6 +283,9 @@ When a scene's turn changes ("I replied", "Their reply came in", or Undo), the c
 ### Reply Run and Spin Wheel (signature)
 The Dashboard summary: a ring showing owed against waiting, and a small wheel that spins with a settling overshoot to pick which reply to write next.
 
+### Character mini sites (public pages)
+The looks on a character's mini site (`src/shared/site-looks.ts`) are data the writer picks, like the trading-card themes. Their colours, lettering, frames and patterns sit outside this system: they never use the Writer's Desk tokens, and nothing in the app borrows from them. Two rules hold for every look, ready-made or home-made: words sit on a solid surface, never on the gradient or pattern, and text colours are worked out from that surface so contrast stays at 4.5:1 or more.
+
 ## Words
 
 `tests/unit/vocabulary.test.ts` fails if a retired word returns to the interface. Code and API names may differ.

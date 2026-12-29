@@ -12,7 +12,8 @@ import { renderToString } from 'react-dom/server'
 import { createElement } from 'react'
 import { Side, emptyCard, normalizeCard, type CardProfile, type CardStats, THEMES } from '../web/components/TradingCard'
 import { parsePlaylist } from '../shared/embeds'
-import { emptyCharacterProfile, hasExplicitMoodboardSetting, parsePublicCharacterProfile, type CharacterProfile, type ProfileSection } from '../shared/character-profile'
+import { emptyCharacterProfile, hasExplicitMoodboardSetting, parsePublicCharacterProfile, PROFILE_SECTION_LABELS, type CharacterProfile } from '../shared/character-profile'
+import { list, prose, renderSections, type SectionExtras } from '../shared/profile-sections'
 
 type ShareRow = { id: string; workspaceId: string; characterId: string; slug: string; style: 'card' | 'stats'; showMoodboard: number; showPlaylist: number; showStats: number; indexable: number; previewObjectKey: string | null; disabledByModerator: number; publicProfileJson: string; publicProfilePublishedAt: string | null }
 type CharRow = { name: string; color: string | null; iconObjectKey: string | null; portraitObjectKey: string | null; cardJson: string | null }
@@ -52,11 +53,7 @@ function hasPublishedMoodboard(share: ShareRow): boolean {
   catch { return false }
 }
 
-export interface PublicProfileExtras {
-  profile?: CharacterProfile
-  quizzes?: Array<{ quizTitle: string | null; resultTitle: string; resultText: string; completedAt: string; sourceUrl: string | null }>
-  quicklinks?: Array<{ label: string; url: string }>
-}
+export type PublicProfileExtras = Pick<SectionExtras, 'quizzes' | 'quicklinks'> & { profile?: CharacterProfile }
 
 export function renderPage(share: ShareRow, char: CharRow, card: CardProfile, stats: CardStats, moodItems: { id: string; kind: string; pinId: string | null }[], appOrigin: string, extras: PublicProfileExtras = {}): string {
   const name = card.nickname.trim() || char.name
@@ -119,40 +116,18 @@ export function renderPage(share: ShareRow, char: CharRow, card: CardProfile, st
 
   const tracklistHtml = tracks.length > 0 ? `<section class="section tracklist-section"><h2 class="section-title">Tracklist</h2><ol class="track-list">${tracks.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ol></section>` : ''
 
-  const textSection = (enabled: boolean, title: string, value: string) => enabled && value.trim() ? `<section class="section profile-module"><h2 class="section-title">${title}</h2><p class="profile-prose">${escapeHtml(value).replace(/\n/gu, '<br>')}</p></section>` : ''
-  const listSection = (title: string, values: string[]) => values.length ? `<section class="section profile-module"><h2 class="section-title">${title}</h2><ul class="profile-list">${values.map(value => `<li>${escapeHtml(value)}</li>`).join('')}</ul></section>` : ''
-  const basics = profile.basics.enabled ? [
-    ['Pronouns', profile.basics.pronouns], ['Age', profile.basics.age], ['Birthday', profile.basics.birthday],
-    ['Occupation', profile.basics.occupation], ['Location', profile.basics.location],
-  ].filter((pair): pair is [string, string] => Boolean(pair[1].trim())) : []
-  const basicsHtml = basics.length ? `<section class="section profile-module"><h2 class="section-title">Character details</h2><div class="detail-grid">${basics.map(([label, value]) => `<div class="detail-item"><span class="detail-label">${label}</span><span>${escapeHtml(value)}</span></div>`).join('')}</div></section>` : ''
-  const personalityHtml = profile.personality.enabled
-    ? textSection(true, 'Personality', profile.personality.summary) + listSection('Traits', profile.personality.traits)
-    : ''
-  const quotes = profile.quotes.enabled ? profile.quotes.entries.filter(Boolean) : []
-  const quotesHtml = quotes.length ? `<section class="section profile-module"><h2 class="section-title">Character quotes</h2>${quotes.map(quote => `<blockquote class="profile-quote">&ldquo;${escapeHtml(quote)}&rdquo;</blockquote>`).join('')}</section>` : ''
-  const social = profile.social
-  const socialColor = /^#[0-9a-f]{6}$/iu.test(social.accentColor) ? social.accentColor : t.accent
-  const socialAvatar = char.portraitObjectKey || char.iconObjectKey ? `<img src="/c/${escapeHtml(slug)}/portrait" alt="" style="float:right;width:56px;height:56px;margin:0 0 10px 12px;border-radius:50%;object-fit:cover;border:1px solid var(--line)">` : ''
-  const socialHtml = social.enabled && (social.displayName || social.username || social.bio || social.posts.length)
-    ? `<section class="section profile-module fictional-profile" style="--profile-accent:${socialColor}">${socialAvatar}<p class="eyebrow">Fictional ${social.format === 'photo-journal' ? 'photo journal' : social.format === 'media-shelf' ? 'media shelf' : 'short-post profile'}</p><h2>${escapeHtml(social.displayName || name)}</h2>${social.username ? `<p class="profile-handle">@${escapeHtml(social.username)}</p>` : ''}${social.bio ? `<p class="profile-prose">${escapeHtml(social.bio)}</p>` : ''}${social.followers !== null || social.following !== null ? `<p class="profile-counts">${social.followers === null ? '' : `${social.followers.toLocaleString()} followers`}${social.followers !== null && social.following !== null ? ' · ' : ''}${social.following === null ? '' : `${social.following.toLocaleString()} following`}</p>` : ''}${social.posts.length ? `<ul class="profile-feed">${social.posts.map(post => `<li>${escapeHtml(post)}</li>`).join('')}</ul>` : ''}<p class="field-help">A fictional character profile. It is not connected to a real social account.</p></section>`
-    : ''
-  const quizHtml = profile.quizzes.enabled && extras.quizzes?.length
-    ? `<section class="section profile-module"><h2 class="section-title">Quizzes &amp; results</h2><div class="profile-quiz-list">${extras.quizzes.map(result => `<article><h3>${escapeHtml(result.resultTitle)}</h3>${result.quizTitle ? `<p class="detail-label">${escapeHtml(result.quizTitle)}</p>` : ''}${result.resultText ? `<p class="profile-prose">${escapeHtml(result.resultText).replace(/\n/gu, '<br>')}</p>` : ''}<time datetime="${escapeHtml(result.completedAt)}">${escapeHtml(new Date(result.completedAt).toLocaleDateString('en', { dateStyle: 'medium', timeZone: 'UTC' }))}</time>${result.sourceUrl ? `<p><a href="${escapeHtml(result.sourceUrl)}" target="_blank" rel="noopener noreferrer">Open quiz source</a></p>` : ''}</article>`).join('')}</div></section>`
-    : ''
-  const safeLinks = profile.quicklinks.enabled ? (extras.quicklinks ?? []).filter(link => { try { const url = new URL(link.url); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password } catch { return false } }) : []
-  const quicklinksHtml = safeLinks.length ? `<section class="section profile-module"><h2 class="section-title">Quick links</h2><ul class="profile-list">${safeLinks.map(link => `<li><a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)}</a></li>`).join('')}</ul></section>` : ''
-  const profileSections: Record<ProfileSection, string> = {
-    introduction: textSection(profile.introduction.enabled, 'Introduction', profile.introduction.text),
-    biography: textSection(profile.biography.enabled, 'Biography', profile.biography.text), basics: basicsHtml, personality: personalityHtml,
-    relationships: profile.relationships.enabled ? listSection('Relationships', profile.relationships.entries) : '',
-    wishlist: profile.wishlist.enabled ? listSection('Want to write', profile.wishlist.entries) : '',
-    quotes: quotesHtml, songs: profile.songs.enabled ? listSection('Theme songs', profile.songs.entries) : '',
-    trivia: profile.trivia.enabled ? listSection('Trivia &amp; headcanons', profile.trivia.entries) : '',
-    social: socialHtml, quizzes: quizHtml, quicklinks: quicklinksHtml,
-    moodboard: managedMoodboard ? moodboardSection(moodGrid + boardEmbed) : '',
-  }
-  const profileHtml = profile.sectionOrder.map(section => profileSections[section]).filter(Boolean).join('')
+  const socialColor = /^#[0-9a-f]{6}$/iu.test(profile.social.accentColor) ? profile.social.accentColor : t.accent
+  const inner = renderSections(profile, {
+    name, portraitUrl: char.portraitObjectKey || char.iconObjectKey ? `/c/${slug}/portrait` : null,
+    quizzes: extras.quizzes, quicklinks: extras.quicklinks, moodboard: managedMoodboard ? moodGrid + boardEmbed : '',
+  })
+  const module = (title: string, content: string) => content ? `<section class="section profile-module"><h2 class="section-title">${title}</h2>${content}</section>` : ''
+  const profileHtml = profile.sectionOrder.filter(section => profile[section].enabled).map(section => {
+    if (section === 'moodboard') return moodboardSection(inner.moodboard)
+    if (section === 'personality') return module('Personality', prose(profile.personality.summary)) + module('Traits', list(profile.personality.traits))
+    if (section === 'social') return inner.social && `<section class="section profile-module fictional-profile" style="--profile-accent:${socialColor}">${inner.social}</section>`
+    return module(section === 'quotes' ? 'Character quotes' : escapeHtml(PROFILE_SECTION_LABELS[section]), inner[section])
+  }).join('')
 
   const safeFavorite = /^#[0-9a-f]{6}$/i.test(card.favoriteColor) ? card.favoriteColor : t.accent
   const initials = name.split(/\s+/).map(part => part[0] ?? '').join('').slice(0, 2).toUpperCase() || '?'

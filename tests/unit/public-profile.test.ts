@@ -103,3 +103,33 @@ it('shows the want to write list only when on and filled, and escapes it', () =>
   expect(render()).toContain('&lt;b&gt;enemies&lt;/b&gt;')
   expect(render()).not.toContain('<b>enemies</b>')
 })
+
+// Written by the page as it was before its sections moved to shared/profile-sections.
+it("leaves today's page as it was", () => {
+  const profile = emptyCharacterProfile()
+  for (const key of Object.keys(profile) as Array<keyof typeof profile>) if (typeof profile[key] === 'object' && 'enabled' in profile[key]) profile[key].enabled = true
+  profile.introduction.text = 'Hello & <welcome>\nCome in'
+  profile.basics.age = '27'
+  profile.personality.summary = 'Kind'
+  profile.personality.traits = profile.wishlist.entries = profile.trivia.entries = ['One', 'Two']
+  profile.quotes.entries = ['Well.']
+  profile.social = { ...profile.social, username: 'wren', followers: 1200, posts: ['First'] }
+  const html = renderPage({ ...share, showStats: 0 }, { ...char, portraitObjectKey: 'k' }, emptyCard(), stats, [], 'https://example.test', {
+    profile, quicklinks: [{ label: 'Tag', url: 'https://a.test/?a&b' }, { label: 'Bad', url: 'javascript:alert(1)' }],
+    quizzes: [{ quizTitle: 'Which tree?', resultTitle: 'Oak', resultText: 'Sturdy', completedAt: '2026-01-02T00:00:00Z', sourceUrl: 'https://b.test/' }],
+  })
+  expect(html.slice(html.indexOf('<div class="content-grid">'), html.indexOf('<footer')).replaceAll('<section', '\n<section')).toMatchInlineSnapshot(`
+    "<div class="content-grid">
+    <section class="section profile-module"><h2 class="section-title">Introduction</h2><p class="profile-prose">Hello &amp; &lt;welcome&gt;<br>Come in</p></section>
+    <section class="section profile-module"><h2 class="section-title">Character details</h2><div class="detail-grid"><div class="detail-item"><span class="detail-label">Age</span><span>27</span></div></div></section>
+    <section class="section profile-module"><h2 class="section-title">Personality</h2><p class="profile-prose">Kind</p></section>
+    <section class="section profile-module"><h2 class="section-title">Traits</h2><ul class="profile-list"><li>One</li><li>Two</li></ul></section>
+    <section class="section profile-module"><h2 class="section-title">Want to write</h2><ul class="profile-list"><li>One</li><li>Two</li></ul></section>
+    <section class="section profile-module"><h2 class="section-title">Character quotes</h2><blockquote class="profile-quote">&ldquo;Well.&rdquo;</blockquote></section>
+    <section class="section profile-module"><h2 class="section-title">Trivia &amp; headcanons</h2><ul class="profile-list"><li>One</li><li>Two</li></ul></section>
+    <section class="section profile-module fictional-profile" style="--profile-accent:#687e70"><img src="/c/publicslug/portrait" alt="" style="float:right;width:56px;height:56px;margin:0 0 10px 12px;border-radius:50%;object-fit:cover;border:1px solid var(--line)"><p class="eyebrow">Fictional short-post profile</p><h2>Wren</h2><p class="profile-handle">@wren</p><p class="profile-counts">1,200 followers</p><ul class="profile-feed"><li>First</li></ul><p class="field-help">A fictional character profile. It is not connected to a real social account.</p></section>
+    <section class="section profile-module"><h2 class="section-title">Quizzes &amp; results</h2><div class="profile-quiz-list"><article><h3>Oak</h3><p class="detail-label">Which tree?</p><p class="profile-prose">Sturdy</p><time datetime="2026-01-02T00:00:00Z">Jan 2, 2026</time><p><a href="https://b.test/" target="_blank" rel="noopener noreferrer">Open quiz source</a></p></article></div></section>
+    <section class="section profile-module"><h2 class="section-title">Quick links</h2><ul class="profile-list"><li><a href="https://a.test/?a&amp;b" target="_blank" rel="noopener noreferrer">Tag</a></li></ul></section></div>
+    "
+  `)
+})
