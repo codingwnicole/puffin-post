@@ -1419,3 +1419,29 @@ label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
 
 /* Help under a field inside its label. */
 .rd-shell label>:is(input,textarea,select)+.field-help{margin:2px 0 0;font-weight:400}
+
+/* ======================= Writing page ======================= */
+.rd-write-panes{display:grid;gap:24px;margin-top:20px}
+.rd-write-panes>*{min-width:0;margin:0;align-content:start}
+.rd-write-panes h2{margin:0;font:400 20px/1.25 var(--f-display);color:var(--text);overflow-wrap:anywhere}
+.rd-write-panes h3{margin:0;font:600 15px/1.3 var(--f-ui)}
+.rd-write-panes .profile-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rd-write-theirs,.rd-write-mine{display:grid;gap:12px;align-content:start;justify-items:start}
+.rd-write-panes :is(.rd-write-theirs,.rd-write-mine) p{margin:0}
+.rd-write-panes .rd-write-read{max-width:68ch;font:400 17px/1.5 var(--f-read);color:var(--text)}
+.rd-write-theirs details{justify-self:stretch}
+.rd-write-theirs details[open]{display:grid;gap:8px}
+.rd-write-theirs summary{display:list-item;min-height:44px;align-content:center;cursor:pointer;font:600 14px/1.3 var(--f-ui);color:var(--focus)}
+.rd-write-theirs>a,.rd-write>a{display:inline-flex;align-items:center;min-height:44px;color:var(--focus)}
+.rd-write-panes .profile-empty{color:var(--muted);font-size:14px}
+/* the id outranks the shared field rule above */
+#main-content .rd-write-box{width:100%;min-height:320px;padding:14px 16px;font:400 17px/1.5 var(--f-read);field-sizing:content;resize:vertical}
+.rd-write-meta,.rd-write-actions,.rd-write-notice{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.rd-write-meta{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rd-write-notice{justify-self:stretch;padding:12px 14px;border-radius:var(--r-ctl);background:var(--surface-muted)}
+.rd-write-panes [role=alert]{color:var(--danger)}
+.rd-shell main .rd-write button{min-height:44px}
+@media (min-width:1000px){
+  .rd-write-panes{grid-template-columns:minmax(0,1fr) 280px;column-gap:32px}
+  .rd-write-theirs{grid-column:1/-1}
+}
