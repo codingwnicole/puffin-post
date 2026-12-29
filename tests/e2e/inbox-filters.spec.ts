@@ -23,14 +23,14 @@ test('filters stay on screen, Clear filters wipes every filter in one click, and
   await expect(clear).toHaveCount(0)
 
   await show.selectOption('your_turn')
-  await page.getByLabel('Search', { exact:true }).fill('docks')
+  await page.getByLabel('Search titles and names').fill('docks')
   await expect.poll(() => page.evaluate(() => location.hash)).toContain('status=your_turn')
 
   await clear.click()
   await expect(clear).toHaveCount(0)
   await expect.poll(() => page.evaluate(() => location.hash)).toBe('#dashboard')
   await expect(show).toHaveValue('')
-  await expect(page.getByLabel('Search', { exact:true })).toHaveValue('')
+  await expect(page.getByLabel('Search titles and names')).toHaveValue('')
 
   await page.goto('/#inbox?status=their_turn'); await page.reload()
   await expect(show).toHaveValue('their_turn')

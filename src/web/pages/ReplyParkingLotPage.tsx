@@ -51,7 +51,7 @@ function DraftCard({ draft, options, reload, converted, selected, selectionHandl
   }
 
   async function remove() {
-    if (!await confirmAction('Delete this draft? It cannot be restored.')) return
+    if (!await confirmAction(`Delete “${draft.title}”? It cannot be restored.`, 'Delete draft')) return
     setBusy(true); setError('')
     try { await api(`/reply-drafts/${draft.id}`, 'DELETE'); await reload() }
     catch (problem) { setError((problem as Error).message) }
@@ -168,7 +168,8 @@ export default function ReplyParkingLotPage() {
     <FollowUpSummary drafts={drafts} onChoose={onChoose} />
     {followUps.length > 0 && <section className="parking-lane" aria-labelledby="followups-lane"><h2 id="followups-lane">Follow-ups</h2>{followUps.map(draft => <DraftCard {...cardProps} key={`${draft.id}:${draft.updatedAt}`} draft={draft} selected={selection?.id === draft.id ? selection.revision : undefined} />)}</section>}
     {others.length > 0 && <section className="parking-lane" aria-labelledby="writing-lane"><h2 id="writing-lane">Replies, drafts and notes</h2>{others.map(draft => <DraftCard {...cardProps} key={`${draft.id}:${draft.updatedAt}`} draft={draft} selected={selection?.id === draft.id ? selection.revision : undefined} />)}</section>}
-    {!drafts.length && <p className="empty-note">{overdue ? 'Nothing is overdue. Nice work.' : 'The Notebook holds what isn\'t a tracked thread yet: a half-written reply, a follow-up, a note.'}</p>}{!drafts.length && !overdue && <button type="button" onClick={() => { const add = addRef.current; if (!add) return; add.open = true; titleRef.current?.focus() }}>Add your first note</button>}
+    {!drafts.length && overdue && <div className="empty-state"><h2>Nothing is overdue</h2><p>Items show here once their reminder date passes.</p><button type="button" className="secondary-button" onClick={() => setOverdue(false)}>Show everything</button></div>}
+    {!drafts.length && !overdue && <div className="empty-state"><h2>Nothing in your Notebook yet</h2><p>It holds what isn't a tracked thread yet: a half-written reply, a follow-up, a note.</p><button type="button" onClick={() => { const add = addRef.current; if (!add) return; add.open = true; titleRef.current?.focus() }}>Add your first note</button></div>}
     <details ref={addRef} className="tracking-card parking-add">
       <summary><span><strong>Save something for later</strong></span><span aria-hidden="true">+</span></summary>
       <form className="tracking-form" onSubmit={save}>
@@ -177,7 +178,7 @@ export default function ReplyParkingLotPage() {
         <label>Draft notes<textarea name="notes" maxLength={20000} defaultValue={restoreDraftLocal('park:new') ?? ''} onChange={event => saveDraftLocal('park:new', event.target.value)} /></label>
         <label>Characters (optional)<select name="characterIds" multiple size={Math.min(5, Math.max(2, options.characters.length))}>{options.characters.map(character => <option key={character.id} value={character.id}>{character.name}</option>)}</select><span className="field-help">Choose more than one for a shared plot or multi-character thread.</span></label>
         <label>Partner (optional)<select name="partnerId"><option value="">Choose later</option>{options.partners.map(partner => <option key={partner.id} value={partner.id}>{partner.name}</option>)}</select></label>
-        <label>Or type a new partner<input name="partnerText" maxLength={200} placeholder="name or Tumblr blog" /></label>
+        <label>Or type a new partner<input name="partnerText" maxLength={200} /><span className="field-help">Their name or Tumblr blog.</span></label>
         <label>Source URL<input type="url" name="sourceUrl" maxLength={2000} /></label>
         <label>Reminder date (optional)<input type="date" name="reminder" /><span className="field-help">Shows as overdue here once the day passes.</span></label>
         <div className="actions"><button disabled={busy}>{KIND_SAVE_LABEL[newPurpose]}</button><button type="button" className="secondary-button" onClick={() => { if (addRef.current) addRef.current.open = false }}>Cancel</button></div>

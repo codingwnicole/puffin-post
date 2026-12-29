@@ -79,7 +79,7 @@ export default function SharePanel({ character, counts, cardRef, close, onChange
 
   const toggleSharing = async () => {
     if (share) {
-      if (!await confirmAction('The share link will stop working. Turn off sharing?')) return
+      if (!await confirmAction(`Turn off sharing for ${character.name}? The share link will stop working.`, 'Turn off sharing')) return
       setSaving(true); setError('')
       try { await api(`/characters/${character.id}/share`, 'DELETE'); setShare(null); onChanged?.() }
       catch (problem) { setError((problem as Error).message) }
@@ -90,7 +90,7 @@ export default function SharePanel({ character, counts, cardRef, close, onChange
   }
 
   const rotateSlug = async () => {
-    if (!await confirmAction('The old link will stop working.')) return
+    if (!await confirmAction(`Make a new link for ${character.name}? The old link will stop working.`, 'Make new link')) return
     setSaving(true); setError('')
     try {
       const result = await api<{ slug: string; url: string }>(`/characters/${character.id}/share/rotate`, 'POST')

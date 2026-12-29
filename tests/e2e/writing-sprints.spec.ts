@@ -29,11 +29,11 @@ test('solo sprint keeps replies separate, saves locally, and uploads totals only
   await page.getByRole('button', { name: 'Start', exact: true }).click()
 
   await page.getByLabel('Reply text').first().pressSequentially('first reply words')
-  await page.getByRole('button', { name: 'Finish & Copy' }).click()
+  await page.getByRole('button', { name: 'Finish & copy' }).click()
   // wait until the first reply is completed and the fresh blank reply exists, or the typing races the swap
   await expect(page.getByRole('status').filter({ hasText: 'Reply completed' })).toBeVisible()
   await page.getByLabel('Reply text').first().pressSequentially('second reply words')
-  await page.getByRole('button', { name: 'Finish & Copy' }).click()
+  await page.getByRole('button', { name: 'Finish & copy' }).click()
 
   let rejectFirstSave = true
   await page.route('**/api/sprints', async route => {
@@ -66,7 +66,7 @@ test('solo sprint keeps replies separate, saves locally, and uploads totals only
   const completedReplies = page.getByRole('region', { name: 'Completed replies' })
   await completedReplies.getByRole('button', { name: 'Expand', exact: true }).first().click()
   await completedReplies.getByRole('button', { name: 'Clear text, keep stats' }).click()
-  await completedReplies.getByRole('button', { name: 'Clear text', exact: true }).click()
+  await page.getByRole('button', { name: 'Clear text', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Reply text cleared' })).toBeVisible()
   await expect(deskStats.getByText('Last sprint: 6 words · 2 replies')).toBeVisible()
 
@@ -143,7 +143,7 @@ test('private room keeps guest reply text private while sharing progress', async
   await host.getByRole('button', { name: 'Start round' }).click()
   await expect(guest.getByText('The room timer is running.')).toBeVisible()
   await guest.getByLabel('Reply text').first().pressSequentially('private guest reply')
-  await guest.getByRole('button', { name: 'Finish & Copy' }).click()
+  await guest.getByRole('button', { name: 'Finish & copy' }).click()
   await expect(host.getByText(/\b1 reply\b/)).toBeVisible()
   await expect(host.getByLabel('Reply text').first()).toHaveValue('')
   await expect(host.getByText('private guest reply')).toHaveCount(0)

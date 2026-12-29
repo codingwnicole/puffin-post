@@ -1,3 +1,4 @@
+import { confirmAction } from '../lib/confirm'
 import { useState } from 'react'
 import { ERAS, GENDERS, ORIGINS, THEMES, countNames, generateNames, type NameFilters, type NameRecord, type NameResult } from '../lib/name-generator'
 import { depth, label, optionCounts, relax } from '../lib/tool-filters'
@@ -70,8 +71,8 @@ export function NameGenerator({ copy }: { copy: (value: string, message: string)
       {select('era', 'Era', ERAS.map(era => [era, label(era)]))}
       {select('gender', 'Gender usage', GENDERS.map(gender => [gender, label(gender)]))}
       {select('theme', 'Theme', THEMES.map(theme => [theme, label(theme)]))}
-      <label>Starts with or means<input value={filters.search} maxLength={40} onChange={event => change('search', event.target.value)} placeholder="Optional" /></label>
-      <label>Seed<input value={seed} maxLength={40} onChange={event => setSeed(event.target.value)} placeholder="Optional" aria-describedby="name-seed-help" /></label>
+      <label>Starts with or means (optional)<input value={filters.search} maxLength={40} onChange={event => change('search', event.target.value)} /></label>
+      <label>Seed (optional)<input value={seed} maxLength={40} onChange={event => setSeed(event.target.value)} aria-describedby="name-seed-help" /></label>
       {items.of('custom').length > 0 && <label className="rd-check"><input type="checkbox" checked={includeOwn} onChange={event => { setIncludeOwn(event.target.checked); if (!event.target.checked && filters.origin === MINE.id) change('origin', '') }} />Include my names</label>}
     </div>
     <p className="field-help" id="name-seed-help">The same seed and filters give the same names, so you can share a batch.</p>
@@ -80,13 +81,13 @@ export function NameGenerator({ copy }: { copy: (value: string, message: string)
     <div className="actions"><button type="button" onClick={() => generate(filters)}>Generate names</button>{results && results.length > 1 && <button type="button" className="secondary-button" onClick={() => copy(results.map(result => result.text).join('\n'), 'All names copied.')}>Copy all</button>}</div>
     <div role="status">{results && <ul className="rd-name-list" aria-label="Generated names">{results.map(result => { const saved = Boolean(items.favorite(result.text)); return <li key={result.key}>
       <button type="button" className="secondary-button" onClick={() => copy(result.text, `${result.text} copied.`)}>{result.text}{result.parts.some(part => part.nativeScript) && <span lang={result.parts[0].origin === 'ancient-greek' ? 'grc' : undefined} className="rd-name-native"> {result.parts.map(part => part.nativeScript ?? part.name).join(' ')}</span>}{result.parts.some(part => part.fictionalStyle) ? <span className="rd-name-native"> · invented</span> : result.parts.some(part => part.id.startsWith('own-')) ? <span className="rd-name-native"> · yours</span> : shownEra && !result.parts.every(part => part.eras.includes(shownEra)) && <span className="rd-name-native"> · works for {label(shownEra).toLowerCase()}</span>}</button>
-      <button type="button" className="text-button" aria-pressed={saved} aria-label={`${saved ? 'Remove' : 'Save'} ${result.text} ${saved ? 'from' : 'to'} favourites`} disabled={busy === result.key} onClick={() => void toggleFavorite(result)}>{saved ? '★' : '☆'}</button>
+      <button type="button" className="text-button rd-tip" aria-pressed={saved} aria-label={`${saved ? 'Remove' : 'Save'} ${result.text} ${saved ? 'from' : 'to'} favourites`} disabled={busy === result.key} onClick={() => void toggleFavorite(result)}>{saved ? '★' : '☆'}</button>
       <button type="button" className="text-button" aria-label={`More names like ${result.text}`} onClick={() => moreLike(result)}>More like this</button>
       {result.parts.length === 1 && result.parts[0].meaning && <small className="field-help"> “{result.parts[0].meaning}”</small>}</li> })}</ul>}</div>
     {error && <p role="alert">{error}</p>}
     <SavedItems title="Favourites" items={items.of('favorite')} empty="Names you star show up here." copy={copy} remove={item => void items.remove(item).catch(problem => setError((problem as Error).message))} />
     <SavedItems title="Recently generated" items={items.of('history')} empty="Your last 30 batches show up here." copy={copy} remove={item => void items.remove(item).catch(problem => setError((problem as Error).message))} />
-    <SavedItems title="Your names" items={items.of('custom')} empty="Add names of your own, then tick “Include my names”." copy={copy} remove={item => void items.remove(item).catch(problem => setError((problem as Error).message))}>
+    <SavedItems title="Your names" items={items.of('custom')} empty="Add names of your own, then tick “Include my names”." copy={copy} remove={async item => { if (await confirmAction(`Delete “${item.payload.text}” from your names?`, 'Delete name')) void items.remove(item).catch(problem => setError((problem as Error).message)) }}>
       <form onSubmit={event => void addOwn(event)}>
         <div className="rd-tool-filters">
           <label>Your name<input name="name" maxLength={200} required /></label>
@@ -95,7 +96,7 @@ export function NameGenerator({ copy }: { copy: (value: string, message: string)
           {optional('era', 'Its era', ERAS.map(era => [era, label(era)]))}
           {optional('gender', 'Its gender usage', GENDERS.map(gender => [gender, label(gender)]))}
           {optional('theme', 'Its theme', THEMES.map(theme => [theme, label(theme)]))}
-          <label>Its meaning<input name="meaning" maxLength={200} placeholder="Optional" /></label>
+          <label>Its meaning (optional)<input name="meaning" maxLength={200} /></label>
         </div>
         <div className="actions"><button type="submit" disabled={busy === 'own'}>Add to my names</button></div>
       </form>

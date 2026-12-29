@@ -48,13 +48,13 @@ export default function DeskRail() {
   return <aside className="rd-desk" data-open={prefs.open} aria-label="Your desk">
     <div className="rd-desk-head">
       <h2>Your desk</h2>
-      <button type="button" className="rd-desk-toggle" aria-expanded={prefs.open} aria-label={prefs.open ? 'Collapse desk' : 'Expand desk'} onClick={() => save({ ...prefs, open: !prefs.open })}><Icon name="chevron" /></button>
+      <button type="button" className="rd-desk-toggle rd-tip" aria-expanded={prefs.open} aria-label={prefs.open ? 'Collapse desk' : 'Expand desk'} onClick={() => save({ ...prefs, open: !prefs.open })}><Icon name="chevron" /></button>
     </div>
     {/* Collapsed by default: a slim bar that opens the rail; the choice is remembered in this browser. */}
     {!prefs.open && <div className="rd-desk-minis">
-      <button type="button" className="rd-desk-mini" aria-label={`Open desk. Focus timer ${clock(timer.left)}, ${timer.label}`} onClick={() => save({ ...prefs, open: true })}>{clock(timer.left)}</button>
-      <button type="button" className="rd-desk-mini" aria-label="Open desk: playlist" title="Playlist" onClick={() => save({ ...prefs, open: true })}><Icon name="star" /></button>
-      <button type="button" className="rd-desk-mini" aria-label="Open desk: quick note" title="Quick note" onClick={() => save({ ...prefs, open: true })}><Icon name="parking" /></button>
+      <button type="button" className="rd-desk-mini rd-tip" aria-label={`Open desk. Focus timer ${clock(timer.left)}, ${timer.label}`} onClick={() => save({ ...prefs, open: true })}>{clock(timer.left)}</button>
+      <button type="button" className="rd-desk-mini rd-tip" aria-label="Open desk: playlist" onClick={() => save({ ...prefs, open: true })}><Icon name="star" /></button>
+      <button type="button" className="rd-desk-mini rd-tip" aria-label="Open desk: quick note" onClick={() => save({ ...prefs, open: true })}><Icon name="parking" /></button>
     </div>}
     {prefs.open && <div className="rd-desk-body">
       <section className="rd-desk-module" aria-labelledby="desk-focus">
@@ -93,7 +93,7 @@ function DeskMusic({ link, onLink }: { link: string; onLink: (link: string) => v
     <h3 id="desk-music">Music</h3>
     {editing || !player
       ? <form className="rd-desk-form" onSubmit={submit}>
-          <label>Playlist link<input name="playlist" type="url" inputMode="url" defaultValue={link} placeholder="Spotify, YouTube or Apple Music" /></label>
+          <label>Playlist link <span className="field-help">Spotify, YouTube or Apple Music</span><input name="playlist" type="url" inputMode="url" defaultValue={link} /></label>
           <button type="submit" className="secondary-button">Save</button>
           {error && <p role="alert" className="field-help">{error}</p>}
           <p className="field-help">The same links your character playlists accept. Kept in this browser.</p>
@@ -116,7 +116,8 @@ function QuickNote() {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const note = text.trim()
-    if (!note || saving) return
+    if (saving) return
+    if (!note) return setError('Write something first.')
     setSaving(true); setError(''); setStatus('')
     try {
       await api('/reply-drafts', 'POST', { title: note.slice(0, 300), notes: note, purpose: 'note' })
@@ -128,8 +129,8 @@ function QuickNote() {
     <h3 id="desk-note">Quick note</h3>
     <form className="rd-desk-form" onSubmit={event => void submit(event)}>
       <label className="visually-hidden" htmlFor="desk-note-text">Quick note</label>
-      <textarea id="desk-note-text" rows={3} maxLength={20000} value={text} placeholder="A line of dialogue, a plot idea…" onChange={event => { setText(event.target.value); saveDraftLocal(NOTE_DRAFT, event.target.value) }} />
-      <button type="submit" className="secondary-button" disabled={saving || !text.trim()}>{saving ? 'Saving…' : 'Save to Notebook'}</button>
+      <textarea id="desk-note-text" rows={3} maxLength={20000} value={text} onChange={event => { setText(event.target.value); setError(''); saveDraftLocal(NOTE_DRAFT, event.target.value) }} />
+      <button type="submit" className="secondary-button" disabled={saving}>{saving ? 'Saving…' : 'Save to Notebook'}</button>
       <p role="status" className="field-help">{status}</p>
       {error && <p role="alert" className="field-help">{error}</p>}
     </form>

@@ -11,12 +11,12 @@ export default function CharacterShortcutPage({ id }: { id: string }) {
   const [character, setCharacter] = useState<ArchivedCharacter | null>(null)
   const [branches, setBranches] = useState<InboxBranch[]>([])
   const [quicklinks, setQuicklinks] = useState<Quicklink[]>([])
-  const [error, setError] = useState('')
+  const [error, setError] = useState(''), [missing, setMissing] = useState(false)
   const [restoring, setRestoring] = useState(false)
 
   useEffect(() => {
     api<ArchivedCharacter[]>('/characters/archived')
-      .then(rows => setCharacter(rows.find(r => r.id === id) ?? null))
+      .then(rows => { const found = rows.find(r => r.id === id); if (found) setCharacter(found); else setMissing(true) })
       .catch(problem => setError(problem.message))
     api<{ branches: InboxBranch[] }>('/inbox?characterId=' + id)
       .then(data => setBranches(data.branches))
@@ -39,6 +39,7 @@ export default function CharacterShortcutPage({ id }: { id: string }) {
   }
 
   if (error) return <section aria-labelledby="shortcut-title"><h1 id="shortcut-title" className="page-heading">Character</h1><p role="alert">{error}</p></section>
+  if (missing) return <section aria-labelledby="shortcut-title"><h1 id="shortcut-title" className="page-heading">Character</h1><div className="empty-state"><h2>This character isn't archived</h2><p>They may have been restored or deleted.</p><a className="button" href="#characters">Open Characters</a></div></section>
   if (!character) return <section aria-labelledby="shortcut-title"><h1 id="shortcut-title" className="page-heading">Character</h1><p>Loading…</p></section>
 
   return (

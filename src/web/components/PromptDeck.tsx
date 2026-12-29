@@ -1,3 +1,4 @@
+import { confirmAction } from '../lib/confirm'
 import { useEffect, useState } from 'react'
 import { CATEGORIES, CHARACTER_COUNTS, GENRES, TONES, dailyCard, drawCard, filterCards, type PromptCard, type PromptFilters } from '../lib/prompt-deck'
 import { depth, label, optionCounts, relax } from '../lib/tool-filters'
@@ -111,7 +112,7 @@ export function PromptDeck({ copy }: { copy: (value: string, message: string) =>
     {error && <p role="alert">{error}</p>}
     <SavedItems title="Favourites" items={items.of('favorite')} empty="Prompts you favourite show up here." copy={copy} remove={item => void items.remove(item).catch(problem => setError((problem as Error).message))} />
     <SavedItems title="Recently drawn" items={items.of('history')} empty="Your last 30 draws show up here." copy={copy} remove={item => void items.remove(item).catch(problem => setError((problem as Error).message))} />
-    <SavedItems title="Your prompts" items={items.of('custom')} empty="Write your own prompts here, then choose “Built-in and mine” or “Only mine” under Deck." copy={copy} remove={item => void items.remove(item).catch(problem => setError((problem as Error).message))}>
+    <SavedItems title="Your prompts" items={items.of('custom')} empty="Write your own prompts here, then choose “Built-in and mine” or “Only mine” under Deck." copy={copy} remove={async item => { if (await confirmAction(`Delete “${item.payload.text}” from your prompts?`, 'Delete prompt')) void items.remove(item).catch(problem => setError((problem as Error).message)) }}>
       <form onSubmit={event => void addOwn(event)}>
         <label>Prompt (one per line to add several)<textarea name="text" value={ownText} maxLength={20000} onChange={event => { setOwnText(event.target.value); saveDraftLocal(DRAFT_KEY, event.target.value) }} /></label>
         <div className="rd-tool-filters">{tagSelect('category', 'Its kind', CATEGORIES, filters.category)}{tagSelect('tone', 'Its tone', TONES, filters.tone)}{tagSelect('genre', 'Its genre', GENRES, filters.genre)}{tagSelect('characters', 'Its characters', CHARACTER_COUNTS, filters.characters)}<label className="rd-check"><input type="checkbox" name="mature" />It's mature</label></div>

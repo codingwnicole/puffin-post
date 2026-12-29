@@ -169,10 +169,10 @@ export default function TumblrActivityPage() {
     {error && <p role="alert">{error}</p>}{message && <p role="status" className="success-pulse">{message}</p>}
     {failedBlogs.length > 0 && <p role="alert" className="refresh-warning">Could not load: {failedBlogs.map(blog => blogLabel(blog.blogIdentifier)).join(', ')}. Items from those blogs are missing from this list.</p>}
     {diagnostics.length > 0 && <p role="alert" className="refresh-warning">Could not check {diagnostics.join('; ')}</p>}
-    <div className="activity-controls">
+    {availableBlogs.length > 0 && <div className="activity-controls">
       <label className="activity-blog-filter">Blog<select value={blogFilter} onChange={event => setBlogFilter(event.target.value)}><option value="">All blogs</option>{availableBlogs.map(blog => <option key={blog.blogIdentifier} value={blog.blogIdentifier}>{blogLabel(blog.blogIdentifier)}</option>)}</select></label>
       {hasMore && <button className="secondary-button" disabled={busy === 'older'} onClick={loadOlder}>{busy === 'older' ? 'Loading...' : 'Load older'}</button>}
-    </div>
+    </div>}
     {!loaded ? (
       <div className="skeletons" aria-hidden="true">
         <div className="skeleton-row"><div className="skeleton-line skeleton-line-avatar" /><div className="skeleton-lines"><div className="skeleton-line" /><div className="skeleton-line skeleton-line-short" /></div></div>
@@ -188,6 +188,7 @@ export default function TumblrActivityPage() {
       {recent.length > 0 && <><h3>Latest tracked posts</h3><ul className="rd-plain-list">{recent.map(branch => <li key={branch.id}><strong><ThreadTitle title={branch.title} /></strong> <time dateTime={branch.lastActivityAt!}>{new Date(branch.lastActivityAt!).toLocaleDateString()}</time><p className="activity-preview">{branch.latestReplyExcerpt}</p></li>)}</ul></>}
       {partners.length > 0 && <><h3>Partner blogs</h3><ul className="rd-chips">{partners.map(([name, count]) => <li key={name} className="rd-chip">@{name} <span className="rd-chip-count">{count} {count === 1 ? 'thread' : 'threads'}</span></li>)}</ul></>}
     </section> : <section className="tracking-card"><h2>From your tracked threads</h2><p>Once you track a thread, overdue replies, refresh problems, the latest posts and your partner blogs show up here.</p><a className="button" href="#quick-add">Track a thread</a></section>)}
+    {!availableBlogs.length ? !error && <div className="empty-state"><h2>No Tumblr blogs connected</h2><p>Connect a blog to see its asks, tagged posts and possible threads here.</p><a className="button" href="#connections">Connect Tumblr</a></div> : <>
     <section className="tracking-card">
       <h3>Did you mean to track these?</h3>
       <p className="field-help">Recent posts from your connected blogs that are not in RP Thread Buddy yet. Save the ones that are actually threads; ignore the rest.</p>
@@ -201,6 +202,7 @@ export default function TumblrActivityPage() {
       <h3>Asks</h3>
       {asks.length ? asks.map(ask => <article className="activity-row" key={ask.blogIdentifier + ':' + ask.id}><div><strong>{ask.actor === 'anonymous' ? 'Anonymous ask' : blogLabel(ask.actor)}</strong><p>to {blogLabel(ask.blogIdentifier)} &middot; {new Date(ask.timestamp).toLocaleString()}</p></div><button onClick={async () => { try { await api('/reply-drafts', 'POST', { title: 'Answer ask from ' + (ask.actor === 'anonymous' ? 'anonymous' : blogLabel(ask.actor)), purpose: 'note', notes: 'Tumblr ask received on ' + blogLabel(ask.blogIdentifier) + '.', sourceUrl: 'https://www.tumblr.com/inbox', reminderAt: new Date(Date.now() + 86400000).toISOString() }); window.location.hash = 'parking-lot' } catch (problem) { setError((problem as Error).message) } }}>Remind me tomorrow</button></article>) : <p>{incomplete ? 'Asks from the failed blogs are missing.' : 'No new asks found for the connected character blogs.'}</p>}
     </section>
+    </>}
     </>
     )}
   </section>

@@ -52,7 +52,7 @@ export default function AddCharacterDialog({ cast, onClose, onCreated }: { cast:
   const chosenBlog = blogs.find(item => item.value === blog)
   const dirty = Boolean(name || quote || newGroup || icon)
 
-  async function close() { if (busy) return; if (dirty && !await confirmAction('Close without adding this character? What you typed will be lost.')) return; onClose() }
+  async function close() { if (busy) return; if (dirty && !await confirmAction('Close without adding this character? What you typed will be lost.', 'Discard character')) return; onClose() }
   // "Same setup as" copies RP and blog from one of this person's own characters, on request only.
   function sameAs(id: string) {
     const group = groups.find(item => item.characterIds.includes(id)); if (group) { setGroupId(group.id); setNewGroup('') }
@@ -83,13 +83,13 @@ export default function AddCharacterDialog({ cast, onClose, onCreated }: { cast:
       <div className="rd-add-grid">
         <form className="rd-add-form" onSubmit={event => { event.preventDefault(); if (step < 2) { if (!name.trim()) { setError('Give your character a name.'); return } setError(''); setStep(step + 1) } else void save() }}>
           {step === 0 && <>
-            <label className="rd-field">Name<input value={name} onChange={event => setName(event.target.value)} required maxLength={200} autoFocus placeholder="Character name" /></label>
-            <label className="rd-field">Quote <span className="field-help">(optional, shows on their card)</span><input value={quote} onChange={event => setQuote(event.target.value)} maxLength={300} placeholder="A line that sounds like them" /></label>
+            <label className="rd-field">Name<input value={name} onChange={event => setName(event.target.value)} required maxLength={200} autoFocus /></label>
+            <label className="rd-field">Quote <span className="field-help">(optional, shows on their card)</span><input value={quote} onChange={event => setQuote(event.target.value)} maxLength={300} /></label>
           </>}
           {step === 1 && <>
             {cast.length > 0 && <label className="rd-field">Same setup as… <span className="field-help">(optional, copies their RP and blog)</span><select value="" onChange={event => { if (event.target.value) sameAs(event.target.value) }}><option value="">Choose one of your characters</option>{cast.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>}
             <label className="rd-field">RP <span className="field-help">(the group, verse or fandom they write in)</span><select value={groupId} onChange={event => { setGroupId(event.target.value); if (event.target.value) setNewGroup('') }}><option value="">{groups.length ? 'Not in an RP yet' : 'No RPs yet'}</option>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
-            {!groupId && <label className="rd-field">Or start a new RP<input value={newGroup} onChange={event => setNewGroup(event.target.value)} maxLength={120} placeholder="e.g. your group RP or verse name" /></label>}
+            {!groupId && <label className="rd-field">Or start a new RP<input value={newGroup} onChange={event => setNewGroup(event.target.value)} maxLength={120} /><span className="field-help">A group RP, a verse or a fandom.</span></label>}
             {blogs.length ? <label className="rd-field">Tumblr blog<select value={blog} onChange={event => setBlog(event.target.value)}><option value="">Not yet</option>{blogs.map(item => <option key={item.value} value={item.value}>{blogLabel(item.value)}{item.shared ? ` (shared with ${item.shared})` : ''}</option>)}</select></label>
               : <p className="field-help">No Tumblr connected yet. <a href="/api/tumblr/connect">Connect Tumblr</a> (you can come back and finish this character afterwards).</p>}
             {blog && <><p className="field-help">On a blog several characters share, Thread Buddy finds each one's posts by their tag.{chosenBlog?.shared ? ' This blog is shared, so a tag is needed.' : ' Leave it empty if they write every post on this blog.'}</p>
