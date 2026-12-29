@@ -65,6 +65,8 @@ export interface InboxQuery extends WorkspaceScope {
   /** Only threads the writer marked finished; archivedOnly then leaves them out. */
   finishedOnly?: boolean
   characterId?: string
+  /** A partner's main id: threads of every blog joined into that person. */
+  partnerId?: string
   tagId?: string
   q?: string
   oldestFirst?: boolean
@@ -307,11 +309,12 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
       ${input.starterId ? 'AND b.starter_id = ?' : ''}
       ${input.branchId ? 'AND b.id = ?' : ''}
       ${input.characterId ? 'AND s.character_id = ?' : ''}
+      ${input.partnerId ? 'AND b.partner_id IN (SELECT id FROM partners WHERE workspace_id=b.workspace_id AND COALESCE(same_as,id)=?)' : ''}
       ${input.tagId ? 'AND EXISTS (SELECT 1 FROM starter_tags st WHERE st.workspace_id=b.workspace_id AND st.starter_id=b.starter_id AND st.tag_id=?)' : ''}
       ${input.q ? "AND (lower(s.title) LIKE ? OR lower(s.description) LIKE ? OR lower(c.name) LIKE ? OR lower(COALESCE(p.display_label,'')) LIKE ? OR lower(b.user_recap) LIKE ? OR lower(b.partner_muses_json) LIKE ?)" : ''}
     ORDER BY COALESCE(b.last_activity_at, s.thread_started_at, b.created_at) ${input.oldestFirst ? 'ASC' : 'DESC'}, b.id
     LIMIT ${input.limit ?? 200} OFFSET ${input.offset ?? 0}
-   `).bind(...[workspaceId, ...(status !== undefined && status !== 'archived' && !input.archivedOnly && !input.finishedOnly ? [status] : []), ...(input.starterId ? [input.starterId] : []), ...(input.branchId ? [input.branchId] : []), ...(input.characterId ? [input.characterId] : []), ...(input.tagId ? [input.tagId] : []), ...(input.q ? Array(6).fill(`%${input.q.toLocaleLowerCase()}%`) : [])]).all<InboxBranch & { partnerMusesJson?: string | null }>()
+   `).bind(...[workspaceId, ...(status !== undefined && status !== 'archived' && !input.archivedOnly && !input.finishedOnly ? [status] : []), ...(input.starterId ? [input.starterId] : []), ...(input.branchId ? [input.branchId] : []), ...(input.characterId ? [input.characterId] : []), ...(input.partnerId ? [input.partnerId] : []), ...(input.tagId ? [input.tagId] : []), ...(input.q ? Array(6).fill(`%${input.q.toLocaleLowerCase()}%`) : [])]).all<InboxBranch & { partnerMusesJson?: string | null }>()
   const branches = result.results.map(row => parseBranch(row) as InboxBranch)
   if (branches.some(branch => branch.partnerId && !branch.partnerMuses?.length)) {
     const played = await db.prepare(`SELECT DISTINCT partner_id AS partnerId, j.value AS name, b.partner_muses_source AS source FROM reply_branches b, json_each(b.partner_muses_json) j
