@@ -55,7 +55,7 @@ def process(css):
         prelude = css[i:j]
         end = find_block_end(css, j)
         body = css[j+1:end]
-        head = prelude.strip()
+        head = re.sub(r'/\*.*?\*/', '', prelude, flags=re.S).strip()  # a comment before @media must not hide it
         lead = prelude[:len(prelude) - len(prelude.lstrip())]
         if head.startswith('@'):
             if re.match(r'@(media|supports|layer|container)\b', head):

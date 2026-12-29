@@ -24,7 +24,7 @@ One Cloudflare Worker (Hono) serves the API and the built React single-page app.
 | `src/routes/export.ts` + `src/export/csv.ts` | CSV export of the active workspace. |
 | `src/routes/settings.ts` | Account settings and account deletion. |
 | `src/routes/push.ts` | Web push subscriptions and due reminders (`sendDuePushes`). |
-| `src/routes/support.ts`, `feature-suggestions.ts` | Support board and suggestions; email to the team via Resend. |
+| `src/routes/support.ts` | Support board; email to the team via Resend. |
 | `src/routes/client-errors.ts` | Redacted browser error reports. |
 | `src/tumblr/client.ts` | The only code that calls api.tumblr.com (OAuth signing, timeouts, host allowlist, 429). |
 | `src/tumblr/refresh.ts` | Whose turn it is, from a thread's reblog notes. |

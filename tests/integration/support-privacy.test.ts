@@ -19,19 +19,14 @@ it('support board never sends another user’s email', async () => {
   expect(text).not.toContain('@')
 })
 
-it('caps support reports and feature suggestion emails per user', async () => {
+it('caps support reports per user', async () => {
   const support = await Promise.all(Array.from({ length: 6 }, (_, index) => fixture.request('/api/support', 'POST', {
     kind: 'bug', title: `Report ${index}`, description: 'A sufficiently detailed report for the board.',
   }, 'a')))
   expect(support.map(response => response.status).sort()).toEqual([201, 201, 201, 201, 201, 429])
-
-  const suggestions = await Promise.all(Array.from({ length: 6 }, () => fixture.request('/api/feature-suggestions', 'POST', {
-    message: 'A sufficiently detailed suggestion for the app.',
-  }, 'a')))
-  expect(suggestions.map(response => response.status).sort()).toEqual([201, 201, 201, 201, 201, 429])
 })
 
-it('sends support reports and feature suggestions to the support inbox, not the submitter', async () => {
+it('sends support reports to the support inbox, not the submitter', async () => {
   const fixtureFetch = globalThis.fetch, sent: Array<{ to: string[]; reply_to: string[] }> = []
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     if (String(input).includes('api.resend.com')) { sent.push(JSON.parse(String(init?.body))); return new Response('{}') }
@@ -39,9 +34,8 @@ it('sends support reports and feature suggestions to the support inbox, not the 
   }
   try {
     expect((await fixture.request('/api/support', 'POST', { kind: 'feature', title: 'Dark mode', description: 'A sufficiently detailed idea.' }, 'a')).status).toBe(201)
-    expect((await fixture.request('/api/feature-suggestions', 'POST', { message: 'A sufficiently detailed suggestion.' }, 'a')).status).toBe(201)
   } finally { globalThis.fetch = fixtureFetch }
-  expect(sent.map(mail => mail.to)).toEqual([['support@rpthreadbuddy.app'], ['support@rpthreadbuddy.app']])
+  expect(sent.map(mail => mail.to)).toEqual([['support@rpthreadbuddy.app']])
   // Replying to a report answers the person who sent it.
   expect(sent.every(mail => mail.reply_to.length === 1 && mail.reply_to[0].includes('@') && mail.reply_to[0] !== 'support@rpthreadbuddy.app')).toBe(true)
 })

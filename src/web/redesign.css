@@ -17,7 +17,7 @@
   /* No motion, no scale, no stagger: transforms removed, popover/modal scale flattened to an
      instant opacity fade. Status text is content, not motion. */
   button:active,.button:active,a:active,.quick-add-link:active,.icon-picker:active,.do-next:active,.text-button:active,.text-action:active{transform:none}
-  .filter-more-grid,.modal-card,.mobile-more .mobile-more-menu{transform:none!important}
+  .modal-card{transform:none!important}
   .avatar-img-pending{opacity:1}
   .avatar-img-loaded{transition:none}
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none}
@@ -312,7 +312,6 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .scene-card-expanded{margin-top:12px;padding-top:12px;border-top:1px dashed var(--border)}
 .branch-excerpt{font:400 16px/1.6 var(--f-read);color:var(--text)}
 
-
 /* legacy button and card defaults still reach these; pin them */
 .branch-card.tracking-card{margin:0;padding:12px 14px;border:0}
 .rd-dashboard .reply-run > div:last-child{flex:1;min-width:0}
@@ -321,7 +320,6 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-dashboard .check-tumblr{display:inline-flex;align-items:center;gap:8px}
 .rd-dashboard .check-tumblr .text-action{min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--surface);color:var(--text);font:600 13.5px/1 var(--f-ui);box-shadow:none;cursor:pointer}
 .rd-dashboard .check-tumblr .text-action:hover{box-shadow:var(--e1)}
-
 
 /* toolbar under the header: primary Add, the oldest-owed toggle, Check Tumblr, Parking Lot */
 .rd-dashboard .inbox-hero .quick-add-link{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:9px 16px;border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--surface);color:var(--text);font:600 15px/1 var(--f-ui);text-decoration:none}
@@ -349,7 +347,6 @@ body:has(.wheel-dialog[open]){overflow:hidden}
   .rd-dashboard .summary-card .reply-donut strong{font-size:22px!important}
   .rd-dashboard .summary-legend{margin:2px 0 4px}
   .spin-wheel{flex-wrap:wrap;gap:10px}
-
 }
 @media (prefers-reduced-motion:reduce){
   .rd-dashboard .reply-donut circle,.spin-wheel[data-spinning] .spin-pointer,.branch-card.is-picked{animation:none}
@@ -592,7 +589,6 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-profile-hero{display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);align-items:center;gap:clamp(22px,4vw,48px);padding-bottom:24px;border-bottom:1px solid var(--border)}
 .rd-profile-preview{width:min(100%,330px);margin:auto}
 .rd-profile-preview .tcard{width:100%;max-width:330px}
-.rd-profile-header-text{min-width:0}
 .rd-profile-hero .profile-header-text h1{margin:0;font:400 clamp(30px,4vw,44px)/1.1 var(--f-display);overflow-wrap:anywhere}
 .rd-profile-hero .profile-sections{display:grid;gap:4px;margin:12px 0;color:var(--muted);font-size:14px}
 .rd-profile-hero .profile-sections strong{font:600 12px/1.3 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--subtle)}
@@ -733,7 +729,7 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 
 /* signed-out landing: sits straight on the app sheet (no second tinted box), and the shell brand replaces the old
    monogram circle, whose colours were hard-coded in landing-fixes.css */
-.rd-shell .guest-monogram{display:none}
+
 @media (pointer:coarse){.rd-shell :is(main,dialog) .text-button{min-height:44px}}
 
 /* "Copied" / "Draft saved" chip on the writing tools and sprints: --nav-bg is now a pale paper tone, so the legacy
@@ -922,7 +918,7 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 /* the desk rail's modules sit in the shell, not the page: no entrance animation re-running on every route */
 .rd-desk section[aria-labelledby]{animation:none}
 /* landing preview card: a full tint instead of the legacy one-sided stripe */
-.rd-shell .guest-preview-card{border:1px solid var(--border);border-left-width:1px;background:var(--surface)}
+
 /* thread page */
 .rd-shell main .starter-character{margin:0 auto 0 0;color:var(--muted);font-size:14px}
 .rd-shell main .starter-character strong{color:var(--text)}
@@ -1082,9 +1078,6 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 @media(max-width:760px){.profile-studio-grid{grid-template-columns:1fr}.profile-studio-preview{position:static;grid-row:1}.profile-quiz-sources li,.activity-requirement-list li{align-items:flex-start;flex-direction:column}.profile-studio-actions>*{max-width:100%;white-space:normal}}
 @media(max-width:760px){.sprint-stats-widget.is-compact{display:none}}
 
-
-
-
 /* ======================= 2026-12 redesign handoff: depth, identity, settings (DESIGN.md "Depth and identity") ======================= */
 /* Motion choice from Settings (lib/theme.ts). Off matches the reduced-motion block; Gentle drops cascades, tilt,
    the wheel spin and the settle overshoot but keeps short fades. The OS setting still wins (block at the top). */
@@ -1242,7 +1235,6 @@ body{background:radial-gradient(900px 520px at 8% -8%,var(--lamp),transparent 65
 .rd-shell main .parking-lane>.tracking-card:nth-of-type(3n){background:linear-gradient(180deg,color-mix(in srgb,var(--starter-t) 70%,var(--surface)),var(--surface) 85%)}
 .rd-shell main .parking-lane>.tracking-card::before{content:"";position:absolute;top:-9px;left:50%;width:74px;height:20px;margin-left:-37px;background:color-mix(in srgb,var(--sheet-3) 80%,transparent);box-shadow:0 1px 2px rgb(45 41 37/.08);transform:rotate(-2deg);pointer-events:none}
 .rd-shell main .parking-lane>.tracking-card:is(:hover,:focus-within){transform:none;box-shadow:var(--e3)}
-.rd-empty-note{max-width:62ch;color:var(--muted)}
 .rd-roll{min-height:1.6em;margin:8px 0 0;font:400 28px/1.2 var(--f-display);color:var(--text)}
 .rd-setup-compact:not([open]){display:block}
 .rd-setup-compact summary{min-height:44px;display:list-item;align-content:center;cursor:pointer;font:600 14px var(--f-ui);color:var(--muted)}

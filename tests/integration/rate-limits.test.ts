@@ -61,8 +61,8 @@ describe('D1-backed rate limiting for password auth', () => {
   it('requires email verification before account creation and gives no account-existence signal', async () => {
     const existing = await post('/api/auth/password-sign-up', { email: 'alice@example.com', password: 'newbie-pass-1' })
     const newAddress = await post('/api/auth/password-sign-up', { email: 'newbie@example.com', password: 'newbie-pass-1' })
-    expect(existing.status).toBe(410)
-    expect(newAddress.status).toBe(410)
+    expect(existing.status).toBe(404)
+    expect(newAddress.status).toBe(404)
     expect(await existing.text()).toBe(await newAddress.text())
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE email=?').bind('newbie@example.com').first<{ n: number }>())!.n).toBe(0)
   })
