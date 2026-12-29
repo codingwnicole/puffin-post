@@ -290,6 +290,7 @@ for (const width of [375, 768]) test(`at ${width}px Edit and Preview are tabs, a
   const site = filled()
   site.pages[0].blocks[1] = note('n22222', 'Second', 'More words. '.repeat(110)) // long enough to scroll
   await open(page, site)
+  expect((await page.getByRole('link', { name: 'Back to Wren Marlowe' }).boundingBox())!.width).toBeGreaterThan(130)
   const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   await fits()
   await page.getByRole('tab', { name: 'Preview' }).click()
