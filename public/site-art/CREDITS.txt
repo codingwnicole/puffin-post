@@ -97,7 +97,7 @@ owl.svg
     "Gufo civetta" by Architetto Francesco Rollandin. Original: animals/birds/gufo_civetta_architetto__01.svg
 
 moon-phases.svg
-    "Moon phases" by Cedric de Wulf. Original: geography/astronomy/00_moonphases_openclipa_01.svg
+    "Moon phases". The file does not give its maker's full name. Original: geography/astronomy/00_moonphases_openclipa_01.svg
 
 teapot.svg
     "Teapot" by Gerald G. Original: food/beverages/teapot_ganson.svg
@@ -238,36 +238,37 @@ stars.svg
     "Four point stars". Also changed: one star, scattered in several sizes.
 
 
-3. GAME-ICONS.NET by the game-icons.net contributors
+3. GAME-ICONS.NET by Delapouite and Lorc
 https://game-icons.net
 Creative Commons Attribution 3.0 (CC BY 3.0): https://creativecommons.org/licenses/by/3.0/
+Icons made by Delapouite (https://delapouite.com) and Lorc (https://lorcblog.blogspot.com).
 
 bow.svg
-    "bow-tie-ribbon"
+    "bow-tie-ribbon" by Delapouite
 
 flower.svg
-    "flower-emblem"
+    "flower-emblem" by Delapouite
 
 fleur-de-lys.svg
-    "fleur-de-lys"
+    "fleur-de-lys" by Delapouite
 
 swag.svg
-    "theater-curtains". Also changed: only the top drape kept.
+    "theater-curtains" by Delapouite. Also changed: only the top drape kept.
 
 curtain-left.svg
-    "theater-curtains". Also changed: only the left curtain kept.
+    "theater-curtains" by Delapouite. Also changed: only the left curtain kept.
 
 curtain-right.svg
-    "theater-curtains". Also changed: only the left curtain kept, and mirrored.
+    "theater-curtains" by Delapouite. Also changed: only the left curtain kept, and mirrored.
 
 cassette.svg
-    "audio-cassette"
+    "audio-cassette" by Delapouite
 
 microphone.svg
-    "old-microphone"
+    "old-microphone" by Delapouite
 
 wax-seal.svg
-    "wax-seal"
+    "wax-seal" by Lorc
 
 
 4. FOURIER ORNAMENTS by Michel Bovani and Daniel Flipo
@@ -315,6 +316,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 doodles.svg
     "Flower 2" by Juliane Krug (plants/flowers/flower2_juliane_krug_01.svg), "Scissors" (office/scissors_01.svg) by Jon Phillips, "Feather" by Nicu Buculei (office/feather.svg) and "Double note" by Jean-Victor Balin (recreation/music/double_note_two_jean-vic_01.svg), all public domain, Open Clip Art Library.
-    "cat" by the game-icons.net contributors, CC BY 3.0.
+    "cat" by Lorc, game-icons.net, CC BY 3.0.
     "starredbullet", "decofour" and "decofive" from Fourier Ornaments, SIL Open Font License 1.1.
     Changed: made smaller, tilted and scattered over one repeating square.
