@@ -101,6 +101,8 @@ export interface InboxBranch extends ReplyBranch {
   userRecap?: string
   /** 1 when the latest-reply preview should be read from Tumblr again (POST /api/branches/previews). */
   previewDue?: number
+  /** 1 when a reply draft is saved and is newer than their latest reply. The text itself is never listed. */
+  hasDraft?: number
   /** "Story so far". Flags are 0/1. Null text means there is no summary. */
   summariesOn?: number
   summaryCard?: string | null
@@ -273,6 +275,7 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
       b.status, b.notes, b.latest_post_id AS latestPostId, b.last_poster AS lastPoster,
       COALESCE(b.last_activity_at, s.thread_started_at) AS lastActivityAt, b.latest_reply_excerpt AS latestReplyExcerpt,
       b.latest_reply_source AS latestReplySource, b.latest_reply_confidence AS latestReplyConfidence, b.latest_reply_evidence AS latestReplyEvidence, ${PREVIEW_DUE_SQL} AS previewDue,
+      b.draft_text<>'' AND b.draft_saved_at > COALESCE(b.last_activity_at,'') AS hasDraft,
       b.last_refresh_at AS lastRefreshAt,
       b.refresh_error AS refreshError, b.status_manual_override_at AS statusManualOverrideAt,
       b.archived_at AS archivedAt, b.created_at AS createdAt, b.next_check_at AS nextCheckAt, s.title, s.title_auto AS titleAuto, s.title_label AS titleLabel,

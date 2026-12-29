@@ -37,6 +37,7 @@ import { writingItemRoutes } from './routes/writing-items'
 import { notificationPreferenceRoutes } from './routes/notification-preferences'
 import { activityRequirementRoutes, sendActivityRequirementReminders } from './routes/activity-requirements'
 import { summaryRoutes } from './routes/summaries'
+import { writingRoutes } from './routes/writing'
 import { runSummaries } from './summaries/runner'
 import type { SummaryAi } from './summaries/write'
 import type { SprintRoom } from './sprints/room'
@@ -129,6 +130,7 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
   app.route('/api/starters', starterRoutes())
   app.route('/api', branchRoutes())
   app.route('/api/branches', summaryRoutes())
+  app.route('/api/branches', writingRoutes())
   app.route('/api/reply-drafts', replyDraftRoutes())
   app.route('/api/tumblr', tumblrRoutes())
   app.route('/api/connections', connectionRoutes())
