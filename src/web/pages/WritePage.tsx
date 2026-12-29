@@ -6,7 +6,7 @@ import GifShelf from '../components/GifShelf'
 import ThreadTitle from '../components/ThreadTitle'
 import { api } from '../lib/api'
 import { confirmAction } from '../lib/confirm'
-import { leaving, useReplyDraft } from '../lib/reply-draft'
+import { draftSettled, useReplyDraft } from '../lib/reply-draft'
 import { tumblrThreadHref } from '../lib/tumblr-links'
 
 type Writing = { branch: InboxBranch; draft: { text: string; savedAt: string } | null }
@@ -19,7 +19,7 @@ export default function WritePage({ id }: { id: string }) {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
-    leaving.then(() => api<Writing>(`/branches/${encodeURIComponent(id)}/writing`))
+    draftSettled(id).then(() => api<Writing>(`/branches/${encodeURIComponent(id)}/writing`))
       .then(next => { if (active) setWriting(next) }, problem => { if (active) setError((problem as Error).message) })
     return () => { active = false }
   }, [id, attempt])
@@ -48,9 +48,9 @@ function Theirs({ branch }: { branch: InboxBranch }) {
   const href = post?.url ?? tumblrThreadHref(branch)
   return <section className="rd-write-theirs" aria-label={manual ? 'Premise' : 'Their reply'}>
     <h2>{manual ? 'Premise' : post ? post.blog.replace(/\.tumblr\.com$/i, '') : 'Their reply'}</h2>
-    {post?.isOpener && <p className="field-help">Opening post. Nobody has replied yet.</p>}
+    {post?.isOpener && <p className="field-help">Opening post</p>}
     {manual ? <p className="preserve-lines rd-write-read">{branch.description || 'No premise yet. You can add one in Details on the thread’s card.'}</p>
-      : post ? <p className="preserve-lines rd-write-read">{post.text}</p>
+      : post ? <p className="preserve-lines rd-write-read">{post.text.trim() ? post.text : 'This reply has no text. Open it on Tumblr to see it.'}</p>
         : error ? <p role="alert">{error}</p> : <p role="status">Reading their reply from Tumblr…</p>}
     {!manual && href && <a href={href} target="_blank" rel="noopener noreferrer">Open on Tumblr</a>}
     {(branch.userRecap || branch.notes) && <details>
@@ -84,7 +84,7 @@ function Mine({ branch, draft }: Writing) {
     try {
       if (!await flush()) return // the page already says why
       await api(`/branches/${branch.id}/replied`, 'POST')
-      window.location.hash = 'dashboard'
+      if (boxRef.current) window.location.hash = 'dashboard' // unless the writer has already gone somewhere else
     } catch (problem) { setTurnError((problem as Error).message) } finally { setBusy(false) }
   }
 

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Icon from './Icon'
 import { api, clearApiCache, prefetchNav, PARKING_LOT_CHANGED } from '../lib/api'
+import { confirmAction } from '../lib/confirm'
+import { closeDrafts, saveDrafts } from '../lib/reply-draft'
 import { isEditableTarget } from '../lib/shortcuts'
 import CommandMenu from './CommandMenu'
 import ToastHost from './ToastHost'
@@ -108,7 +110,12 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
     try { localStorage.setItem(drawerKey, JSON.stringify(next)) } catch { /* per-viewer convenience only */ }
     return next
   })
-  const signOut = async () => { setSigningOut(true); clearApiCache(); await fetch('/api/auth/sign-out', { method:'POST', headers:{ origin:window.location.origin } }); window.history.replaceState(null, '', '/'); window.location.reload() }
+  const signOut = async () => {
+    setSigningOut(true)
+    if (!await saveDrafts() && !await confirmAction('Some of your reply is not saved yet. Signing out now deletes those words from this device.', 'Sign out anyway')) { setSigningOut(false); return }
+    await fetch('/api/auth/sign-out', { method:'POST', headers:{ origin:window.location.origin } })
+    closeDrafts(); clearApiCache(); window.history.replaceState(null, '', '/'); window.location.reload()
+  }
   const closeSheet = () => { clearNotice(); closeMore() }
   const unreadBadge = activityUnread > 0 ? <b className="rd-count" aria-label={`${activityUnread} unread activity items`}>{activityUnread > 9 ? '9+' : activityUnread}</b> : null
   const lastIdentity = useRef<string | null | undefined>(undefined)

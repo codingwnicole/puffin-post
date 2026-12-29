@@ -1,6 +1,7 @@
-export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+// keepalive: the request outlives the page. Browsers refuse more than 64 KB that way, so a longer body goes as usual.
+export async function api<T>(path: string, method = 'GET', body?: unknown, { keepalive = false } = {}): Promise<T> {
   return parse<T>(await send(`/api${path}`, { method, headers: { 'content-type':'application/json' },
-    ...(body !== undefined ? { body:JSON.stringify(body) } : {}) }))
+    ...(body !== undefined ? { body:JSON.stringify(body) } : {}), keepalive: keepalive && new Blob([JSON.stringify(body)]).size < 60_000 }))
 }
 
 // Multipart uploads (icons, portraits, moodboard images, share previews). Same errors as api().
