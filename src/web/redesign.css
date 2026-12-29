@@ -746,10 +746,13 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 
 /* ======================= phase 5: desk themes (the roadmap's "dashboard skins") =======================
    Settings > Appearance picks an accent family; lib/theme.ts puts it on <html data-desk>. Meadow is the base tokens.
-   Dark rules carry one more attribute so they beat the light ones. */
+   The desk, nav and page take the theme's tint too: the accent alone recoloured under 1% of the screen, so picking a
+   theme looked like it did nothing. Cards stay paper. Dark rules carry one more attribute so they beat the light ones. */
+:root[data-desk]{--canvas:var(--highlight);--nav-bg:var(--canvas);--well:color-mix(in srgb,var(--canvas) 50%,var(--surface));--sheet-3:color-mix(in srgb,var(--canvas) 60%,var(--surface));--lamp:transparent}
+:root[data-theme="dark"][data-desk]{--canvas:color-mix(in srgb,var(--highlight) 60%,#1C1A17)}
 :root[data-desk="tidepool"]{--accent:#3E6870;--highlight:#D4E3E4}
 :root[data-desk="lavender"]{--accent:#685C88;--highlight:#E4DFEF}
-:root[data-desk="mushroom"]{--accent:#7A5F49;--highlight:#EDE2D6}
+:root[data-desk="mushroom"]{--accent:#7A5F49;--highlight:#EDE2D6;--canvas:#E9D8C6;--subtle:var(--muted)}
 :root[data-theme="dark"][data-desk="tidepool"]{--accent:#98C4C9;--highlight:#25393B}
 :root[data-theme="dark"][data-desk="lavender"]{--accent:#C2B8DF;--highlight:#302B40}
 :root[data-theme="dark"][data-desk="mushroom"]{--accent:#D6BBA2;--highlight:#362C23}
