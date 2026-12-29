@@ -48,7 +48,7 @@ test('profile page: moodboard, pin, reorder, remove, board link, click-to-load p
 
   // Empty moodboard state.
   await expect(page.getByText('Upload 8–12 images that feel like this character, or add pins from Pinterest.')).toBeVisible()
-  await expect(page.getByText('2 of 12')).toHaveCount(0)
+  await expect(page.getByText('2 of 36')).toHaveCount(0)
 
   // Upload two images (client-side WebP resize runs in the browser; the server sees ≤1200 px).
   const upload = async (name: string, color: [number, number, number]) => {
@@ -60,7 +60,7 @@ test('profile page: moodboard, pin, reorder, remove, board link, click-to-load p
   await expect(page.locator('.profile-tile img')).toHaveCount(1)
   await upload('two.png', [60, 160, 220])
   await expect(page.locator('.profile-tile img')).toHaveCount(2)
-  await expect(page.getByText('2 of 12')).toBeVisible()
+  await expect(page.getByText('2 of 36')).toBeVisible()
 
   // Add a Pinterest pin: its iframe carries the pin id, never cropped.
   await page.getByLabel('Pinterest pin link').fill('https://www.pinterest.com/pin/987654321098/')
@@ -69,18 +69,18 @@ test('profile page: moodboard, pin, reorder, remove, board link, click-to-load p
   expect((await pinResponse).status()).toBe(201)
   const pinFrame = page.locator('.profile-tile iframe[title^="Pinterest pin"]')
   await expect(pinFrame).toHaveAttribute('src', 'https://assets.pinterest.com/ext/embed.html?id=987654321098')
-  await expect(page.getByText('3 of 12')).toBeVisible()
+  await expect(page.getByText('3 of 36')).toBeVisible()
 
   // Reorder: move the first image later → it becomes the second tile.
   await page.locator('.profile-tile').first().getByRole('button', { name: 'Move later' }).click()
   await expect(page.locator('.profile-tile').nth(1).locator('img')).toBeVisible()
-  await expect(page.getByText('3 of 12')).toBeVisible()
+  await expect(page.getByText('3 of 36')).toBeVisible()
 
   // Remove a tile.
   await page.locator('.profile-tile').nth(1).getByRole('button', { name: 'Remove' }).click()
   await page.getByRole('button', { name: 'Remove from moodboard' }).click()
   await expect(page.locator('.profile-tile')).toHaveCount(2)
-  await expect(page.getByText('2 of 12')).toBeVisible()
+  await expect(page.getByText('2 of 36')).toBeVisible()
 
   // Desktop screenshot, then phone width (no horizontal scroll, single column).
   await page.screenshot({ path: 'test-results/profile-1280.png', fullPage: true })
