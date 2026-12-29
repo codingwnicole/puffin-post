@@ -95,13 +95,13 @@ export async function runSummaries(env: Env, now: Date, only?: { workspaceId: st
 }
 
 /** A Tumblr client for one thread, or null when the workspace has no working connection. */
-export async function threadClient(env: Env, workspaceId: string, characterId: string, budget?: { remaining(): number; consume(): void }) {
+export async function threadClient(env: Env, workspaceId: string, characterId: string, budget?: { remaining(): number; consume(): void }, postTextLimit?: number) {
   // Prefer the account that owns this character's blog, as the thread import does.
   const access = await env.DB.prepare(`SELECT tc.token_encrypted AS token, tc.token_secret_encrypted AS secret FROM tumblr_connections tc WHERE tc.workspace_id=? AND tc.status='active'
     ORDER BY EXISTS (SELECT 1 FROM character_blogs cb WHERE cb.workspace_id=tc.workspace_id AND cb.tumblr_connection_id=tc.id AND cb.character_id=?) DESC LIMIT 1`)
     .bind(workspaceId, characterId).first<{ token: string; secret: string }>()
   return access && createTumblrClient({ consumerKey: env.TUMBLR_CONSUMER_KEY, consumerSecret: env.TUMBLR_CONSUMER_SECRET,
-    token: await decryptToken(access.token, env.TOKEN_ENCRYPTION_KEY), tokenSecret: await decryptToken(access.secret, env.TOKEN_ENCRYPTION_KEY), budget })
+    token: await decryptToken(access.token, env.TOKEN_ENCRYPTION_KEY), tokenSecret: await decryptToken(access.secret, env.TOKEN_ENCRYPTION_KEY), budget, postTextLimit })
 }
 
 async function summariseThread(env: Env, ai: NonNullable<Env['AI']>, thread: DueThread, now: Date, budget: { remaining(): number; consume(): void }) {

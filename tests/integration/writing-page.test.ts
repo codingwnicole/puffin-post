@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { trackingFixture } from './tracking-fixture'
+import { TumblrSim } from './tumblr-sim'
+import { threadClient } from '../../src/summaries/runner'
 
 let fixture: Awaited<ReturnType<typeof trackingFixture>>
 let id: string
@@ -70,4 +72,63 @@ it('refuses another account and text over 100,000 characters', async () => {
   expect((await fixture.request(`/api/branches/${id}/draft`, 'PUT', { text: 'x'.repeat(100_001), baseSavedAt: null })).status).toBe(400)
   expect((await get()).draft).toBeNull()
   expect((await put('x'.repeat(100_000), null)).saved).toBe(true)
+})
+
+// Their last reply, read from the simulated Tumblr.
+async function tumblrThread() {
+  const sim = new TumblrSim()
+  sim.account('a')
+  globalThis.fetch = sim.fetch as typeof fetch
+  const opener = sim.start('a', 'Ann lit the lamp.')
+  return { sim, opener }
+}
+async function track(sim: TumblrSim, postId: string, partner?: string) {
+  const response = await fixture.request('/api/starters', 'POST', { characterId: 'character-a', postUrl: sim.url(postId), ...(partner ? { partnerBlogIdentifier: `${partner}.tumblr.com` } : {}) })
+  expect(response.status).toBe(201)
+  return (await inbox()).branches.find(branch => branch.rootBlogId !== 'manual').id as string
+}
+const latest = (branchId: string, tenant = 'a') => fixture.request(`/api/branches/${branchId}/latest-post`, 'GET', undefined, tenant)
+const long = `${'word '.repeat(3999)}theend`
+
+it('returns a long reply whole, saves none of it and leaves recap quotes as short as before', async () => {
+  const { sim, opener } = await tumblrThread()
+  const reply = sim.reply('bea', opener, long)
+  const branchId = await track(sim, reply)
+  const response = await latest(branchId)
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({ blog: 'bea.tumblr.com', text: long, url: sim.url(reply), isOpener: false })
+  const columns = await db().prepare('SELECT * FROM reply_branches WHERE workspace_id=\'a\' AND id=?').bind(branchId).first()
+  expect(JSON.stringify(columns)).not.toContain('word '.repeat(200))
+  const client = (await threadClient(fixture.env, 'a', 'character-a'))!
+  expect((await client.getPost('bea.tumblr.com', reply)).chain!.at(-1)!.text).toHaveLength(6000)
+  const recap = await (await fixture.request(`/api/branches/${branchId}/recap`)).json() as any
+  expect(recap.latest.at(-1).text.length).toBeLessThan(1000)
+})
+
+it('returns the opening post while nobody has replied', async () => {
+  const { sim } = await tumblrThread()
+  const opener = sim.start('bea', 'Bea lit the lamp.')
+  const branchId = await track(sim, opener, 'bea')
+  expect(await (await latest(branchId)).json()).toEqual({ blog: 'bea.tumblr.com', text: 'Bea lit the lamp.', url: sim.url(opener), isOpener: true })
+})
+
+it('returns empty text for a picture-only reply', async () => {
+  const { sim, opener } = await tumblrThread()
+  const branchId = await track(sim, sim.reply('bea', opener, ''))
+  expect(await (await latest(branchId)).json()).toMatchObject({ text: '', isOpener: false })
+})
+
+it('says when there is nothing to read: added by hand, deleted, disconnected or another account', async () => {
+  const manual = await latest(id)
+  expect(manual.status).toBe(409)
+  const { sim, opener } = await tumblrThread()
+  const reply = sim.reply('bea', opener, 'Bea saw it.')
+  const branchId = await track(sim, reply)
+  expect((await latest(branchId, 'b')).status).toBe(404)
+  sim.delete(reply)
+  const gone = await latest(branchId)
+  expect(gone.status).toBe(404)
+  expect(await gone.text()).toBe('That post is gone from Tumblr.')
+  await db().prepare("UPDATE tumblr_connections SET status='disconnected' WHERE workspace_id='a'").run()
+  expect((await latest(branchId)).status).toBe(409)
 })

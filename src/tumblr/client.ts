@@ -2,14 +2,14 @@ import { oauthAuthorizationHeader } from './oauth'
 import { isAllowedTumblrHost } from './ssrf-guard'
 import { canonicalBlogIdentifier } from './normalize'
 
-function postText(content?: Array<{ text?: string }>, trail?: Array<{ content?: Array<{ text?: string }> }>, fallback?: string) {
+function postText(content?: Array<{ text?: string }>, trail?: Array<{ content?: Array<{ text?: string }> }>, fallback?: string, limit = 6000) {
   const text = [...(content ?? []), ...(trail?.flatMap(item => item.content ?? []) ?? [])]
     // Keep soft line breaks inside a block: the thread parser reads RP headers line by line.
     .map(item => (item.text ?? '').replace(/[^\S\n]+/g, ' ').replace(/ *\n[\s]*/g, '\n').trim())
     .filter(Boolean)
     // One line per text block, so an RP header ("Where: …") never runs into the story.
     .join('\n')
-  return (text || fallback)?.slice(0, 6000)
+  return (text || fallback)?.slice(0, limit)
 }
 
 export interface TumblrPost { blogIdentifier: string; id: string; rootPostId: string; rootBlogIdentifier: string; rootResolved?: boolean; parentBlogIdentifier?: string | null; threadPostIds: string[]; timestamp: string; tags: string[]; title?: string; preview?: string; parserText?: string; postUrl?: string; /** Who wrote which text: the post's own content (always first, even when it has no text, so a
@@ -74,7 +74,7 @@ export class TumblrRateLimitedError extends Error {
   constructor(readonly retryAfterSecs: number) { super('Tumblr rate limited (429)') }
 }
 export interface FetchBudget { remaining(): number; consume(): void }
-export function createTumblrClient(config: { consumerKey: string; consumerSecret: string; token: string; tokenSecret: string; fetch?: typeof fetch; budget?: FetchBudget }): TumblrClient {
+export function createTumblrClient(config: { consumerKey: string; consumerSecret: string; token: string; tokenSecret: string; fetch?: typeof fetch; budget?: FetchBudget; /** Longest text kept per post in `chain`. */ postTextLimit?: number }): TumblrClient {
   const run = config.fetch ?? fetch
   const budget = config.budget
   // S14: never let a hung Tumblr response hold a worker slot.
@@ -110,7 +110,7 @@ export function createTumblrClient(config: { consumerKey: string; consumerSecret
     const blogIdentifier = `${post.blog_name}.tumblr.com`.toLowerCase(), id = String(post.id_string ?? post.id)
     const root = resolvePostThreadRoot({ blogIdentifier, id, rebloggedRootId: post.reblogged_root_id == null ? undefined : String(post.reblogged_root_id), rebloggedRootName: post.reblogged_root_name, rebloggedFromId: post.reblogged_from_id == null ? undefined : String(post.reblogged_from_id), rebloggedFromName: post.reblogged_from_name, trail: post.trail?.filter(item => Boolean(item.post?.id && item.blog?.name)).map(item => ({ blog: { name: (item.blog as { name: string }).name }, post: { id: String((item.post as { id: string | number }).id) } })) })
     const voices = [{ blogIdentifier, text: postText(post.content) ?? '' }, ...(post.trail ?? []).map(item => ({ blogIdentifier: `${item.blog?.name ?? ''}.tumblr.com`.toLowerCase(), text: postText(item.content) ?? '' }))].filter((voice, index) => (index === 0 || voice.text) && voice.blogIdentifier !== '.tumblr.com')
-    const chain = [...(post.trail ?? []).map(item => ({ postId: item.post?.id == null ? null : String(item.post.id), blog: item.blog?.name ? blogNameToIdentifier(item.blog.name) : null, text: postText(item.content) ?? '' })), { postId: id, blog: blogIdentifier, text: postText(post.content) ?? '' }]
+    const chain = [...(post.trail ?? []).map(item => ({ postId: item.post?.id == null ? null : String(item.post.id), blog: item.blog?.name ? blogNameToIdentifier(item.blog.name) : null, text: postText(item.content, undefined, undefined, config.postTextLimit) ?? '' })), { postId: id, blog: blogIdentifier, text: postText(post.content, undefined, undefined, config.postTextLimit) ?? '' }]
     const threadPostIds = [...new Set([id, root.postId, ...(post.trail ?? []).flatMap(item => item.post?.id == null ? [] : [String(item.post.id)])])]
     return { blogIdentifier, id, rootPostId: root.postId, rootBlogIdentifier: root.blogIdentifier, rootResolved: root.resolved, parentBlogIdentifier: post.reblogged_from_name ? blogNameToIdentifier(post.reblogged_from_name) : null, threadPostIds, timestamp: tumblrTime(post.timestamp), tags: post.tags ?? [], parentPostId: post.reblogged_from_id == null ? null : String(post.reblogged_from_id), chain, title, preview: parserText?.slice(0, 700), parserText, postUrl: post.post_url, voices }
   }

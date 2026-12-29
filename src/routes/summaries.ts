@@ -14,7 +14,7 @@ import { PREVIEWS_PER_REQUEST, PREVIEW_BLOG_SQL, PREVIEW_DUE_SQL, PREVIEW_POST_S
 const editSchema = z.object({ card: z.string().trim().max(300), body: z.string().trim().max(5000) }).refine(value => value.card || value.body)
 
 /** The same pause the refresh and the summaries obey. */
-async function obeyTumblrPause(db: D1Database) {
+export async function obeyTumblrPause(db: D1Database) {
   const hold = await db.prepare('SELECT rate_limited_until AS until FROM refresh_scheduler_state WHERE id=1').first<{ until: string | null }>()
   const wait = hold?.until ? Date.parse(hold.until) - Date.now() : 0
   if (wait > 0) throw new TumblrRateLimitedError(Math.ceil(wait / 1000))
