@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { Env } from '../worker'
 import { requireWorkspace } from '../auth/sessions'
 import { listInboxBranches, updateReplyBranch } from '../db/repositories/branches'
+import { countWords } from '../shared/writing-sprints'
 import { isGone } from '../summaries/chain'
 import { ownedTumblrBlogs } from '../tumblr/blog-identities'
 import { TumblrRateLimitedError } from '../tumblr/client'
@@ -66,7 +67,15 @@ export function writingRoutes() {
   })
   app.post('/:branchId/replied', async c => {
     const scope = await requireWorkspace(c)
-    return c.json(await updateReplyBranch(scope, c.req.param('branchId'), { status: 'their_turn' }))
+    const id = c.req.param('branchId')
+    const branch = await updateReplyBranch(scope, id, { status: 'their_turn' })
+    // Count the draft toward writing goals: once per draft, with a new number only if its words changed.
+    const draft = await scope.db.prepare("SELECT draft_text AS text, draft_started_at AS startedAt FROM reply_branches WHERE workspace_id=? AND id=? AND draft_text<>''")
+      .bind(scope.workspaceId, id).first<{ text: string; startedAt: string }>()
+    if (draft) await scope.db.prepare(`INSERT INTO reply_words (workspace_id,user_id,reply_branch_id,draft_started_at,words,written_at) VALUES (?,?,?,?,?,?)
+      ON CONFLICT DO UPDATE SET words=excluded.words, written_at=excluded.written_at WHERE words<>excluded.words`)
+      .bind(scope.workspaceId, scope.userId, id, draft.startedAt, countWords(draft.text), new Date().toISOString()).run()
+    return c.json(branch)
   })
   return app
 }

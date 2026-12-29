@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calendarDaysAfter, isSprintStats, sprintStatsBoundaries } from '../../src/shared/sprint-stats'
+import { calendarDaysAfter, goalPeriod, isSprintStats, sprintStatsBoundaries } from '../../src/shared/sprint-stats'
 
 describe('persisted sprint statistics', () => {
   it('uses local calendar boundaries across daylight-saving changes', () => {
@@ -19,5 +19,14 @@ describe('persisted sprint statistics', () => {
     expect(isSprintStats({ timezone: 'UTC', today: aggregate, thisWeek: aggregate, allTime: aggregate, mostRecent: null })).toBe(true)
     expect(isSprintStats([])).toBe(false)
     expect(isSprintStats({ timezone: 'UTC', today: {}, thisWeek: aggregate, allTime: aggregate, mostRecent: null })).toBe(false)
+  })
+
+  it('finds the goal period in the writer\'s own day, week and month', () => {
+    expect(goalPeriod('day', new Date('2026-12-29T04:30:00Z'), 'America/New_York').start.toISOString()).toBe('2026-12-28T05:00:00.000Z')
+    expect(goalPeriod('month', new Date('2026-12-29T12:00:00Z'), 'UTC').end.toISOString()).toBe('2027-01-01T00:00:00.000Z')
+    const spring = goalPeriod('day', new Date('2026-03-08T16:00:00Z'), 'America/New_York')
+    expect(spring.end.getTime() - spring.start.getTime()).toBe(23 * 3_600_000)
+    const week = goalPeriod('week', new Date('2027-01-03T12:00:00Z'), 'UTC')
+    expect([week.start.toISOString(), week.end.toISOString()]).toEqual(['2026-12-28T00:00:00.000Z', '2027-01-04T00:00:00.000Z'])
   })
 })
