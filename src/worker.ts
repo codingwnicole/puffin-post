@@ -16,6 +16,7 @@ import { clearOldPreviews } from './tumblr/previews'
 import { TumblrRateLimitedError } from './tumblr/client'
 import { characterRoutes } from './routes/characters'
 import { gifRoutes } from './routes/gifs'
+import { awayRoutes } from './routes/away'
 import { partnerRoutes } from './routes/partners'
 import { tagRoutes } from './routes/tags'
 import { exportRoutes } from './routes/export'
@@ -141,6 +142,7 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
   app.route('/api/tags', tagRoutes())
   app.route('/api', exportRoutes())
   app.route('/api/settings', settingsRoutes())
+  app.route('/api/away', awayRoutes())
   app.route('/api/rp-groups', groupRoutes())
   app.route('/api/activity-requirements', activityRequirementRoutes())
   app.route('/api/push',pushRoutes())

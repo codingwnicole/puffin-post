@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import type { Env } from '../worker'
 import { requireWorkspace } from '../auth/sessions'
+import { isAway, readAway } from './away'
 import { createTumblrClient, type TumblrNotification, type TumblrPost } from '../tumblr/client'
 import { decryptToken } from '../tumblr/oauth'
 import { checkRateLimit } from '../auth/rate-limits'
@@ -13,7 +14,7 @@ type ConnectedBlog = { tokenEncrypted: string; tokenSecretEncrypted: string; blo
 export function tumblrActivityRoutes() {
   const app = new Hono<{ Bindings: Env }>()
 
-  app.get('/unread-count', async c => { const scope=await requireWorkspace(c); const row=await scope.db.prepare('SELECT count(*) AS count FROM user_activity_notifications WHERE workspace_id=? AND user_id=? AND seen_at IS NULL').bind(scope.workspaceId,scope.userId).first<{count:number}>(); return c.json({count:row?.count??0}) })
+  app.get('/unread-count', async c => { const scope=await requireWorkspace(c); if(isAway(await readAway(scope.db,scope.workspaceId,scope.userId)))return c.json({count:0}); const row=await scope.db.prepare('SELECT count(*) AS count FROM user_activity_notifications WHERE workspace_id=? AND user_id=? AND seen_at IS NULL').bind(scope.workspaceId,scope.userId).first<{count:number}>(); return c.json({count:row?.count??0}) })
   app.post('/mark-seen', async c => { const scope=await requireWorkspace(c); await scope.db.prepare('UPDATE user_activity_notifications SET seen_at=? WHERE workspace_id=? AND user_id=? AND seen_at IS NULL').bind(new Date().toISOString(),scope.workspaceId,scope.userId).run(); return c.body(null,204) })
 
   app.get('/', async c => {
