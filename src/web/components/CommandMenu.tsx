@@ -111,16 +111,16 @@ export default function CommandMenu({ open, onClose }: { open: boolean; onClose:
   return (
     <dialog ref={dialogRef} className="modal-overlay command-overlay" aria-label="Command menu" onKeyDown={trapDialogTab} onCancel={event => { event.preventDefault(); dismiss() }} onClick={event => { if (event.target === event.currentTarget) dismiss() }}>
       <div className="modal-card command-card" onClick={e => e.stopPropagation()}>
+        <label className="rd-command-label" htmlFor="command-input">Search pages, threads and characters</label>
         <input
+          id="command-input"
           ref={inputRef}
           className="command-input"
-          aria-label="Search commands"
           role="combobox"
           aria-expanded="true"
           aria-controls="command-list"
           aria-activedescendant={hits[active] ? `command-${hits[active].id}` : undefined}
           value={query}
-          placeholder="Search / commands"
           onChange={e => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
         />

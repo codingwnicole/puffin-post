@@ -35,13 +35,13 @@ export default function ConnectionsPage() {
     return () => { alive.current = false }
   }, [])
   const entered = useEntered(loaded)
-  async function change(question: string, path: string, done: string) {
-    if (!await confirmAction(question)) return
+  async function change(question: string, label: string, path: string, done: string) {
+    if (!await confirmAction(question, label)) return
     setBusy(true); setError(''); setNotice('')
     try { await api(path, 'DELETE'); setNotice(done); await load() } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) }
   }
-  const removeAccount = (connection: Connection) => change('Remove this Tumblr account? Your threads and character assignments stay, but they stop refreshing until you connect the account again.', `/connections/${connection.id}`, 'Tumblr account removed.')
-  const unassign = (connection: Connection, item: Assignment) => change(`Take ${item.characterName} off ${blogLabel(item.blogIdentifier)}? Their threads and history stay. New posts on that blog stop counting as theirs.`, `/connections/${connection.id}/blogs/${item.id}`, `${item.characterName} no longer writes on ${blogLabel(item.blogIdentifier)}. Their threads are unchanged.`)
+  const removeAccount = (connection: Connection) => change('Remove this Tumblr account? Your threads and character assignments stay, but they stop refreshing until you connect the account again.', 'Remove account', `/connections/${connection.id}`, 'Tumblr account removed.')
+  const unassign = (connection: Connection, item: Assignment) => change(`Take ${item.characterName} off ${blogLabel(item.blogIdentifier)}? Their threads and history stay. New posts on that blog stop counting as theirs.`, `Take ${item.characterName} off`, `/connections/${connection.id}/blogs/${item.id}`, `${item.characterName} no longer writes on ${blogLabel(item.blogIdentifier)}. Their threads are unchanged.`)
   const assignForm = <AssignBlogForm connections={connections} characters={characters} onAssigned={async message => { setAssigning(false); setError(''); setNotice(message); await load() }} />
   const hasAccounts = connections.length > 0, assigned = new Set(connections.flatMap(connection => connection.assignments.map(item => item.characterId)))
   const everyoneAssigned = characters.length > 0 && characters.every(character => assigned.has(character.id))

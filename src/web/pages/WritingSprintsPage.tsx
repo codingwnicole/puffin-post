@@ -1,3 +1,4 @@
+import { confirmAction } from '../lib/confirm'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, type TrackingOptions } from '../lib/api'
 import { acquireSprintLock, deleteLocalSprint, getLocalSprint, listLocalSprints, saveLocalSprint } from '../lib/sprint-drafts'
@@ -103,8 +104,6 @@ export default function WritingSprintsPage({ roomId = '', inviteToken = '' }: { 
   const [roomError, setRoomError] = useState('')
   const [roomPasswordInput, setRoomPasswordInput] = useState('')
   const [segmentBusyId, setSegmentBusyId] = useState('')
-  const [deleteConfirmId, setDeleteConfirmId] = useState('')
-  const [clearConfirmId, setClearConfirmId] = useState('')
   const [message, setMessage] = useState('')
   const [storageError, setStorageError] = useState('')
   const [draftReadOnly, setDraftReadOnly] = useState(false)
@@ -234,7 +233,7 @@ export default function WritingSprintsPage({ roomId = '', inviteToken = '' }: { 
       try { await saveLocalSprint(next); setDraft(next) }
       catch (error) { setStorageError((error as Error).message || 'Could not save this completion. The reply was not marked complete.'); setSegmentBusyId(''); return }
       try { await navigator.clipboard.writeText(text); setMessage('Reply completed and copied. Your credited sprint total is preserved.') }
-      catch { setMessage('Reply completed and saved, but clipboard access failed. Use Copy Reply to retry.') }
+      catch { setMessage('Reply completed and saved, but clipboard access failed. Use Copy reply to retry.') }
       setSegmentBusyId('')
       return
     }
@@ -503,7 +502,7 @@ export default function WritingSprintsPage({ roomId = '', inviteToken = '' }: { 
         <div><p className="eyebrow">{completed ? 'Completed reply' : 'Reply segment'}</p><h3>{segment.title.trim() || (completed ? 'Untitled reply' : 'New reply')}</h3></div>
         <div className="sprint-segment-head-actions">
           <span>{words} editor words · {credited} credited</span>
-          {completed && <button type="button" className="secondary-button" disabled={!segment.text.trim()} onClick={() => void copyReply(segment.text)}>Copy Reply</button>}
+          {completed && <button type="button" className="secondary-button" disabled={!segment.text.trim()} onClick={() => void copyReply(segment.text)}>Copy reply</button>}
           {completed && <button type="button" className="secondary-button" aria-expanded={!segment.collapsed} onClick={() => setSegment(segment.id, current => ({ ...current, collapsed: !current.collapsed }))}>{segment.collapsed ? 'Expand' : 'Collapse'}</button>}
         </div>
       </header>
@@ -516,15 +515,13 @@ export default function WritingSprintsPage({ roomId = '', inviteToken = '' }: { 
         {completed && <p className="field-help">{associatedCharacter ? `Character: ${associatedCharacter}` : 'No character selected'}{associatedThread ? ` · Thread: ${associatedThread.title}` : ''}</p>}
         <label className="sprint-field">Reply text<textarea value={segment.text} disabled={draftReadOnly || completed} onChange={event => handleTextChange(segment, event.target.value, (event.nativeEvent as InputEvent).inputType || '')} placeholder="Write this reply here. Other room participants never see it." /></label>
         <div className="sprint-segment-actions">
-          {!completed && <button type="button" disabled={draftReadOnly || busy || !segment.text.trim()} onClick={() => void copyReply(segment.text)}>Copy Reply</button>}
-          {!completed && <button type="button" disabled={draftReadOnly || busy || !segment.text.trim()} onClick={() => void copyReply(segment.text, true, segment.id)}>{busy ? 'Saving…' : 'Finish & Copy'}</button>}
+          {!completed && <button type="button" className="secondary-button" disabled={draftReadOnly || busy || !segment.text.trim()} onClick={() => void copyReply(segment.text)}>Copy reply</button>}
+          {!completed && <button type="button" disabled={draftReadOnly || busy || !segment.text.trim()} onClick={() => void copyReply(segment.text, true, segment.id)}>{busy ? 'Saving…' : 'Finish & copy'}</button>}
           {completed && <button type="button" className="secondary-button" disabled={draftReadOnly} onClick={() => setSegment(segment.id, current => ({ ...current, completedAt: null, creditedSnapshot: null, collapsed: false }))}>Reopen to edit</button>}
           {!completed && <button type="button" className="secondary-button" disabled={draftReadOnly || busy || !segment.text.trim() || segment.text.length > 20_000} onClick={() => void saveToParkingLot(segment)}>{busy ? 'Saving…' : segment.parkingLotDraftId ? 'Update Notebook copy' : 'Save to Notebook'}</button>}
           {completed && !segment.text && <span className="field-help">Reply text cleared; the completed word snapshot remains.</span>}
-          {completed && segment.text && clearConfirmId === segment.id ? <span className="sprint-inline-confirm">Clear this device copy? Its totals stay saved. <button type="button" disabled={draftReadOnly} onClick={() => { setSegment(segment.id, current => ({ ...current, text: '', creditMask: '', collapsed: true })); setClearConfirmId(''); setMessage('Reply text cleared from this device. Its completed statistics remain.') }}>Clear text</button><button type="button" className="secondary-button" onClick={() => setClearConfirmId('')}>Keep it</button></span> : completed && segment.text ? <button type="button" className="secondary-button" disabled={draftReadOnly} onClick={() => setClearConfirmId(segment.id)}>Clear text, keep stats</button> : null}
-          {!completed && activeSegments.length > 1 && (deleteConfirmId === segment.id
-            ? <span className="sprint-inline-confirm">Delete this reply and its current credit? <button type="button" disabled={draftReadOnly} onClick={() => { setDraft(current => current ? { ...current, segments: current.segments.filter(item => item.id !== segment.id), updatedAt: iso(Date.now()) } : current); setDeleteConfirmId('') }}>Delete reply</button><button type="button" className="secondary-button" onClick={() => setDeleteConfirmId('')}>Keep it</button></span>
-            : <button type="button" className="secondary-button" disabled={draftReadOnly} onClick={() => setDeleteConfirmId(segment.id)}>Delete reply</button>)}
+          {completed && segment.text && <button type="button" className="secondary-button" disabled={draftReadOnly} onClick={async () => { if (!await confirmAction('Clear the text of this reply from this device? Its totals stay saved.', 'Clear text')) return; setSegment(segment.id, current => ({ ...current, text: '', creditMask: '', collapsed: true })); setMessage('Reply text cleared from this device. Its completed statistics remain.') }}>Clear text, keep stats</button>}
+          {!completed && activeSegments.length > 1 && <button type="button" className="secondary-button" disabled={draftReadOnly} onClick={async () => { if (await confirmAction('Delete this reply and the words it counted?', 'Delete reply')) setDraft(current => current ? { ...current, segments: current.segments.filter(item => item.id !== segment.id), updatedAt: iso(Date.now()) } : current) }}>Delete reply</button>}
         </div>
       </> : <p className="sprint-preserved-note">Text is saved on this device. Reopen to edit or copy it again.</p>}
     </article>
@@ -541,7 +538,7 @@ export default function WritingSprintsPage({ roomId = '', inviteToken = '' }: { 
       <article className="tracking-card"><h2>Private room</h2><p>Invite friends with a private link. Guests can join with a display name—no account required.</p><div className="actions"><button type="button" onClick={() => setView('room-setup')}>Create room</button><button type="button" className="secondary-button" onClick={() => { setRoomError(''); setView('join-room') }}>Join room</button></div></article>
     </div>
     <section className="tracking-card sprint-history"><div className="sprint-section-head"><div><h2>Saved timed writing drafts</h2></div><span>Writing stays on this device</span></div>
-      {localSessions.length ? <ul>{localSessions.map(session => <li key={session.id}><div><strong>{session.title || (session.kind === 'room' ? 'Room sprint' : 'Writing sprint')}</strong><span>{session.phase === 'finished' ? 'Finished' : session.phase === 'running' ? 'In progress' : session.phase === 'paused' ? 'Paused' : 'Ready'} · {sprintTotals(session.segments).creditedWords} words · {replyCount(sprintTotals(session.segments).repliesCompleted)}</span></div><div className="actions"><button type="button" className="secondary-button" onClick={() => void openLocalSession(session)}>{session.kind === 'room' ? 'Review on this device' : session.phase === 'finished' ? 'Review' : 'Resume'}</button>{deleteConfirmId === session.id ? <span className="sprint-inline-confirm">Delete this local draft and its text? <button type="button" onClick={() => void deleteLocalSprint(session.id).then(() => { setLocalSessions(current => current.filter(item => item.id !== session.id)); setDeleteConfirmId('') }).catch(error => setStorageError((error as Error).message || 'This local sprint could not be deleted.'))}>Delete</button><button type="button" className="secondary-button" onClick={() => setDeleteConfirmId('')}>Keep</button></span> : <button type="button" className="secondary-button" onClick={() => setDeleteConfirmId(session.id)}>Delete on this device</button>}</div></li>)}</ul> : <p className="field-help">Your started sessions will appear here for recovery and review.</p>}
+      {localSessions.length ? <ul>{localSessions.map(session => <li key={session.id}><div><strong>{session.title || (session.kind === 'room' ? 'Room sprint' : 'Writing sprint')}</strong><span>{session.phase === 'finished' ? 'Finished' : session.phase === 'running' ? 'In progress' : session.phase === 'paused' ? 'Paused' : 'Ready'} · {sprintTotals(session.segments).creditedWords} words · {replyCount(sprintTotals(session.segments).repliesCompleted)}</span></div><div className="actions"><button type="button" className="secondary-button" onClick={() => void openLocalSession(session)}>{session.kind === 'room' ? 'Review on this device' : session.phase === 'finished' ? 'Review' : 'Resume'}</button><button type="button" className="secondary-button" onClick={async () => { if (await confirmAction(`Delete “${session.title || 'Writing sprint'}” and its text from this device?`, 'Delete draft')) await deleteLocalSprint(session.id).then(() => setLocalSessions(current => current.filter(item => item.id !== session.id))).catch(error => setStorageError((error as Error).message || 'This local sprint could not be deleted.')) }}>Delete on this device</button></div></li>)}</ul> : <p className="field-help">Your started sessions will appear here for recovery and review.</p>}
     </section>
     {signedIn && <section className="tracking-card sprint-history"><div className="sprint-section-head"><div><h2>Timed writing history</h2></div><span>Totals only; reply text is not uploaded</span></div>{history.length ? <ul>{history.map(item => <li key={item.id}><div><strong>{item.title || 'Writing sprint'}</strong><span>{new Date(item.endedAt).toLocaleString()} · {item.durationSeconds} active seconds · {item.wordsCredited} words · {replyCount(item.repliesCompleted)}{item.kind === 'room' ? ` · ${item.participantCount} ${item.participantCount === 1 ? 'participant' : 'participants'}` : ''}</span></div><span>{item.goalWords ? `${item.wordsCredited}/${item.goalWords} goal` : 'No goal'}</span></li>)}</ul> : <p className="field-help">Finished sessions will appear here.</p>}</section>}
     {message && <p className="tool-copied" role="status">{message}</p>}

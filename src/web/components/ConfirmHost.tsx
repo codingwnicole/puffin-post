@@ -14,7 +14,7 @@ export default function ConfirmHost() {
     <div className="modal-card rd-dialog-card">
       <h3 id="confirm-dialog-title">{pending.message}</h3>
       <div className="modal-actions">
-        <button type="button" className="danger-button" onClick={() => pending.answer(true)}>Confirm</button>
+        <button type="button" className="danger-button" onClick={() => pending.answer(true)}>{pending.confirmLabel}</button>
         <button type="button" className="secondary-button" autoFocus onClick={() => pending.answer(false)}>Cancel</button>
       </div>
     </div>

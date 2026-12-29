@@ -27,7 +27,7 @@ export default function StorySoFar({ branch, status, onChange }: { branch: Inbox
   const stopEditing = () => { setDraft(null); clearDraftLocal(draftKey) }
   const cancel = async () => {
     const changed = draft && (draft.card !== (branch.summaryCard ?? '') || draft.body !== (branch.summaryBody ?? ''))
-    if (!changed || await confirmAction('Discard your changes to this summary?')) stopEditing()
+    if (!changed || await confirmAction('Discard your changes to this summary?', 'Discard changes')) stopEditing()
   }
   async function send(kind: 'saving' | 'writing' | 'removing', method: string, body?: unknown) {
     setBusy(kind); setError('')
@@ -38,7 +38,7 @@ export default function StorySoFar({ branch, status, onChange }: { branch: Inbox
     setBusy('')
   }
   const write = async (fresh: boolean) => {
-    if (edited && !await confirmAction(fresh ? 'Replace your version with a new one written from the first post?' : 'Let AI rewrite your version to add the new post? Automatic updates will start again for this thread.')) return
+    if (edited && !await confirmAction(fresh ? 'Replace your version with a new one written from the first post?' : 'Let AI rewrite your version to add the new post? Automatic updates will start again for this thread.', fresh ? 'Replace summary' : 'Rewrite summary')) return
     await send('writing', 'POST', { fresh })
   }
   const button = (label: string, onClick: () => void, focus = false) => <button type="button" autoFocus={focus} className="secondary-button" disabled={busy !== ''} onClick={onClick}>{label}</button>
@@ -61,7 +61,7 @@ export default function StorySoFar({ branch, status, onChange }: { branch: Inbox
       <div className="rd-story-actions">
         {on && (hasText ? <>{!!branch.summaryBehind && button('Add the new post', () => void write(false))}{button('Write it again', () => void write(true))}</> : button(branch.summaryOff ? 'Write a summary' : 'Write it now', () => void write(true)))}
         {hasText && <>{button('Edit', () => type({ card: branch.summaryCard ?? '', body: branch.summaryBody ?? '' }), wasEditing.current)}
-          {button('Remove', async () => { if (await confirmAction(`Remove the summary of ${spokenTitle(branch.title)}? None will be written for this thread until you ask.`)) await send('removing', 'DELETE') })}</>}
+          {button('Remove', async () => { if (await confirmAction(`Remove the summary of ${spokenTitle(branch.title)}? None will be written for this thread until you ask.`, 'Remove summary')) await send('removing', 'DELETE') })}</>}
       </div>
     </>}
     <p className="field-help" role="status">{busy === 'writing' ? 'Reading the posts and writing. This can take a minute.' : ''}</p>
@@ -79,7 +79,7 @@ export function StorySettings({ on, groups, onChange, setGroups }: { on: boolean
     try { await work() } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) }
   }
   const toggle = async () => {
-    if (on && !await confirmAction('Turn summaries off? The automatic ones are deleted. The ones you edited stay.')) return
+    if (on && !await confirmAction('Turn summaries off? The automatic ones are deleted. The ones you edited stay.', 'Turn off summaries')) return
     await save(async () => { await api('/settings/summaries', 'PUT', { on: !on }); await onChange() })
   }
   return <section className="tracking-card rd-story-settings" aria-labelledby="story-settings-title"><h2 id="story-settings-title">Story so far (AI summaries)</h2>

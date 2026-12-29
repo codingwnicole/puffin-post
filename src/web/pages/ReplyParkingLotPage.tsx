@@ -51,7 +51,7 @@ function DraftCard({ draft, options, reload, converted, selected, selectionHandl
   }
 
   async function remove() {
-    if (!await confirmAction('Delete this draft? It cannot be restored.')) return
+    if (!await confirmAction(`Delete “${draft.title}”? It cannot be restored.`, 'Delete draft')) return
     setBusy(true); setError('')
     try { await api(`/reply-drafts/${draft.id}`, 'DELETE'); await reload() }
     catch (problem) { setError((problem as Error).message) }
@@ -168,7 +168,8 @@ export default function ReplyParkingLotPage() {
     <FollowUpSummary drafts={drafts} onChoose={onChoose} />
     {followUps.length > 0 && <section className="parking-lane" aria-labelledby="followups-lane"><h2 id="followups-lane">Follow-ups</h2>{followUps.map(draft => <DraftCard {...cardProps} key={`${draft.id}:${draft.updatedAt}`} draft={draft} selected={selection?.id === draft.id ? selection.revision : undefined} />)}</section>}
     {others.length > 0 && <section className="parking-lane" aria-labelledby="writing-lane"><h2 id="writing-lane">Replies, drafts and notes</h2>{others.map(draft => <DraftCard {...cardProps} key={`${draft.id}:${draft.updatedAt}`} draft={draft} selected={selection?.id === draft.id ? selection.revision : undefined} />)}</section>}
-    {!drafts.length && <p className="empty-note">{overdue ? 'Nothing is overdue. Nice work.' : 'The Notebook holds what isn\'t a tracked thread yet: a half-written reply, a follow-up, a note.'}</p>}{!drafts.length && !overdue && <button type="button" onClick={() => { const add = addRef.current; if (!add) return; add.open = true; titleRef.current?.focus() }}>Add your first note</button>}
+    {!drafts.length && overdue && <div className="empty-state"><h2>Nothing is overdue</h2><p>Items show here once their reminder date passes.</p><button type="button" className="secondary-button" onClick={() => setOverdue(false)}>Show everything</button></div>}
+    {!drafts.length && !overdue && <div className="empty-state"><h2>Nothing in your Notebook yet</h2><p>It holds what isn't a tracked thread yet: a half-written reply, a follow-up, a note.</p><button type="button" onClick={() => { const add = addRef.current; if (!add) return; add.open = true; titleRef.current?.focus() }}>Add your first note</button></div>}
     <details ref={addRef} className="tracking-card parking-add">
       <summary><span><strong>Save something for later</strong></span><span aria-hidden="true">+</span></summary>
       <form className="tracking-form" onSubmit={save}>

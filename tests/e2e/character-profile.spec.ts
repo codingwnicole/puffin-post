@@ -78,6 +78,7 @@ test('profile page: moodboard, pin, reorder, remove, board link, click-to-load p
 
   // Remove a tile.
   await page.locator('.profile-tile').nth(1).getByRole('button', { name: 'Remove' }).click()
+  await page.getByRole('button', { name: 'Remove from moodboard' }).click()
   await expect(page.locator('.profile-tile')).toHaveCount(2)
   await expect(page.getByText('2 of 12')).toBeVisible()
 

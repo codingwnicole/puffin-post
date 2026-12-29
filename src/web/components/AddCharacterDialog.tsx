@@ -52,7 +52,7 @@ export default function AddCharacterDialog({ cast, onClose, onCreated }: { cast:
   const chosenBlog = blogs.find(item => item.value === blog)
   const dirty = Boolean(name || quote || newGroup || icon)
 
-  async function close() { if (busy) return; if (dirty && !await confirmAction('Close without adding this character? What you typed will be lost.')) return; onClose() }
+  async function close() { if (busy) return; if (dirty && !await confirmAction('Close without adding this character? What you typed will be lost.', 'Discard character')) return; onClose() }
   // "Same setup as" copies RP and blog from one of this person's own characters, on request only.
   function sameAs(id: string) {
     const group = groups.find(item => item.characterIds.includes(id)); if (group) { setGroupId(group.id); setNewGroup('') }
@@ -83,7 +83,7 @@ export default function AddCharacterDialog({ cast, onClose, onCreated }: { cast:
       <div className="rd-add-grid">
         <form className="rd-add-form" onSubmit={event => { event.preventDefault(); if (step < 2) { if (!name.trim()) { setError('Give your character a name.'); return } setError(''); setStep(step + 1) } else void save() }}>
           {step === 0 && <>
-            <label className="rd-field">Name<input value={name} onChange={event => setName(event.target.value)} required maxLength={200} autoFocus placeholder="Character name" /></label>
+            <label className="rd-field">Name<input value={name} onChange={event => setName(event.target.value)} required maxLength={200} autoFocus /></label>
             <label className="rd-field">Quote <span className="field-help">(optional, shows on their card)</span><input value={quote} onChange={event => setQuote(event.target.value)} maxLength={300} placeholder="A line that sounds like them" /></label>
           </>}
           {step === 1 && <>

@@ -1,3 +1,4 @@
+import { confirmAction } from '../lib/confirm'
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react'
 import { api, apiUpload, staleGet, type TrackingOptions } from '../lib/api'
 import { useNativeDialog } from '../lib/dialog'
@@ -189,7 +190,7 @@ export default function CharacterProfilePage({ id }: { id: string }) {
                   <div className="profile-tile-actions">
                     <button type="button" disabled={i === 0 || busy} onClick={() => move(i, -1)}>Move earlier</button>
                     <button type="button" disabled={i === items.length - 1 || busy} onClick={() => move(i, 1)}>Move later</button>
-                    <button type="button" disabled={busy} onClick={() => void act(async () => { await api(`/characters/${id}/moodboard/${item.id}`, 'DELETE') })}>Remove</button>
+                    <button type="button" disabled={busy} onClick={async () => { if (await confirmAction(`Remove this from ${row.name}'s moodboard?`, 'Remove from moodboard')) await act(async () => { await api(`/characters/${id}/moodboard/${item.id}`, 'DELETE') }) }}>Remove</button>
                   </div>
                 </li>
               ) : <li key={`empty-${i}`} className="profile-empty-tile" aria-label={`Empty moodboard slot ${i + 1}`}><span>{String(i + 1).padStart(2, '0')}</span></li>
@@ -201,8 +202,8 @@ export default function CharacterProfilePage({ id }: { id: string }) {
             <button type="button" disabled={busy || items.length >= 12} onClick={() => fileRef.current?.click()}>Add images</button>
             <form className="profile-pin-form" onSubmit={addPin}>
               <label htmlFor="profile-pin-url">Pinterest pin link</label>
-              <input id="profile-pin-url" type="url" value={pinUrl} onChange={event => setPinUrl(event.target.value)} placeholder="https://pinterest.com/pin/." disabled={busy || items.length >= 12} />
-              <button type="submit" disabled={busy || !pinUrl.trim() || items.length >= 12}>Add a Pinterest pin</button>
+              <input id="profile-pin-url" type="url" required value={pinUrl} onChange={event => setPinUrl(event.target.value)} placeholder="https://pinterest.com/pin/." disabled={busy || items.length >= 12} />
+              <button type="submit" className="secondary-button" disabled={busy || items.length >= 12}>Add a Pinterest pin</button>
             </form>
             <p className="upload-hint">{IMAGE_HINT}</p>
           </div>

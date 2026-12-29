@@ -264,7 +264,12 @@ Calm at rest, physical on touch.
 ### Inputs / Fields
 - **Style:** sheet background, strong hairline border, 10px radius, 40px tall.
 - **Focus:** a 2px Harbor Ink outline replaces the border colour.
-- **Error:** the server's message in a `role="alert"` line under the form.
+- **Error:** the server's message in a `role="alert"` line under the form. A field left in the wrong format gets a `--danger` border once you leave it, and loses it while you fix it (`:user-invalid`). Keep the submit button usable and say what is missing.
+- **Labels:** always visible. A placeholder only shows a format or an example; optional fields say "(optional)" in the label.
+
+### Confirming and icon buttons
+- `confirmAction(message, label)`: the message names the thing, the button names the action ("Delete thread"). Never "Confirm" or "OK".
+- Buttons with only an icon use `rd-tip`, which shows their `aria-label` on hover and keyboard focus.
 
 ### Navigation
 Folder-tab drawers in the sidebar, each tinted, that open and close and remember their state. The active page's tab joins the sheet. On phones, a five-tab bottom bar (Dashboard, Parking, Characters, Tools, More) with a More sheet. Ctrl K opens a command menu: a floating sheet with a search field and a list whose active row takes the meadow tint.

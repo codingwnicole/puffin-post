@@ -32,7 +32,7 @@ export default function WritingGoalsPage() {
     }
   }, [])
 
-  useEffect(() => { void load(); return () => { activeRef.current = false } }, [load])
+  useEffect(() => { activeRef.current = true; void load(); return () => { activeRef.current = false } }, [load])
 
   const formatDate = (value: string) => {
     try { return new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) } catch { return value }
@@ -57,8 +57,8 @@ export default function WritingGoalsPage() {
     } catch (problem) { setError((problem as Error).message || 'Could not save the goal.') } finally { setSaving(false) }
   }
 
-  const removeGoal = async (id: string) => {
-    if (!await confirmAction('Delete this writing goal? Your timed writing history stays.')) return
+  const removeGoal = async ({ id, window, targetWords }: Goal) => {
+    if (!await confirmAction(`Delete your ${windowLabel(window).toLowerCase()} goal of ${targetWords.toLocaleString()} words? Your timed writing history stays.`, 'Delete goal')) return
     setDeletingId(id); setError('')
     try {
       await api(`/goals/${id}`, 'DELETE')
@@ -84,7 +84,7 @@ export default function WritingGoalsPage() {
                   <strong>{goal.targetWords.toLocaleString()} words</strong>
                   <span className="goal-window">{windowLabel(goal.window)} goal</span>
                 </div>
-                <button type="button" className="text-button" onClick={() => removeGoal(goal.id)}>Delete</button>
+                <button type="button" className="text-button" onClick={() => removeGoal(goal)}>Delete</button>
               </header>
               <p className="goal-window-dates">{formatDate(goal.startsAt)} &ndash; {formatDate(goal.endsAt)}</p>
             </article>
