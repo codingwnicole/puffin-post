@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { emptyCharacterProfile, type CharacterProfile } from '../../src/shared/character-profile'
 import { contrast, newBlock, siteSchema, SITE_LOOKS, type CharacterSite, type SiteBlock } from '../../src/shared/character-site'
@@ -132,5 +133,16 @@ describe('character mini sites', () => {
     expect(html).toContain('/fonts/caveat-latin-400-normal.woff2')
     expect(render({})).not.toContain('.woff2')
     expect(html).not.toMatch(/<script| on[a-z]+=/)
+  })
+
+  it('has every piece of art on disk, credited and harmless', () => {
+    const files = readdirSync('public/site-art').filter(file => file !== 'CREDITS.txt').sort()
+    const credits = readFileSync('public/site-art/CREDITS.txt', 'utf8')
+    const used = new Set([...render({}).matchAll(/\/site-art\/([\w-]+\.\w+)/g)].map(match => match[1]))
+    expect([...used].sort()).toEqual(files)
+    for (const file of files) {
+      expect(credits.match(/[\w-]+\.svg/g), file).toContain(file)
+      expect(readFileSync(`public/site-art/${file}`, 'utf8'), file).not.toMatch(/<script|<image|<!|foreignObject|\son\w+=|javascript:|href="[^#]|url\((?!["']?#)/i)
+    }
   })
 })

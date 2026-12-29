@@ -50,7 +50,7 @@ const items = (tag: string, className: string, rows: string[]) => {
 }
 const span = (className: string, value: string) => value && `<span class="${className}">${e(value)}</span>`
 
-const TAPE = '<svg class="cassette" viewBox="0 0 200 124" aria-hidden="true"><rect class="a" x="2" y="2" width="196" height="120" rx="10"/><rect class="s" x="16" y="14" width="168" height="66" rx="5"/><path class="l" d="M26 28h148M26 37h148"/><rect class="i" x="46" y="46" width="108" height="28" rx="14"/><circle class="s" cx="62" cy="60" r="9"/><circle class="s" cx="138" cy="60" r="9"/><path class="t" d="M62 51v18M53 60h18M138 51v18M129 60h18"/><path class="s" d="M46 122l8-28h92l8 28z"/><circle class="i" cx="72" cy="110" r="4"/><circle class="i" cx="128" cy="110" r="4"/></svg>'
+const TAPE = '<i class="cassette" aria-hidden="true"></i>'
 
 /** One piece's contents, or an empty string when a visitor would find nothing in it. */
 function contents(block: SiteBlock, input: SiteInput): string {

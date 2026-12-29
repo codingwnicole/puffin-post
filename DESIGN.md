@@ -286,6 +286,14 @@ The Dashboard summary: a ring showing owed against waiting, and a small wheel th
 ### Character mini sites (public pages)
 The looks on a character's mini site (`src/shared/site-looks.ts`) are data the writer picks, like the trading-card themes. Their colours, lettering, frames and patterns sit outside this system: they never use the Writer's Desk tokens, and nothing in the app borrows from them. Two rules hold for every look, ready-made or home-made: words sit on a solid surface, never on the gradient or pattern, and text colours are worked out from that surface so contrast stays at 4.5:1 or more.
 
+The art in the looks (patterns, frames, ornaments, seals, little pictures) comes from openly licensed work made by people. It is never drawn by AI. Plain CSS shapes such as lines, boxes, shadows and gradients are fine. The files are in `public/site-art/`, and `public/site-art/CREDITS.txt` names the maker, source, licence and changes for each one; every mini site links to it from the footer as "Art credits". To add a piece:
+
+1. Pick one whose licence allows reuse and changes (public domain, CC BY, MIT, OFL). No flags, logos, brands or real people.
+2. Clean it: crop to the drawing, no scripts, no links to other files, under 40 KB. Save it in `public/site-art/` and add it to `CREDITS.txt`.
+3. Use it in `site-looks.ts` through `art('name')`. One-colour pieces go in a CSS `mask` so they take the writer's colours. Art never carries meaning, never sits over words or controls, and never moves.
+
+`tests/unit/site-page.test.ts` fails when a file is missing, unused or uncredited. Keep each look under 150 KB of art.
+
 ## Words
 
 `tests/unit/vocabulary.test.ts` fails if a retired word returns to the interface. Code and API names may differ.

@@ -257,7 +257,7 @@ function siteInput(share: ShareRow, char: CharRow, card: CardProfile, stats: Car
     musicHtml: songCardHtml(card, false) + (tracks.length ? trackListHtml(tracks) : '') + (playlistEmbed(share, card)?.html ?? ''),
     sections: renderSections(profile, { name, portraitUrl: portrait, quizzes: extras.quizzes, quicklinks: extras.quicklinks, moodboard: mood.grid + mood.board }),
     head: '',
-    footer: `<div class="footer">${footerHtml(slug, appOrigin)}</div>`,
+    footer: `<div class="footer">${footerHtml(slug, appOrigin)}<a href="/site-art/CREDITS.txt">Art credits</a></div>`,
   }
   // The first page also has an address of its own, but the plain link is the one to share.
   const path = pageId === null || pageId === firstPageId(input) ? `/c/${slug}` : pageHref(pageId)

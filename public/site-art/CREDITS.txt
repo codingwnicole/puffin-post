@@ -1,0 +1,320 @@
+ART CREDITS
+
+The patterns, frames, ornaments and little pictures on the character mini sites were made by the people below and shared under open licences. Thank you to all of them.
+
+Every file here was changed in the same small ways: the space around the drawing was cropped, notes left by the drawing program were removed, and numbers were rounded to make the file smaller. On the page, one-colour pieces take the colours the writer picked. Anything else that was changed is noted beside the file.
+
+
+1. OPEN CLIP ART LIBRARY 0.18
+https://openclipart.org
+Public domain: https://creativecommons.org/licenses/publicdomain/ (stated in each original file)
+
+hearts.svg
+    "heart tiles" by Jon Phillips. Original: signs_and_symbols/heart_tiles_jon_phillips_01.svg. Also changed: cropped to one repeat.
+
+knotwork.svg
+    "Motivo geometrico" by Architetto Francesco Rollandin. Original: decorations/motivo_geometrico_archit_01.svg
+
+garland.svg
+    "Garland" by Architetto Francesco Rollandin. Original: unsorted/festoni.svg. Also changed: one of the three garlands kept, levelled.
+
+cupcake.svg
+    "muffin" by Jean-Victor Balin. Original: food/desserts/muffin_jean_victor_balin_.svg
+
+strawberry.svg
+    "Strawberry" by Nicu Buculei. Original: food/fruit/strawberry.svg
+
+lollipop.svg
+    "Candy" by Nicu Buculei. Original: food/desserts/candy_30.svg
+
+ice-cream.svg
+    "Ice Cream Cone (2 scoop)" by Gerald G. Original: food/desserts/cone_alt_2.svg
+
+cherries.svg
+    "Cherries" by Nicu Buculei. Original: food/fruit/cherries.svg
+
+candy-cane.svg
+    "Candy" by Nicu Buculei. Original: food/desserts/candy_10.svg
+
+teddy.svg
+    "Stylized Teddy Bear with Heart" by Gerald G. Original: recreation/toys/stylized_teddy_bear_wit_01.svg
+
+pin.svg
+    "pin -red" by Nicu Buculei. Original: office/pin_-red_nicu_buculei_01.svg
+
+paperclip.svg
+    "Paperclip" by Nicu Buculei. Original: education/paperclip.svg
+
+daisy.svg
+    "funnyflower" by Maja Kocoń. Original: plants/flowers/funnyflower_02.svg
+
+blossom.svg
+    "Sakura" by Stefan Schroder. Original: plants/sakura_01.svg
+
+butterfly.svg
+    "Farfalla semplice" by Architetto Francesco Rollandin. Original: animals/bugs/farfalla_semplice_archit_01.svg
+
+ladybug.svg
+    "ladybug" by vance. Original: animals/bugs/ladybug_01.svg
+
+pencil.svg
+    "Pencil" by Nicu Buculei. Original: office/crayon.svg
+
+duck.svg
+    "Rubber Duck" by Gerald G. Original: recreation/toys/rubber_duck1_ganson.svg
+
+rainbow.svg
+    "Rainbow" by Linda Kim. Original: recreation/holiday/rainbow_linda_kim_01.svg
+
+computer.svg
+    "Computer" by Nicu Buculei. Original: computer/hardware/computer1.svg
+
+floppy.svg
+    "Floppy" by Nicu Buculei. Original: computer/floppy.svg
+
+joystick.svg
+    "Joystick black red" by Petri Lummemaki. Original: computer/joystick_black_red_petri_01.svg
+
+cd.svg
+    "Cd" by Nicu Buculei. Original: electronics/cd.svg
+
+telephone.svg
+    "Telephone" by zazou. Original: computer/classic_phone_zazou.svg
+
+monitor.svg
+    "CRT Monitor" by Matteo Ianeselli. Original: computer/crt_monitor_01.svg. Also changed: caption removed.
+
+moon.svg
+    "Moon" by Nicu Buculei. Original: signs_and_symbols/weather/moon02.svg
+
+gold-star.svg
+    "Gold star" by Nicu Buculei. Original: shapes/stars/star.svg
+
+saturn.svg
+    "Saturn" by Dan Gerhards. Original: science/astronomy/saturn_dan_gerhards_01.svg
+
+owl.svg
+    "Gufo civetta" by Architetto Francesco Rollandin. Original: animals/birds/gufo_civetta_architetto__01.svg
+
+moon-phases.svg
+    "Moon phases" by Cedric de Wulf. Original: geography/astronomy/00_moonphases_openclipa_01.svg
+
+teapot.svg
+    "Teapot" by Gerald G. Original: food/beverages/teapot_ganson.svg
+
+yarn.svg
+    "knitting" by Nicu Buculei. Original: recreation/knitting_01.svg
+
+mushroom.svg
+    "Mushroom" by Nicu Buculei. Original: plants/mushroom.svg
+
+pie.svg
+    "Cherry Pie" by Gerald G. Original: food/desserts/pie_cherry.svg
+
+acorn.svg
+    "Acorn" by Jonathan Dietrich. Original: plants/acorn_jonathan_dietrich_01.svg
+
+cat.svg
+    "sleeping cat" by Ron Golan. Original: animals/mammals/housecats/sleeping_cat_ron_golan_01.svg. Also changed: filled in white.
+
+rose.svg
+    "Rose" by Architetto Francesco Rollandin. Original: unsorted/rosa2.svg
+
+candle.svg
+    "Candle" by Architetto Francesco Rollandin. Original: unsorted/candela.svg
+
+lamp.svg
+    "Liberty" by Architetto Francesco Rollandin. Original: office/liberty_architetto_franc_01.svg
+
+scrolls.svg
+    "Flourish Two, Horizontal" by Nathan Eady. Original: decorations/flourish_two_horizontal_01.svg
+
+feather.svg
+    "Feather" by Nicu Buculei. Original: office/feather.svg
+
+potion.svg
+    "Esperimento chimico" by Architetto Francesco Rollandin. Original: science/esperimento_chimico_arch_01.svg
+
+toadstool.svg
+    "Toadstool" by Daniel Steele. Original: plants/toadstool_daniel_steele_r.svg
+
+key.svg
+    "Key" by Jordan Wiens. Original: tools/key_jordan_wiens_01.svg. Also changed: white background removed.
+
+old-book.svg
+    "Stara Ksiega - Old Book" by StarExterminator. Original: education/books/stara_ksiega_-_old_book_01.svg
+
+ribbon.svg
+    "Ribbon" by Nicu Buculei. Original: signs_and_symbols/awards/ribbon.svg
+
+satellite.svg
+    "Satellite" by zazou. Original: computer/satellite_zazou.svg
+
+satellite-dish.svg
+    "Satellite Dish" by Ali Hussnain Shah. Original: electronics/satellite_dish_ali_hussn_01.svg
+
+leds.svg
+    "Rainbow of Light Emitting Diodes" by Gerald G. Original: signs_and_symbols/led/led_rainbow_ganson.svg
+
+rocket.svg
+    "Rocket" by Nicu Buculei. Original: transportation/vehicles/rocket.svg
+
+teacup.svg
+    "Teacup" by Gerald G. Original: food/beverages/teacup_ganson.svg
+
+rosebud.svg
+    "Rosebud" by Architetto Francesco Rollandin. Original: unsorted/rosa1.svg
+
+top-hat.svg
+    "tophat" by Benji Park. Original: recreation/party/tophat_benji_park_01.svg
+
+sandglass.svg
+    "Sand glass" by Frédéric Moser. Original: signs_and_symbols/clocks/sand_glass_frederic_mose_01.svg
+
+stamp.svg
+    "postage stamp" by Jarno Vasamaa. Original: office/postage_stamp_jarno_vasa_.svg
+
+gramophone.svg
+    "Gramophone" by Andy Fitzsimon. Original: recreation/music/gramophone.svg. Also changed: caption removed.
+
+magnifier.svg
+    "Magnifing Glass" by Gino Rivera. Original: tools/magnifing_glass_gino_riv_01.svg
+
+hat.svg
+    "Adventurer Hat" by Nicu Buculei. Original: people/clothing/adventurer_hat_nicu_bucu_01.svg
+
+ink-stamp.svg
+    "Stamp" by Nicu Buculei. Original: office/stamp_01.svg
+
+desk-lamp.svg
+    "Desk Lamp" by Gerald G. Original: office/desk_lamp_gerald_g._01.svg
+
+fingerprint.svg
+    "Fingerprint" by Stefan Illner. Original: people/fingerprint_stefan_illne_.svg
+
+gilt-1.svg, gilt-2.svg, gilt-3.svg, gilt-4.svg
+    "Flourish Three, Corner" by Nathan Eady. Original: decorations/flourish_three_corner_01.svg. Also changed: four copies turned for the four corners, filled with one colour.
+
+vine-1.svg, vine-2.svg, vine-3.svg, vine-4.svg
+    "celtic-vine-corner" by Steve Doonan. Original: recreation/games/cards/celtic-vine-corner_steve_01.svg. Also changed: four copies turned for the four corners.
+
+wood.svg
+    "Texture legno" by Architetto Francesco Rollandin. Original: unsorted/texturelegno.svg. Also changed: mirrored so that it repeats without a join.
+
+
+2. HERO PATTERNS by Steve Schoger
+https://heropatterns.com
+Creative Commons Attribution 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+Taken from the hero-patterns package by Alec Lomas (MIT). Each one was set to white, and is shown larger than the original.
+
+polka-dots.svg
+    "Polka dots"
+
+checkers.svg
+    "Tiny checkers"
+
+gingham.svg
+    "Bathroom floor"
+
+wallpaper.svg
+    "Wallpaper"
+
+diamonds.svg
+    "Morphing diamonds"
+
+graph-paper.svg
+    "Graph paper"
+
+circuit-board.svg
+    "Circuit board"
+
+cross.svg
+    "Hideout". Also changed: one cross cut out of the pattern.
+
+tape-stripes.svg
+    "Diagonal stripes"
+
+stars.svg
+    "Four point stars". Also changed: one star, scattered in several sizes.
+
+
+3. GAME-ICONS.NET by the game-icons.net contributors
+https://game-icons.net
+Creative Commons Attribution 3.0 (CC BY 3.0): https://creativecommons.org/licenses/by/3.0/
+
+bow.svg
+    "bow-tie-ribbon"
+
+flower.svg
+    "flower-emblem"
+
+fleur-de-lys.svg
+    "fleur-de-lys"
+
+swag.svg
+    "theater-curtains". Also changed: only the top drape kept.
+
+curtain-left.svg
+    "theater-curtains". Also changed: only the left curtain kept.
+
+curtain-right.svg
+    "theater-curtains". Also changed: only the left curtain kept, and mirrored.
+
+cassette.svg
+    "audio-cassette"
+
+microphone.svg
+    "old-microphone"
+
+wax-seal.svg
+    "wax-seal"
+
+
+4. FOURIER ORNAMENTS by Michel Bovani and Daniel Flipo
+https://ctan.org/pkg/fourier
+Copyright (c) 2019-2021, Michel Bovani, Daniel Flipo, with Reserved Font Name FourierOrns Regular.
+SIL Open Font License 1.1: https://openfontlicense.org (full text on this site at /fonts/OFL.txt)
+Changed: single ornaments were turned from the font into drawings. The font itself is not used here.
+
+star.svg
+    "starredbullet"
+
+aldine.svg
+    "aldinesmall"
+
+pointing-hand.svg
+    "righthand"
+
+curls.svg
+    "decofour" and "decofive", side by side.
+
+sprigs.svg
+    "floweroneleft" and "floweroneright", side by side.
+
+fleurons.svg
+    "aldineleft" and "aldineright", side by side.
+
+
+5. 98.CSS by Jordan Scales
+https://github.com/jdan/98.css
+MIT licence
+
+window-buttons.svg
+    The minimize, maximize and close icons. Changed: set on buttons in the same style and joined into one picture.
+
+Copyright 2020 Jordan Scales
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+6. PUT TOGETHER FROM SEVERAL OF THE ABOVE
+
+doodles.svg
+    "Flower 2" by Juliane Krug (plants/flowers/flower2_juliane_krug_01.svg), "Scissors" (office/scissors_01.svg) by Jon Phillips, "Feather" by Nicu Buculei (office/feather.svg) and "Double note" by Jean-Victor Balin (recreation/music/double_note_two_jean-vic_01.svg), all public domain, Open Clip Art Library.
+    "cat" by the game-icons.net contributors, CC BY 3.0.
+    "starredbullet", "decofour" and "decofive" from Fourier Ornaments, SIL Open Font License 1.1.
+    Changed: made smaller, tilted and scattered over one repeating square.
