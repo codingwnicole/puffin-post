@@ -596,7 +596,8 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-profile-hero .profile-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .rd-profile-content{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
 .rd-profile-content .profile-section{min-width:0;padding:18px;border:0;border-radius:var(--r-sheet);background:var(--surface);box-shadow:var(--e1)}
-.rd-profile-moodboard{grid-column:span 7}
+.rd-profile-main{grid-column:span 7;display:grid;align-content:start;gap:16px;min-width:0}
+.rd-profile-main .profile-section{margin:0}
 .rd-profile-sidebar{grid-column:span 5;display:grid;align-content:start;gap:16px;min-width:0}
 .rd-profile-sidebar .profile-section{margin:0}
 .rd-profile-content .profile-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
@@ -634,6 +635,23 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-profile-content .profile-load p{margin:0;color:var(--muted);font-size:12.5px}
 .rd-profile-content .profile-tracklist{display:grid;gap:6px;margin:0;padding-left:22px;color:var(--text);font-size:13.5px}
 .rd-profile-threads{grid-column:1/-1}
+
+/* Gif shelf (character page). Tiles sit straight on the section: no card inside a card. */
+.rd-gifs{display:grid;gap:12px;justify-items:start}
+.rd-gifs>*{margin:0;max-width:100%}
+.rd-gifs .profile-section-head{justify-self:stretch;margin:0}
+.rd-gifs-hint{color:var(--muted);font-size:13px}
+.rd-gifs-form{justify-self:stretch;display:grid;gap:8px;justify-items:start}
+.rd-gifs-form label{display:grid;gap:4px;justify-self:stretch;font:500 13.5px var(--f-ui);color:var(--text)}
+.rd-gifs-form input{width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:var(--r-ctl);background:var(--surface);color:var(--text);font:400 14.5px var(--f-ui)}
+.rd-gifs-grid{justify-self:stretch;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;padding:0;list-style:none}
+.rd-gifs-grid li{display:grid;align-content:start;justify-items:center;gap:4px;min-width:0}
+.rd-gifs-grid .rd-gif-save{justify-self:stretch;display:block;border-radius:var(--radius);color:var(--text)}
+.rd-gif-frame{display:grid;place-items:center;aspect-ratio:1;overflow:hidden;border-radius:var(--radius);background:var(--surface-muted);text-align:center;overflow-wrap:anywhere;font-size:13px}
+.rd-gif-frame img{width:100%;height:100%;min-height:0;object-fit:contain}
+.rd-shell main .rd-gifs a.text-button{display:inline-flex;align-items:center}
+.rd-gifs-failed{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--danger);font-size:14px;overflow-wrap:anywhere}
+@media (pointer:coarse){.rd-shell main .rd-gifs :is(.secondary-button,.text-button,.danger-button){min-height:44px}}
 .rd-profile-thread-list{display:grid;gap:10px}
 .rd-profile-threads .branch-card{margin:0}
 .rd-profile-threads-head a{min-height:36px;display:inline-flex;align-items:center}
@@ -717,7 +735,7 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-share-panel .share-snippet-head button{min-height:34px}
 .rd-share-panel .share-snippet input{width:100%;font-size:12px}
 
-@media(max-width:900px){.rd-card-editor{grid-template-columns:minmax(0,1fr) 150px;gap:16px;padding:18px}.rd-profile-moodboard{grid-column:span 12}.rd-profile-sidebar{grid-column:span 12;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.rd-profile-board{grid-column:1/-1}}
+@media(max-width:900px){.rd-card-editor{grid-template-columns:minmax(0,1fr) 150px;gap:16px;padding:18px}.rd-profile-main{grid-column:span 12}.rd-profile-sidebar{grid-column:span 12;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.rd-profile-board{grid-column:1/-1}}
 @media(max-width:760px){.rd-characters .character-page-heading{align-items:flex-start}.rd-characters .character-page-heading .actions{width:100%}.rd-characters .character-rp-heading{align-items:flex-end}.rd-profile-hero{grid-template-columns:1fr;justify-items:center;text-align:center}.rd-profile-hero .profile-header-text{width:100%}.rd-profile-hero .profile-sections{justify-items:center}.rd-profile-hero .profile-actions{justify-content:center}.rd-profile-content .profile-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.rd-card-editor-dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0}.rd-card-editor{grid-template-columns:1fr;gap:14px;max-height:94dvh;border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px))}.rd-editor-preview{position:static;grid-row:1;grid-template-columns:110px minmax(0,1fr);align-items:center;width:100%;justify-items:start}.rd-editor-preview .tcard{width:110px}.rd-editor-preview .field-help{text-align:left}.rd-card-editor-main{grid-row:2}.rd-dialog-card{padding:18px}.rd-share-dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0}.rd-share-panel{max-height:94dvh;border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}}
 @media(max-width:420px){.rd-characters .character-grid{grid-template-columns:1fr}.rd-characters .character-rp-actions{align-items:flex-end;flex-direction:column;gap:4px}.rd-profile-content .profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rd-profile-content .profile-pin-form{grid-template-columns:1fr}.rd-profile-content .profile-pin-form label{grid-column:auto}.rd-share-link{align-items:stretch;flex-direction:column}.rd-share-link button{align-self:flex-start}}
 @media(prefers-reduced-motion:reduce){.rd-characters .character-card,.rd-characters .tcard,.tcard-flip,.tcard-face::before,.tcard-face::after,.rd-profile-page .profile-tile,.rd-dialog::backdrop{animation:none;transition:none}.rd-characters .character-card:hover{transform:none}.tcard{transform:none}}

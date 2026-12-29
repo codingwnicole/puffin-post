@@ -8,6 +8,12 @@ export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
   return parse<T>(await send(`/api${path}`, { method: 'POST', body: form }))
 }
 
+// The file itself (a gif to share or to draw one frame of). Same errors as api().
+export async function apiBlob(path: string): Promise<Blob> {
+  const response = await send(`/api${path}`, {})
+  return response.ok ? response.blob() : parse<Blob>(response)
+}
+
 async function send(url: string, init: RequestInit) {
   try { return await fetch(url, init) } catch { throw new Error("Couldn't reach RP Thread Buddy. Check your connection, then try again.") }
 }
