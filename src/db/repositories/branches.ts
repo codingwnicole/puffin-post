@@ -271,7 +271,7 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
   const result = await db.prepare(`
     SELECT b.id, b.workspace_id AS workspaceId, b.starter_id AS starterId, b.partner_id AS partnerId,
       b.status, b.notes, b.latest_post_id AS latestPostId, b.last_poster AS lastPoster,
-      b.last_activity_at AS lastActivityAt, b.latest_reply_excerpt AS latestReplyExcerpt,
+      COALESCE(b.last_activity_at, s.thread_started_at) AS lastActivityAt, b.latest_reply_excerpt AS latestReplyExcerpt,
       b.latest_reply_source AS latestReplySource, b.latest_reply_confidence AS latestReplyConfidence, b.latest_reply_evidence AS latestReplyEvidence, ${PREVIEW_DUE_SQL} AS previewDue,
       b.last_refresh_at AS lastRefreshAt,
       b.refresh_error AS refreshError, b.status_manual_override_at AS statusManualOverrideAt,
@@ -306,7 +306,7 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
       ${input.characterId ? 'AND s.character_id = ?' : ''}
       ${input.tagId ? 'AND EXISTS (SELECT 1 FROM starter_tags st WHERE st.workspace_id=b.workspace_id AND st.starter_id=b.starter_id AND st.tag_id=?)' : ''}
       ${input.q ? "AND (lower(s.title) LIKE ? OR lower(s.description) LIKE ? OR lower(c.name) LIKE ? OR lower(COALESCE(p.display_label,'')) LIKE ? OR lower(b.user_recap) LIKE ? OR lower(b.partner_muses_json) LIKE ?)" : ''}
-    ORDER BY COALESCE(b.last_activity_at, b.created_at) ${input.oldestFirst ? 'ASC' : 'DESC'}, b.id
+    ORDER BY COALESCE(b.last_activity_at, s.thread_started_at, b.created_at) ${input.oldestFirst ? 'ASC' : 'DESC'}, b.id
     LIMIT ${input.limit ?? 200} OFFSET ${input.offset ?? 0}
    `).bind(...[workspaceId, ...(status !== undefined && status !== 'archived' && !input.archivedOnly && !input.finishedOnly ? [status] : []), ...(input.starterId ? [input.starterId] : []), ...(input.branchId ? [input.branchId] : []), ...(input.characterId ? [input.characterId] : []), ...(input.tagId ? [input.tagId] : []), ...(input.q ? Array(6).fill(`%${input.q.toLocaleLowerCase()}%`) : [])]).all<InboxBranch & { partnerMusesJson?: string | null }>()
   const branches = result.results.map(row => parseBranch(row) as InboxBranch)

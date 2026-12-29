@@ -104,3 +104,48 @@ it('never copies the opening post into a premise, and the migration clears only 
   await copy(",premise_manual_override_at='x',description_manual_override_at='x'"); await migrate()
   expect(await stored()).toContain('"premise":"lighthouse"')
 }, 60_000)
+
+/** The partner starts a thread and nobody replies. */
+async function opener() {
+  const root = sim.start('bea', 'The lighthouse went dark at nine.')
+  const made = await fixture.request('/api/starters', 'POST', { characterId: 'character-a', postUrl: sim.url(root), partnerBlogIdentifier: 'bea.tumblr.com' })
+  expect(made.status).toBe(201)
+  return root
+}
+const inbox = async () => (await (await fixture.request('/api/inbox?includeArchived=true')).json() as { branches: any[] }).branches
+
+it('previews the opening post when nobody has replied', async () => {
+  await opener()
+  await db().prepare('UPDATE reply_branches SET latest_reply_read_at=NULL').run()
+  const [before] = await inbox()
+  expect(before.previewDue).toBe(1)
+  const { previews } = await (await ask([before.id])).json() as { previews: Record<string, string> }
+  expect(previews[before.id]).toBe('The lighthouse went dark at nine.')
+  const [after] = await inbox()
+  expect(after).toMatchObject({ latestPostId: null, latestReplyExcerpt: 'The lighthouse went dark at nine.', previewDue: 0 })
+}, 60_000)
+
+it('counts from when the opener was posted', async () => {
+  await opener()
+  await db().prepare("UPDATE starters SET thread_started_at='2026-12-01T10:00:00.000Z'").run()
+  await db().prepare('UPDATE reply_branches SET last_activity_at=NULL').run()
+  expect((await inbox())[0].lastActivityAt).toBe('2026-12-01T10:00:00.000Z')
+}, 60_000)
+
+it('never asks Tumblr about a thread added by hand', async () => {
+  expect((await fixture.request('/api/starters', 'POST', { characterId: 'character-a', title: 'By hand' })).status).toBe(201)
+  const [manual] = await inbox()
+  expect(manual.previewDue).toBe(0)
+  sim.calls = []
+  expect(await (await ask([manual.id])).json()).toEqual({ previews: {} })
+  expect(sim.calls).toEqual([])
+}, 60_000)
+
+it('replaces the opener with the first reply', async () => {
+  const root = await opener()
+  const [{ id }] = await inbox()
+  await ask([id])
+  sim.reply('a', root, 'She lit the lamp.')
+  await runRefreshBatch(fixture.env, new Date(sim.tick(60) * 1000), 60, { fetchBudget: 400, workspaceId: 'a', runId: 'first-reply' })
+  expect((await inbox())[0].latestReplyExcerpt).toBe('She lit the lamp.')
+}, 60_000)

@@ -12,8 +12,12 @@ export const PREVIEWS_PER_REQUEST = 20
 export const PREVIEW_READS_PER_HOUR = 400
 export const PREVIEW_READS_PER_DAY = 2_000
 
+/** The post a preview quotes, and its blog: the latest reply, or the opening post while nobody has answered. For branches b and starters s. */
+export const PREVIEW_POST_SQL = 'COALESCE(b.latest_post_id, s.thread_root_id, s.root_post_id)'
+export const PREVIEW_BLOG_SQL = 'CASE WHEN b.latest_post_id IS NULL THEN COALESCE(s.thread_root_blog_id, s.root_blog_id) ELSE b.last_poster END'
+
 /** For branches b and starters s. No read time means never read or cleared; a read time with no text means the post has none, or is gone. */
-export const PREVIEW_DUE_SQL = `(b.latest_post_id IS NOT NULL AND b.last_poster IS NOT NULL AND b.archived_at IS NULL AND b.status<>'archived' AND s.archived=0
+export const PREVIEW_DUE_SQL = `(${PREVIEW_BLOG_SQL} IS NOT NULL AND ${PREVIEW_BLOG_SQL}<>'manual' AND b.archived_at IS NULL AND b.status<>'archived' AND s.archived=0
   AND (b.latest_reply_read_at IS NULL OR b.latest_reply_excerpt IS NOT NULL AND b.latest_reply_read_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-2 days')))`
 
 export interface DuePreview { id: string; postId: string; blog: string }
@@ -30,7 +34,7 @@ export async function rereadPreviews(db: D1Database, workspaceId: string, client
   const read = due.filter(branch => texts.has(branch.postId)), at = new Date().toISOString()
   if (read.length) await db.batch(read.map(({ id, postId }) => {
     const text = texts.get(postId)!
-    return db.prepare('UPDATE reply_branches SET latest_reply_excerpt=?,latest_reply_read_at=?,latest_reply_source=?,latest_reply_confidence=? WHERE workspace_id=? AND id=? AND latest_post_id=?')
+    return db.prepare('UPDATE reply_branches SET latest_reply_excerpt=?,latest_reply_read_at=?,latest_reply_source=?,latest_reply_confidence=? WHERE workspace_id=? AND id=? AND (latest_post_id=? OR latest_post_id IS NULL)')
       .bind(text, at, text ? 'structured_metadata' : 'unresolved', text ? 'high' : 'none', workspaceId, id, postId)
   }))
   if (slowDown) throw slowDown

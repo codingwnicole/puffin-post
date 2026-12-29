@@ -9,7 +9,7 @@ import { runSummaries, threadClient } from '../summaries/runner'
 import { readChain } from '../summaries/chain'
 import { buildRecap } from '../summaries/recap'
 import { TumblrRateLimitedError } from '../tumblr/client'
-import { PREVIEWS_PER_REQUEST, PREVIEW_DUE_SQL, PREVIEW_READS_PER_DAY, PREVIEW_READS_PER_HOUR, rereadPreviews, type DuePreview } from '../tumblr/previews'
+import { PREVIEWS_PER_REQUEST, PREVIEW_BLOG_SQL, PREVIEW_DUE_SQL, PREVIEW_POST_SQL, PREVIEW_READS_PER_DAY, PREVIEW_READS_PER_HOUR, rereadPreviews, type DuePreview } from '../tumblr/previews'
 
 const editSchema = z.object({ card: z.string().trim().max(300), body: z.string().trim().max(5000) }).refine(value => value.card || value.body)
 
@@ -34,7 +34,7 @@ export function summaryRoutes() {
   app.post('/previews', async c => {
     const { db, workspaceId } = await requireWorkspace(c)
     const { ids } = z.object({ ids: z.array(z.string().max(100)).min(1).max(PREVIEWS_PER_REQUEST) }).parse(await c.req.json())
-    const due = (await db.prepare(`SELECT b.id, b.latest_post_id AS postId, b.last_poster AS blog, s.character_id AS characterId
+    const due = (await db.prepare(`SELECT b.id, ${PREVIEW_POST_SQL} AS postId, ${PREVIEW_BLOG_SQL} AS blog, s.character_id AS characterId
       FROM reply_branches b JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id
       WHERE b.workspace_id=? AND s.source='tumblr' AND b.id IN (SELECT value FROM json_each(?)) AND ${PREVIEW_DUE_SQL}`)
       .bind(workspaceId, JSON.stringify(ids)).all<DuePreview & { characterId: string }>()).results
