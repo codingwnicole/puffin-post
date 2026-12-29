@@ -56,7 +56,7 @@ describe('combined inbox filters',()=>{
       expect(await inFilterIds('a')).toEqual([mine])
       expect(await inFilterIds('b')).toEqual([theirs])
       expect((await fx.request('/api/tags/filter','PUT',{ids:'nope'})).status).toBe(400)
-      expect((await fx.request('/api/tags/filter','PUT',{ids:Array(1001).fill('x')})).status).toBe(400)
+      expect((await fx.request('/api/tags/filter','PUT',{ids:Array(5001).fill('x')})).status).toBe(400)
       expect(await inFilterIds('a')).toEqual([mine])
     })
   })

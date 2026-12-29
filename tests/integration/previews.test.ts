@@ -145,6 +145,7 @@ it('replaces the opener with the first reply', async () => {
   const root = await opener()
   const [{ id }] = await inbox()
   await ask([id])
+  expect((await inbox())[0].latestReplyExcerpt).toBe('The lighthouse went dark at nine.')
   sim.reply('a', root, 'She lit the lamp.')
   await runRefreshBatch(fixture.env, new Date(sim.tick(60) * 1000), 60, { fetchBudget: 400, workspaceId: 'a', runId: 'first-reply' })
   expect((await inbox())[0].latestReplyExcerpt).toBe('She lit the lamp.')
