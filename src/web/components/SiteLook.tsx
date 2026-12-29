@@ -110,9 +110,8 @@ export default function SiteLook({ site, input, onChange, onSimple }: { site: Ch
     {choices('frame', 'frame', FRAMES)}
     {choices('lettering', 'lettering', LETTERS)}
     <Fold title="Stickers" now={site.stickers.join(' ') || 'None'}>{() => <fieldset className="rd-site-stickers">
-      {/* The page has one place for a sticker in each corner. */}
-      <legend>Up to four, one for each corner</legend>
-      {SITE_STICKERS.map(sticker => <label key={sticker}><input type="checkbox" checked={site.stickers.includes(sticker)} disabled={site.stickers.length >= 4 && !site.stickers.includes(sticker)}
+      <legend>Up to eight. Wide screens show them all, phones the first four you picked.</legend>
+      {SITE_STICKERS.map(sticker => <label key={sticker}><input type="checkbox" checked={site.stickers.includes(sticker)} disabled={site.stickers.length >= 8 && !site.stickers.includes(sticker)}
         onChange={event => onChange({ ...site, stickers: event.target.checked ? [...site.stickers, sticker] : site.stickers.filter(kept => kept !== sticker) })} />{sticker}</label>)}
     </fieldset>}</Fold>
     <Fold title="World and page type" now={WORLDS[site.world].label}>{() => <>

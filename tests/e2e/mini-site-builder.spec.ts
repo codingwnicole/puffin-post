@@ -209,8 +209,9 @@ test('looks: own choices, ready sets, back to the look, a new look, and the simp
   await page.getByRole('button', { name: 'Back to the look’s own background pattern' }).click()
   await expect(body).toHaveAttribute('data-pattern', 'dots')
   await page.locator('summary', { hasText: 'Stickers' }).click()
-  for (const sticker of ['🌸', '🌙', '🦋', '☕']) await page.getByLabel(sticker).check()
+  for (const sticker of ['🌸', '🌙', '🦋', '☕', '🍓', '🐈', '📚', '🔮']) await page.getByLabel(sticker).check()
   await expect(page.getByLabel('🍄')).toBeDisabled()
+  await expect(preview(page).locator('.stickers i')).toHaveCount(8)
 
   await page.locator('summary', { hasText: 'LookCottage' }).click()
   await page.getByRole('button', { name: /^Starship/ }).click()
@@ -329,4 +330,268 @@ test('works by keyboard alone', async ({ page }) => {
   await page.getByRole('link', { name: 'Skip to content' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('#main-content')).toBeFocused()
+})
+
+const add = async (page: Page, name: RegExp) => { await page.getByRole('button', { name: 'Add something' }).click(); await page.getByRole('button', { name }).first().click() }
+// Small, but real pictures: the server checks what is inside.
+const PINK = { name: 'pink.gif', mimeType: 'image/gif', buffer: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64') }
+const upload = async (page: Page, id: string) => (await (await page.request.post(`/api/characters/${id}/moodboard`, { headers: ORIGIN, multipart: { image: PINK } })).json() as { id: string }).id
+
+test('moments, sliders, pockets, messages, letters, music and the card all have their fields', async ({ page }) => {
+  const id = await open(page, filled({ pages: [{ id: 'aaaaaa', name: 'home', under: null, blocks: [] }] })), seen = preview(page)
+  await add(page, /^Moments/)
+  await page.getByLabel('When').fill('the third winter')
+  await page.getByLabel('What happened').fill('The lamp went out.')
+  await page.getByRole('button', { name: 'Add a moment' }).click()
+  await expect(page.getByLabel('When').nth(1)).toBeFocused()
+  await page.keyboard.type('spring')
+  await page.getByRole('button', { name: 'Move moment 2 up' }).click()
+  await expect(seen.locator('.when')).toHaveText(['spring', 'the third winter'])
+  await expect(page.getByRole('button', { name: 'Move moment 1 down' })).toBeFocused()
+  await page.getByRole('button', { name: 'Remove moment 1' }).click()
+  await expect(page.getByRole('button', { name: 'Add a moment' })).toBeFocused()
+  await expect(seen.locator('.when')).toHaveText(['the third winter'])
+  await back(page)
+
+  await add(page, /^Sliders/)
+  await page.getByLabel('One end').fill('messy'); await page.getByLabel('The other end').fill('tidy')
+  await page.getByRole('slider').press('ArrowRight')
+  await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', '6 out of 10 towards tidy')
+  await expect(seen.getByText('messy to tidy: 6 out of 10')).toBeAttached()
+  await back(page)
+
+  await add(page, /^Pockets/)
+  await page.getByLabel('Emoji').fill('🗝️'); await page.getByLabel('What it is').fill('A key')
+  await page.getByLabel('Why they carry it').fill('x'.repeat(200))
+  await expect(page.getByLabel('Why they carry it')).toHaveValue('x'.repeat(160))
+  await expect(page.getByText('160 of 160 characters')).toBeVisible()
+  await expect(seen.locator('.pockets')).toContainText('A key')
+  await back(page)
+
+  await add(page, /^Messages/)
+  await expect(page.getByLabel('Carried by').locator('option')).toHaveCount(7)
+  await page.getByLabel('Carried by').selectOption({ label: 'An enchanted mirror' })
+  await page.getByLabel('Who they’re talking to').fill('Ada')
+  await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Are you there?')
+  await page.getByRole('button', { name: 'Add a message' }).click()
+  await page.getByRole('textbox', { name: 'Message', exact: true }).nth(1).fill('Always.')
+  await expect(seen.locator('[data-carrier=mirror] .from')).toHaveText(['Ada', 'Wren Marlowe'])
+  await back(page)
+
+  await add(page, /^Letter/)
+  await expect(page.getByLabel('It looks like').locator('option')).toHaveCount(5)
+  await page.getByLabel('It looks like').selectOption({ label: 'Scroll' })
+  await page.getByLabel('The letter').fill('Dear Ada')
+  await expect(page.getByText('8 of 4,000 characters')).toBeVisible()
+  await expect(seen.locator('[data-dress=scroll]')).toContainText('Dear Ada')
+  await back(page)
+
+  for (const name of [/^Music/, /^Trading card/]) {
+    await add(page, name)
+    await expect(page.locator('#site-form').getByRole('link', { name: /on Wren Marlowe’s page/ })).toHaveAttribute('href', `#character/${id}`)
+    await back(page)
+  }
+  await state(page, 'Saved, only you can see it')
+  expect((await read(page, id)).site.pages[0].blocks.map(block => block.kind)).toEqual(['moments', 'sliders', 'pockets', 'messages', 'letter', 'music', 'card'])
+})
+
+test('pictures: upload and choose in place, for people, pictures and the header', async ({ page }) => {
+  const id = await open(page, filled()), kept = await upload(page, id)
+  await page.reload()
+  await add(page, /^People/)
+  await field(page, 'Name').fill('Ada')
+  await page.locator('summary', { hasText: 'Picture' }).click()
+  await expect(page.getByText('Everyone can see the pictures you choose here once you publish.')).toBeVisible()
+  await expect(page.getByRole('radio')).toHaveCount(2)
+
+  // A refused picture says why, and words typed during a slow upload stay.
+  const file = page.locator('input[type=file]')
+  await file.setInputFiles({ ...PINK, buffer: Buffer.from('not a picture') })
+  await expect(page.getByRole('alert')).toContainText('Use a JPG, PNG, WebP, or GIF image')
+  let release = () => {}
+  const held = new Promise<void>(done => { release = done })
+  await page.route(`**/api/characters/${id}/moodboard`, async route => { await held; await route.continue() })
+  await file.setInputFiles(PINK)
+  await field(page, 'Name').fill('Ada Vane')
+  release()
+  await expect(page.getByRole('radio', { name: 'Picture 2' })).toBeChecked()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(field(page, 'Name')).toHaveValue('Ada Vane')
+  const used = (await (await page.request.get(`/api/characters/${id}/moodboard`)).json() as { id: string }[]).at(-1)!.id
+  await expect(preview(page).locator('.people img')).toHaveAttribute('src', new RegExp(used))
+  await expect(preview(page).locator('.people img')).toHaveJSProperty('naturalWidth', 1)
+  const link = page.getByRole('textbox', { name: 'Link to their page (optional)' })
+  await link.fill('nope'); await link.blur()
+  await expect(page.getByRole('alert')).toContainText('so their name isn’t a link yet')
+  await link.fill('ada.tumblr.com')
+  await expect(preview(page).locator('.people a')).toHaveText('Ada Vane')
+  await back(page)
+
+  await add(page, /^Pictures Pictures with captions/)
+  await page.getByRole('radio', { name: 'Picture 1' }).check({ force: true })
+  await page.getByLabel('Caption (optional)').fill('The pier')
+  await expect(preview(page).getByRole('img', { name: 'The pier' })).toHaveAttribute('src', new RegExp(kept))
+  await back(page)
+  await click(page, 'h1')
+  await page.locator('summary', { hasText: 'Header picture' }).click()
+  await page.getByRole('radio', { name: 'Picture 1' }).check({ force: true })
+  await expect(preview(page).locator('.banner img')).toHaveAttribute('src', new RegExp(kept))
+  await state(page, 'Saved, only you can see it')
+  expect((await read(page, id)).site).toMatchObject({ banner: kept })
+
+  // Taken off the moodboard elsewhere: the form says so.
+  await page.request.delete(`/api/characters/${id}/moodboard/${kept}`, { headers: ORIGIN })
+  await page.reload()
+  await click(page, 'h1')
+  await page.locator('summary', { hasText: 'Header picture' }).click()
+  await expect(page.getByRole('alert')).toContainText('no longer on the moodboard')
+})
+
+test('a full moodboard says so before a picture is chosen', async ({ page }) => {
+  const id = await open(page, filled())
+  await page.route(`**/api/characters/${id}/moodboard`, route => route.fulfill({ json: Array.from({ length: 36 }, (_, n) => ({ id: `pin-${n}`, kind: 'pin' })) }))
+  await page.reload()
+  await click(page, 'h1')
+  await page.locator('summary', { hasText: 'Header picture' }).click()
+  await expect(page.getByText('The moodboard holds 36, and it’s full.')).toBeVisible()
+  await expect(page.locator('input[type=file]')).toHaveCount(0)
+})
+
+test('a piece from the character’s page edits the same words as the simple page', async ({ page }) => {
+  const id = await open(page, filled(), { biography: { enabled: true, text: 'Born at sea.' } })
+  await add(page, /^Biography/)
+  const biography = page.getByRole('textbox', { name: 'Biography' })
+  await expect(biography).toHaveValue('Born at sea.')
+  await biography.fill('Born in a storm.')
+  await expect(preview(page).getByText('Born in a storm.')).toBeVisible()
+  await state(page, 'Saved, only you can see it')
+  expect((await read(page, id)).biography).toEqual({ enabled: true, text: 'Born in a storm.' })
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(biography).toHaveValue('Born at sea.')
+  await back(page)
+
+  await add(page, /^Fictional social profile/)
+  await page.getByLabel('Username').fill('wren!')
+  await expect(page.getByRole('alert')).toContainText('uses a character that isn’t allowed')
+  await state(page, 'Not saved')
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByText('Check “Fictional social profile” before you publish')).toBeVisible()
+  await page.getByLabel('Username').fill('wren')
+  await state(page, 'Saved, only you can see it')
+  await expect(preview(page).getByText('@wren')).toBeVisible()
+  await back(page)
+
+  await add(page, /^Quizzes & results/)
+  await page.getByLabel('Result title').fill('The Lantern')
+  await page.getByLabel('Visibility').selectOption('public')
+  await page.getByRole('button', { name: 'Save result' }).click()
+  await expect(preview(page).getByText('The Lantern')).toBeVisible()
+  expect(await page.locator('.rd-site-panel').evaluate(panel => panel.scrollWidth - panel.clientWidth)).toBe(0)
+})
+
+test('the simple page editor keeps sections the mini site changed, and asks when both changed one', async ({ page, context }) => {
+  const id = await open(page, filled(), { biography: { enabled: true, text: 'Old' }, introduction: { enabled: true, text: 'Old' } })
+  const studio = await context.newPage()
+  await studio.goto(`/#character-profile/${id}`)
+  await studio.getByLabel('Short introduction').fill('From the simple page')
+  await add(page, /^Biography/)
+  await page.getByRole('textbox', { name: 'Biography' }).fill('From the mini site')
+  await state(page, 'Saved, only you can see it')
+  const save = studio.getByRole('button', { name: 'Save private draft' })
+  await save.click()
+  await expect(studio.getByText('Draft saved.')).toBeVisible()
+  const both = async () => { const draft = await read(page, id) as unknown as Record<string, { text: string }>; return [draft.introduction.text, draft.biography.text] }
+  expect(await both()).toEqual(['From the simple page', 'From the mini site'])
+
+  await page.getByRole('textbox', { name: 'Biography' }).fill('Mini again')
+  await expect.poll(both, { timeout: 8000 }).toEqual(['From the simple page', 'Mini again'])
+  await studio.locator('summary', { hasText: /^Biography$/ }).click()
+  await studio.getByRole('textbox', { name: 'Biography' }).fill('Simple again')
+  await save.click()
+  await expect(studio.getByRole('dialog')).toContainText('“Biography” changed somewhere else too')
+  await studio.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  expect(await both()).toEqual(['From the simple page', 'Mini again'])
+  await expect(studio.getByRole('textbox', { name: 'Biography' })).toHaveValue('Simple again')
+})
+
+test('a filled simple page becomes a mini site and back with nothing lost, showing only the pictures it uses', async ({ page }) => {
+  const id = await open(page), used = await upload(page, id), unused = await upload(page, id)
+  await write(page, id, {
+    introduction: { enabled: true, text: 'The keeper.' }, biography: { enabled: true, text: 'Born at sea.' }, basics: { enabled: true, pronouns: 'they/them', age: '34' },
+    personality: { enabled: true, summary: 'Stubborn.', traits: ['patient', 'loud'] }, quotes: { enabled: true, entries: ['Mind the lamp.'] }, trivia: { enabled: false, entries: ['Hidden for now'] },
+    moodboard: { enabled: false }, sectionOrder: ['quotes', 'biography'],
+  })
+  const { url } = await (await page.request.post(`/api/character-profiles/${id}/publish`, { headers: ORIGIN })).json() as { url: string }
+  const visit = async (address: string) => (await page.request.get(address)).text()
+  const before = await visit(url), { site: _, ...written } = await read(page, id)
+  expect(before).toContain('Mind the lamp.')
+
+  await page.reload()
+  await page.getByRole('button', { name: /^Sugar shop/ }).click()
+  await click(page, 'h1')
+  await page.locator('summary', { hasText: 'Header picture' }).click()
+  await page.getByRole('radio', { name: 'Picture 1' }).check({ force: true })
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByText('Your page is live.')).toBeVisible()
+  const home = await visit(url), pages = [home, ...await Promise.all([...new Set(home.match(/\/c\/[^"/]+\/p\/\w{6}/g))].map(visit))]
+  expect(home).toContain('data-frame=')
+  expect(pages.length).toBeGreaterThan(1)
+  for (const words of ['The keeper.', 'Born at sea.', 'they/them', 'patient', 'Mind the lamp.']) expect(pages.join('')).toContain(words)
+  expect(pages.join('')).not.toContain('Hidden for now')
+  expect(new Set([...pages.join('').matchAll(/\/m\/([\w-]+)/g)].map(([, picture]) => picture))).toEqual(new Set([used]))
+  expect(pages.join('')).not.toContain(unused)
+  expect((await page.request.get(`${url}/m/${unused}`)).status()).toBe(404)
+  expect((await page.request.get(`${url}/m/${used}`)).status()).toBe(200)
+
+  await page.getByRole('tab', { name: 'Look' }).click()
+  await page.locator('summary', { hasText: 'World and page type' }).click()
+  await page.getByRole('button', { name: 'Use the simple page' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Use the simple page' }).click()
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByText('Your page is live.')).toBeVisible()
+  expect(await visit(url)).toBe(before)
+  const { site, ...after } = await read(page, id)
+  expect(after).toEqual(written)
+  expect(site.pages).toHaveLength(2)
+})
+
+test('from nothing to a visited sub-page with only a keyboard', async ({ page, context }) => {
+  test.setTimeout(60_000)
+  await open(page)
+  const press = (key: string) => page.keyboard.press(key), type = (words: string) => page.keyboard.type(words)
+  /** Tabs on until the control has focus, as someone without a mouse has to. */
+  const go = async (target: ReturnType<Page['locator']>, key = 'Tab', on = page) => {
+    for (let n = 0; n < 80; n++) { if (await target.evaluate(element => element === document.activeElement).catch(() => false)) return; await on.keyboard.press(key) }
+    throw new Error(`Never reached ${target}`)
+  }
+  const tab = (name: string) => page.getByRole('tab', { name, exact: true })
+  await go(page.getByRole('button', { name: /^Cottage/ })); await press('Enter')
+  await go(page.getByRole('button', { name: /^Note/ })); await press('Enter')
+  await go(page.getByLabel('Words')); await type('She keeps the lighthouse.')
+
+  await go(tab('home'), 'Shift+Tab'); await press('ArrowLeft')
+  await go(page.locator('summary', { hasText: 'Add a page' })); await press('Enter')
+  await go(page.getByLabel('Name (optional)')); await type('her room')
+  await go(page.getByRole('button', { name: 'Add this page' })); await press('Enter')
+  await go(page.getByRole('button', { name: 'Add something' })); await press('Enter')
+  await go(page.getByRole('button', { name: /^Buttons/ })); await press('Enter')
+  await go(page.getByLabel('Words on the button')); await type('her tag')
+  await go(page.getByRole('textbox', { name: 'Web address' })); await type('wren.tumblr.com')
+
+  await go(tab('her room'), 'Shift+Tab'); await press('ArrowLeft')
+  await go(page.locator('summary[aria-label="More for her room"]')); await press('Enter')
+  const under = page.locator('.rd-site-more[open] select')
+  await go(under); await type('home')
+  await expect(page.getByRole('list', { name: 'Under home' })).toContainText('her room')
+
+  await go(page.getByRole('button', { name: 'Publish' }), 'Shift+Tab'); await press('Enter')
+  await expect(page.locator('#site-live')).toBeFocused()
+  await go(page.locator('#site-live a'))
+  const opened = context.waitForEvent('page'); await press('Enter')
+  const site = await opened
+  await expect(site.getByText('She keeps the lighthouse.')).toBeVisible()
+  await go(site.locator('.menu summary'), 'Tab', site); await site.keyboard.press('Enter')
+  await go(site.locator('.menu').getByRole('link', { name: 'her room' }), 'Tab', site); await site.keyboard.press('Enter')
+  await expect(site).toHaveURL(/\/p\/\w{6}$/)
+  await expect(site.getByRole('link', { name: /^her tag/ })).toHaveAttribute('href', 'https://wren.tumblr.com')
 })

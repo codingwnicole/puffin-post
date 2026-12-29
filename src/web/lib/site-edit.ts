@@ -1,17 +1,34 @@
-import { normalizeCharacterProfile, PROFILE_SECTION_LABELS, type CharacterProfile } from '../../shared/character-profile'
+import { characterProfileSchema, normalizeCharacterProfile, PROFILE_SECTION_LABELS, PROFILE_SECTION_ORDER, type CharacterProfile } from '../../shared/character-profile'
 import { newBlock, PIECE_TITLES, type CharacterSite, type SiteBlock, type SitePage, type SiteWorld } from '../../shared/character-site'
 import { WORLDS } from '../../shared/site-worlds'
 import { api } from './api'
 
 export const MENU_LIMIT = 8, PAGE_LIMIT = 16, PIECE_LIMIT = 20
 
-/** Saves the mini site into the character's draft and leaves the simple page's fields as they are now. */
-export async function sendSite(characterId: string, text: string, base: string | null) {
+type Part = keyof CharacterProfile
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+export const pickParts = (from: CharacterProfile, parts: Part[]) => Object.fromEntries(parts.map(part => [part, from[part]])) as Partial<CharacterProfile>
+export const changedParts = (mine: CharacterProfile, base: CharacterProfile) => (Object.keys(mine) as Part[]).filter(part => !same(mine[part], base[part]))
+
+/** The simple page and the mini site share one draft. Compares this copy, the one it started from and the stored one, part by part.
+ *  clash: parts changed both here and there. base: what to count changes from next, so parts left alone here are never written back. */
+export function weigh(mine: CharacterProfile, base: CharacterProfile, held: CharacterProfile) {
+  const changed = changedParts(mine, base)
+  return { changed, clash: changed.filter(part => !same(held[part], base[part]) && !same(held[part], mine[part])),
+    base: { ...base, ...pickParts(held, changed) } }
+}
+
+/** Sections with something in them that can't be saved: too long, too many lines, or a character that isn't allowed. */
+export const wrongSections = (profile: CharacterProfile) => PROFILE_SECTION_ORDER.filter(section => !characterProfileSchema.shape[section].safeParse(profile[section]).success)
+
+/** Saves what changed here into the character's draft and leaves the rest as it is there now. */
+export async function sendProfile(characterId: string, text: string, baseText: string | null) {
   const { draft } = await api<{ draft: Record<string, unknown> | null }>(`/character-profiles/${characterId}`)
-  const held = JSON.stringify(normalizeCharacterProfile(draft ?? {}).site)
-  if (held !== base && held !== text) return { saved: false as const, text: held, savedAt: held }
-  const saved = await api<CharacterProfile>(`/character-profiles/${characterId}/draft`, 'PUT', { ...draft, site: JSON.parse(text) as CharacterSite }, { keepalive: true })
-  return { saved: true as const, savedAt: JSON.stringify(saved.site) }
+  const mine = JSON.parse(text) as CharacterProfile, held = normalizeCharacterProfile(draft ?? {})
+  const { changed, clash, base } = weigh(mine, JSON.parse(baseText!) as CharacterProfile, held)
+  if (clash.length) return { saved: false as const, text: JSON.stringify(held), savedAt: JSON.stringify(base) }
+  await api(`/character-profiles/${characterId}/draft`, 'PUT', { ...draft, ...pickParts(mine, changed) }, { keepalive: true })
+  return { saved: true as const, savedAt: text }
 }
 
 /** What a piece is called in the editor: its name in the list of things to add. */
@@ -19,7 +36,7 @@ const KINDS = { ...PIECE_TITLES, note: 'Note', letter: 'Letter', sliders: 'Slide
 export const pieceKind = (block: SiteBlock) => block.kind === 'section' ? PROFILE_SECTION_LABELS[block.section] : KINDS[block.kind]
 export const pieceName = (block: SiteBlock) => block.title.trim() || (block.kind === 'note' && block.text.trim().slice(0, 30)) || pieceKind(block)
 
-const swap = <T,>(list: T[], a: number, b: number) => list.map((item, at) => at === a ? list[b] : at === b ? list[a] : item)
+export const swap = <T,>(list: T[], a: number, b: number) => list.map((item, at) => at === a ? list[b] : at === b ? list[a] : item)
 const setPages = (site: CharacterSite, pages: SitePage[]): CharacterSite => ({ ...site, pages })
 /** The pages a page is listed with: the menu, or the sub-pages of one menu page. */
 export const siblings = (site: CharacterSite, page: SitePage) => site.pages.filter(other => other.under === page.under)
@@ -77,8 +94,8 @@ const piece = (kind: SiteBlock['kind'], title: string): SiteBlock => ({ ...newBl
 export const newPage = (name: string, start: PageStart, world: SiteWorld): SitePage =>
   ({ id: newId(), name: name.trim() || (start === 'Empty' ? 'new page' : start.toLowerCase()), under: null, blocks: PAGE_STARTS[start](world) })
 
-/** One Undo step: the site as it was, and what the change after it was about. */
-export type Step = { site: CharacterSite; group: string; at: number }
+/** One Undo step: everything as it was, and what the change after it was about. */
+export type Step = { was: CharacterProfile; group: string; at: number }
 /** Changes to the same field without a pause become one step. The 30 latest are kept. */
 export function remember(steps: Step[], step: Step): Step[] {
   const last = steps.at(-1)

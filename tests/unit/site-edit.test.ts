@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { emptyCharacterProfile, type CharacterProfile } from '../../src/shared/character-profile'
 import { newBlock, siteSchema, type SiteBlock } from '../../src/shared/character-site'
-import { addPiece, copyPiece, lostButtons, movePage, movePiece, newPage, PAGE_STARTS, pagesInOrder, putUnder, remember, removePage, webAddress, type PageStart, type Step } from '../../src/web/lib/site-edit'
+import { addPiece, copyPiece, lostButtons, movePage, movePiece, newPage, PAGE_STARTS, pagesInOrder, putUnder, remember, removePage, webAddress, weigh, wrongSections, type PageStart, type Step } from '../../src/web/lib/site-edit'
 
 const page = (id: string, under: string | null = null, blocks: SiteBlock[] = []) => ({ id, name: id, under, blocks })
 const site = (...pages: ReturnType<typeof page>[]) => siteSchema.parse({ look: 'plain', pages })
@@ -39,10 +40,10 @@ describe('mini site editing', () => {
     expect(site(newPage(' ', start, 'fantasy')).pages[0].name).not.toBe('')
   })
   it('keeps 30 steps and joins quick changes to one field', () => {
-    const step = (group: string, at: number): Step => ({ site: { ...tree(), tagline: String(at) }, group, at })
+    const step = (group: string, at: number): Step => ({ was: { ...emptyCharacterProfile(), site: { ...tree(), tagline: String(at) } }, group, at })
     let steps: Step[] = []
     for (const at of [0, 500, 1400]) steps = remember(steps, step('title', at))
-    expect(steps.map(({ site }) => site.tagline)).toEqual(['0'])
+    expect(steps.map(({ was }) => was.site.tagline)).toEqual(['0'])
     steps = remember(remember(steps, step('text', 1500)), step('text', 2600))
     expect(steps).toHaveLength(3)
     for (let at = 0; at < 40; at++) steps = remember(steps, step('', at))
@@ -51,5 +52,21 @@ describe('mini site editing', () => {
   it('reads web addresses the way people type them', () => {
     expect(['ko-fi.com/me', ' http://a.test ', 'https://a.test/x?y=1#z'].map(webAddress)).toEqual(['https://ko-fi.com/me', 'https://a.test', 'https://a.test/x?y=1#z'])
     expect(['', 'hello', 'javascript:alert(1)', 'me@a.test', 'a b.test', 'a.test\\x'].map(webAddress)).toEqual(['', '', '', '', '', ''])
+  })
+  it('weighs two copies of a character part by part', () => {
+    const copy = (biography: string, introduction = '', tagline = ''): CharacterProfile => ({ ...emptyCharacterProfile(), biography: { enabled: true, text: biography }, introduction: { enabled: true, text: introduction }, site: { ...tree(), tagline } })
+    // The site changed here, the biography there: nothing clashes, and the biography isn't counted as changed here later.
+    const apart = weigh(copy('old', '', 'mine'), copy('old'), copy('new'))
+    expect(apart).toMatchObject({ changed: ['site'], clash: [], base: { biography: { text: 'old' } } })
+    expect(weigh(copy('mine'), copy('old'), copy('new')).clash).toEqual(['biography'])
+    expect(weigh(copy('same'), copy('old'), copy('same')).clash).toEqual([])
+    // Keeping this copy after a clash writes back only what was changed here.
+    const mine = copy('mine', 'untouched'), held = copy('new', 'theirs')
+    expect(weigh(mine, weigh(mine, copy('old', 'untouched'), held).base, held)).toMatchObject({ changed: ['biography'], clash: [] })
+  })
+  it('names the sections that cannot be saved', () => {
+    const profile = emptyCharacterProfile()
+    expect(wrongSections(profile)).toEqual([])
+    expect(wrongSections({ ...profile, social: { ...profile.social, username: 'not allowed!' }, personality: { ...profile.personality, traits: ['x'.repeat(61)] } })).toEqual(['personality', 'social'])
   })
 })

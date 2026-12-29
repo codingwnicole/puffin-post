@@ -1,17 +1,16 @@
 import { confirmAction } from '../lib/confirm'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { changedParts, pickParts, weigh } from '../lib/site-edit'
 import { api, clearDraftLocal, restoreDraftJson, saveDraftLocal } from '../lib/api'
-import { characterProfileSchema, emptyCharacterProfile, normalizeCharacterProfile, PROFILE_SECTION_LABELS, type CharacterProfile, type ProfileSection } from '../../shared/character-profile'
+import { characterProfileSchema, emptyCharacterProfile, normalizeCharacterProfile, PROFILE_SECTION_LABELS, PROFILE_SECTION_ORDER, type CharacterProfile, type ProfileSection } from '../../shared/character-profile'
+import ProfileSectionForm, { type SectionData } from '../components/ProfileSectionForms'
 
-type QuizSource = { id: string; title: string; sourceUrl: string; category: string; description: string; tags: string[] }
-type QuizResult = { id: string; quizSourceId: string | null; quizTitle: string | null; sourceUrl: string | null; resultTitle: string; resultText: string; notes: string; completedAt: string; visibility: 'private' | 'public' }
-type StudioData = { character: { id: string; name: string; card: { nickname?: string } | null }; draft: unknown; share: { slug: string; url: string; publishedAt: string | null; showMoodboard: number } | null; quizSources: QuizSource[]; quizResults: QuizResult[]; quicklinks: Array<{ id: string; label: string; url: string }> }
+type StudioData = { character: { id: string; name: string; card: { nickname?: string } | null }; draft: unknown; share: { slug: string; url: string; publishedAt: string | null; showMoodboard: number } | null } & SectionData
 
 type MoodboardItem = { id: string; kind: 'image' | 'pin'; pinId: string | null }
 
-const lines = (value: string) => value.split(/\r?\n/u).map(line => line.trim()).filter(Boolean)
+const TOGGLES: Record<ProfileSection, string> = { introduction: 'Show introduction', biography: 'Show biography', basics: 'Show details', personality: 'Show personality', relationships: 'Show relationships', wishlist: 'Show want to write', quotes: 'Show quotes', songs: 'Show theme songs', trivia: 'Show trivia', social: 'Show fictional profile', quizzes: 'Show public quiz results', quicklinks: 'Show my character quicklinks', moodboard: 'Show moodboard' }
 const lineText = (values: string[]) => values.join('\n')
-const dateInput = () => new Date().toISOString().slice(0, 10)
 
 export default function CharacterProfileStudioPage({ id }: { id: string }) {
   const [data, setData] = useState<StudioData | null>(null)
@@ -19,14 +18,16 @@ export default function CharacterProfileStudioPage({ id }: { id: string }) {
   // The last version the server has. Anything different is mirrored in this tab, so a failed save or leaving loses nothing.
   const [saved, setSaved] = useState<string | null>(null)
   const draftKey = `profile:${id}`, dirty = saved !== null && JSON.stringify(profile) !== saved
-  useEffect(() => { if (saved === null) return; if (dirty) saveDraftLocal(draftKey, JSON.stringify(profile)); else clearDraftLocal(draftKey) }, [draftKey, dirty, profile, saved])
+  useEffect(() => {
+    if (saved === null) return
+    if (dirty) saveDraftLocal(draftKey, JSON.stringify(pickParts(profile, changedParts(profile, JSON.parse(saved) as CharacterProfile)))) // only what was changed here
+    else clearDraftLocal(draftKey)
+  }, [draftKey, dirty, profile, saved])
   const [moodboardItems, setMoodboardItems] = useState<MoodboardItem[] | null>(null)
   const [moodboardError, setMoodboardError] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
-  const [sourceForm, setSourceForm] = useState({ title: '', sourceUrl: '', category: '', description: '', tagsText: '' })
-  const [resultForm, setResultForm] = useState({ id: '', quizSourceId: '', resultTitle: '', resultText: '', notes: '', completedAt: dateInput(), visibility: 'private' as 'private' | 'public' })
 
   async function reload() {
     setData(await api<StudioData>(`/character-profiles/${id}`))
@@ -81,10 +82,13 @@ export default function CharacterProfileStudioPage({ id }: { id: string }) {
     try {
       const checked = characterProfileSchema.safeParse(profile)
       if (!checked.success) throw new Error(`Check “${PROFILE_SECTION_LABELS[checked.error.issues[0].path[0] as ProfileSection] ?? 'your page'}”: something there is too long or in the wrong format.`)
-      // The mini site is edited on its own page, maybe in another tab, so what is stored there now is kept.
-      const { draft } = await api<StudioData>(`/character-profiles/${id}`)
-      await api(`/character-profiles/${id}/draft`, 'PUT', { ...checked.data, site: normalizeCharacterProfile(draft ?? {}).site })
-      setSaved(JSON.stringify(profile))
+      // The mini site saves into the same draft, maybe in another tab, so whatever wasn't changed here is kept as it is there.
+      const { draft, share } = await api<StudioData>(`/character-profiles/${id}`), stored = normalizeCharacterProfile(draft ?? {}, Boolean(share?.showMoodboard)), base = JSON.parse(saved!) as CharacterProfile
+      const { changed, clash } = weigh({ ...checked.data, site: base.site }, base, stored)
+      if (clash.length && !await confirmAction(`${clash.map(key => `“${PROFILE_SECTION_LABELS[key as ProfileSection] ?? 'Section order'}”`).join(' and ')} changed somewhere else too. Replace that with what is on this page?`, 'Replace')) return
+      const next = { ...stored, ...pickParts(checked.data, changed) }
+      await api(`/character-profiles/${id}/draft`, 'PUT', next)
+      setSaved(JSON.stringify(next)); setProfile(current => ({ ...next, ...pickParts(current, changedParts(current, profile)) })) // with anything typed since
       if (publish) {
         const result = await api<{ url: string; publishedAt: string }>(`/character-profiles/${id}/publish`, 'POST')
         setMessage(`Profile published: ${result.url}`)
@@ -106,30 +110,16 @@ export default function CharacterProfileStudioPage({ id }: { id: string }) {
     finally { setBusy(false) }
   }
 
-  async function saveSource(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(''); setMessage('')
-    try {
-      const source = await api<QuizSource & { reused?: boolean }>('/character-profiles/sources', 'POST', { title: sourceForm.title, sourceUrl: sourceForm.sourceUrl, category: sourceForm.category, description: sourceForm.description, tags: lines(sourceForm.tagsText) })
-      await reload(); setSourceForm({ title: '', sourceUrl: '', category: '', description: '', tagsText: '' }); setResultForm(current => ({ ...current, quizSourceId: source.id }))
-      setMessage(source.reused ? 'That quiz source was already saved; selected it for this result.' : 'Quiz source saved.')
-    } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) }
-  }
-
-  async function saveResult(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(''); setMessage('')
-    const payload = { quizSourceId: resultForm.quizSourceId || null, resultTitle: resultForm.resultTitle, resultText: resultForm.resultText, notes: resultForm.notes, completedAt: new Date(`${resultForm.completedAt}T12:00:00.000Z`).toISOString(), visibility: resultForm.visibility }
-    try {
-      await api(`/character-profiles/${id}/quizzes${resultForm.id ? `/${resultForm.id}` : ''}`, resultForm.id ? 'PUT' : 'POST', payload)
-      await reload(); setResultForm({ id: '', quizSourceId: '', resultTitle: '', resultText: '', notes: '', completedAt: dateInput(), visibility: 'private' }); setMessage('Quiz result saved.')
-    } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) }
+  /** Something saved on its own, such as a quiz result. False when it failed. */
+  async function act(work: () => Promise<string | void>) {
+    setBusy(true); setError(''); setMessage('')
+    try { const words = await work(); await reload(); if (words) setMessage(words); return true }
+    catch (problem) { setError((problem as Error).message); return false } finally { setBusy(false) }
   }
 
   if (error && !data) return <section><h1 className="page-heading">Public character profile</h1><p role="alert">{error}</p><a href={`#character/${id}`}>Back to character</a></section>
   if (!data) return <section aria-busy="true"><p role="status">Loading public page editor.</p></section>
 
-  // Tidied on blur, not per keystroke: trimming while typing ate every space and new line.
-  const listField = (label: string, value: string[], change: (value: string[]) => void, help: string) => <label className="sprint-field">{label}<textarea rows={4} value={lineText(value)} onChange={event => change(event.target.value.split('\n'))} onBlur={() => change(lines(lineText(value)))} /><span className="field-help">{help}</span></label>
-  const checkbox = (label: string, checked: boolean, onChange: (value: boolean) => void) => <label className="profile-module-toggle"><input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} /> {label}</label>
   function moveSection(key: ProfileSection, direction: -1 | 1) {
     const order = [...profile.sectionOrder], from = order.indexOf(key), to = from + direction
     if (to < 0 || to >= order.length) return
@@ -148,25 +138,11 @@ export default function CharacterProfileStudioPage({ id }: { id: string }) {
     <div className="profile-studio-grid">
       <div className="profile-studio-sections">
         <details className="tracking-card"><summary>Arrange public sections</summary><p className="field-help">Choose the order visitors see. Hidden or empty sections stay out of the public page.</p><ol className="rd-profile-section-order" aria-label="Public section order">{profile.sectionOrder.map((key, index) => <li key={key}><span>{PROFILE_SECTION_LABELS[key]}</span><div><button type="button" className="secondary-button" aria-label={`Move ${PROFILE_SECTION_LABELS[key]} up`} disabled={index === 0} onClick={() => moveSection(key, -1)}>Move up</button><button type="button" className="secondary-button" aria-label={`Move ${PROFILE_SECTION_LABELS[key]} down`} disabled={index === profile.sectionOrder.length - 1} onClick={() => moveSection(key, 1)}>Move down</button></div></li>)}</ol></details>
-        <details className="tracking-card" open><summary>Introduction</summary>{checkbox('Show introduction', profile.introduction.enabled, enabled => setModule('introduction', { ...profile.introduction, enabled }))}<label className="sprint-field">Short introduction<textarea rows={4} maxLength={800} value={profile.introduction.text} onChange={event => setModule('introduction', { ...profile.introduction, text: event.target.value })} /></label></details>
-        <details className="tracking-card"><summary>Biography</summary>{checkbox('Show biography', profile.biography.enabled, enabled => setModule('biography', { ...profile.biography, enabled }))}<label className="sprint-field">Biography<textarea rows={8} maxLength={6000} value={profile.biography.text} onChange={event => setModule('biography', { ...profile.biography, text: event.target.value })} /></label></details>
-        <details className="tracking-card"><summary>Character details</summary>{checkbox('Show details', profile.basics.enabled, enabled => setModule('basics', { ...profile.basics, enabled }))}<div className="sprint-form">{(['pronouns','age','birthday','occupation','location'] as const).map(field => <label className="sprint-field" key={field}>{field[0].toUpperCase()+field.slice(1)}<input maxLength={100} value={profile.basics[field]} onChange={event => setModule('basics', { ...profile.basics, [field]: event.target.value })} /></label>)}</div><p className="field-help">These are profile-specific fields; private character notes are never copied here.</p></details>
-        <details className="tracking-card"><summary>Personality & traits</summary>{checkbox('Show personality', profile.personality.enabled, enabled => setModule('personality', { ...profile.personality, enabled }))}<label className="sprint-field">Personality summary<textarea rows={5} maxLength={3000} value={profile.personality.summary} onChange={event => setModule('personality', { ...profile.personality, summary: event.target.value })} /></label>{listField('Traits', profile.personality.traits, traits => setModule('personality', { ...profile.personality, traits }), 'One trait per line.')}</details>
-        <details className="tracking-card"><summary>Relationships</summary>{checkbox('Show relationships', profile.relationships.enabled, enabled => setModule('relationships', { ...profile.relationships, enabled }))}{listField('Relationship notes', profile.relationships.entries, entries => setModule('relationships', { ...profile.relationships, entries }), 'One per line: name, relationship, a short note.')}</details>
-        <details className="tracking-card"><summary>Want to write</summary>{checkbox('Show want to write', profile.wishlist.enabled, enabled => setModule('wishlist', { ...profile.wishlist, enabled }))}{listField('Entries', profile.wishlist.entries, entries => setModule('wishlist', { ...profile.wishlist, entries }), "Plots and dynamics you'd like. One per line. Anyone with your page link can read this.")}</details>
-        <details className="tracking-card"><summary>Quotes</summary>{checkbox('Show quotes', profile.quotes.enabled, enabled => setModule('quotes', { ...profile.quotes, enabled }))}{listField('Quotes', profile.quotes.entries, entries => setModule('quotes', { ...profile.quotes, entries }), 'One quote per line.')}</details>
-        <details className="tracking-card"><summary>Theme songs</summary>{checkbox('Show theme songs', profile.songs.enabled, enabled => setModule('songs', { ...profile.songs, enabled }))}{listField('Songs', profile.songs.entries, entries => setModule('songs', { ...profile.songs, entries }), 'One song per line: title, artist, link if you like.')}</details>
-        <details className="tracking-card"><summary>Trivia & headcanons</summary>{checkbox('Show trivia', profile.trivia.enabled, enabled => setModule('trivia', { ...profile.trivia, enabled }))}{listField('Entries', profile.trivia.entries, entries => setModule('trivia', { ...profile.trivia, entries }), 'One fact or headcanon per line.')}</details>
-        <details className="tracking-card"><summary>Fictional social profile</summary>{checkbox('Show fictional profile', profile.social.enabled, enabled => setModule('social', { ...profile.social, enabled }))}<p className="field-help">A made-up character prop, not a connection to a real platform. It reuses the character's saved portrait as an avatar; posts are text and captions only. No platform logos or account sign-in.</p><div className="sprint-form"><label className="sprint-field">Profile format<select value={profile.social.format} onChange={event => setModule('social', { ...profile.social, format: event.target.value as CharacterProfile['social']['format'] })}><option value="short-posts">Short posts</option><option value="photo-journal">Photo journal</option><option value="media-shelf">Media shelf</option></select></label><label className="sprint-field">Display name<input maxLength={80} value={profile.social.displayName} onChange={event => setModule('social', { ...profile.social, displayName: event.target.value })} /></label><label className="sprint-field">Username<input maxLength={40} value={profile.social.username} onChange={event => setModule('social', { ...profile.social, username: event.target.value })} /></label><label className="sprint-field">Accent color<input type="color" value={profile.social.accentColor} onChange={event => setModule('social', { ...profile.social, accentColor: event.target.value })} /></label></div><label className="sprint-field">Bio<textarea rows={3} maxLength={500} value={profile.social.bio} onChange={event => setModule('social', { ...profile.social, bio: event.target.value })} /></label>{listField('Fictional posts / captions', profile.social.posts, posts => setModule('social', { ...profile.social, posts }), 'One post or caption per line.')}<div className="sprint-form"><label className="sprint-field">Followers (optional)<input type="number" min="0" max="999999999" value={profile.social.followers ?? ''} onChange={event => setModule('social', { ...profile.social, followers: event.target.value === '' ? null : Number(event.target.value) })} /></label><label className="sprint-field">Following (optional)<input type="number" min="0" max="999999999" value={profile.social.following ?? ''} onChange={event => setModule('social', { ...profile.social, following: event.target.value === '' ? null : Number(event.target.value) })} /></label></div></details>
-        <details className="tracking-card"><summary>Quizzes & results</summary>{checkbox('Show public quiz results', profile.quizzes.enabled, enabled => setModule('quizzes', { enabled }))}<p className="field-help">Each result is private unless you explicitly set it public below. Quiz screenshots are not supported in this version.</p><form className="stack-form" onSubmit={event => void saveSource(event)}><h3>Save a reusable quiz link</h3><label>Quiz title<input required maxLength={120} value={sourceForm.title} onChange={event => setSourceForm({ ...sourceForm, title: event.target.value })} /></label><label>Source URL<input type="url" required maxLength={2048} value={sourceForm.sourceUrl} onChange={event => setSourceForm({ ...sourceForm, sourceUrl: event.target.value })} placeholder="https://" /></label><label>Category<input maxLength={80} value={sourceForm.category} onChange={event => setSourceForm({ ...sourceForm, category: event.target.value })} /><span className="field-help">Such as personality or alignment.</span></label><label>Description<input maxLength={1000} value={sourceForm.description} onChange={event => setSourceForm({ ...sourceForm, description: event.target.value })} /></label><label>Tags (one per line)<textarea rows={2} maxLength={500} value={sourceForm.tagsText} onChange={event => setSourceForm({ ...sourceForm, tagsText: event.target.value })} /></label><button type="submit" disabled={busy}>{busy ? 'Saving.' : 'Save quiz source'}</button></form>{data.quizSources.length > 0 && <ul className="profile-quiz-sources">{data.quizSources.map(source => <li key={source.id}><div><strong>{source.title}</strong><a href={source.sourceUrl} target="_blank" rel="noopener noreferrer">Open source</a></div><button type="button" className="secondary-button" disabled={busy} onClick={async () => { if (!await confirmAction(`Remove ${source.title} from the quiz library? Existing results will stay, without the source link.`, 'Remove quiz link')) return; try { setBusy(true); await api(`/character-profiles/sources/${source.id}`, 'DELETE'); await reload() } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) } }}>Remove source</button></li>)}</ul>}<form className="stack-form" onSubmit={event => void saveResult(event)}><h3>{resultForm.id ? 'Edit quiz result' : 'Add a character result'}</h3><label>Quiz source<select value={resultForm.quizSourceId} onChange={event => setResultForm({ ...resultForm, quizSourceId: event.target.value })}><option value="">No saved source</option>{data.quizSources.map(source => <option key={source.id} value={source.id}>{source.title}</option>)}</select></label><label>Result title<input required maxLength={160} value={resultForm.resultTitle} onChange={event => setResultForm({ ...resultForm, resultTitle: event.target.value })} /></label><label>Result text<textarea rows={4} maxLength={5000} value={resultForm.resultText} onChange={event => setResultForm({ ...resultForm, resultText: event.target.value })} /></label><label>Private notes<textarea rows={3} maxLength={3000} value={resultForm.notes} onChange={event => setResultForm({ ...resultForm, notes: event.target.value })} /></label><label>Date completed<input type="date" required value={resultForm.completedAt} onChange={event => setResultForm({ ...resultForm, completedAt: event.target.value })} /></label><label>Visibility<select value={resultForm.visibility} onChange={event => setResultForm({ ...resultForm, visibility: event.target.value as 'private'|'public' })}><option value="private">Private</option><option value="public">Public profile</option></select></label><div className="actions"><button type="submit" disabled={busy}>{busy ? 'Saving.' : resultForm.id ? 'Update result' : 'Save result'}</button>{resultForm.id && <button type="button" className="secondary-button" onClick={() => setResultForm({ id: '', quizSourceId: '', resultTitle: '', resultText: '', notes: '', completedAt: dateInput(), visibility: 'private' })}>Cancel edit</button>}</div></form>{data.quizResults.length > 0 && <ul className="profile-quiz-sources">{data.quizResults.map(result => <li key={result.id}><div><strong>{result.resultTitle}</strong><span>{result.quizTitle ?? 'No source'} · {result.visibility} · {new Date(result.completedAt).toLocaleDateString()}</span></div><div className="actions"><button type="button" className="secondary-button" onClick={() => setResultForm({ id: result.id, quizSourceId: result.quizSourceId ?? '', resultTitle: result.resultTitle, resultText: result.resultText, notes: result.notes, completedAt: result.completedAt.slice(0, 10), visibility: result.visibility })}>Edit</button><button type="button" className="danger-button" disabled={busy} onClick={async () => { if (!await confirmAction(`Delete the result “${result.resultTitle}”?`, 'Delete result')) return; try { setBusy(true); await api(`/character-profiles/${id}/quizzes/${result.id}`, 'DELETE'); await reload() } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) } }}>Delete</button></div></li>)}</ul>}</details>
-        <details className="tracking-card"><summary>Saved links</summary>{checkbox('Show my character quicklinks', profile.quicklinks.enabled, enabled => setModule('quicklinks', { enabled }))}<p className="field-help">Only links already saved for this character are shown. Private notes and drafts are never published.</p>{data.quicklinks.map(link => <p key={link.id}><strong>{link.label}</strong> · {link.url}</p>)}</details>
-        <details className="tracking-card">
-          <summary>Moodboard</summary>
-          {checkbox('Show moodboard', profile.moodboard.enabled, enabled => setModule('moodboard', { enabled }))}
-          {moodboardError && <p role="alert" className="rd-profile-error">{moodboardError}</p>}
-          {moodboardItems?.length === 0 && <p className="field-help">Add an image or Pinterest pin to show this section.</p>}
-          <a className="text-action rd-studio-moodboard-link" href={`#character/${id}`}>Manage moodboard</a>
-        </details>
+        {PROFILE_SECTION_ORDER.map(section => <details key={section} className="tracking-card" open={section === 'introduction'}>
+          <summary>{section === 'quicklinks' ? 'Saved links' : PROFILE_SECTION_LABELS[section]}</summary>
+          <label className="profile-module-toggle"><input type="checkbox" checked={profile[section].enabled} onChange={event => setModule(section, { ...profile[section], enabled: event.target.checked } as CharacterProfile[typeof section])} /> {TOGGLES[section]}</label>
+          <ProfileSectionForm section={section} id={id} profile={profile} setModule={setModule} data={data} busy={busy} act={act} moodboard={{ empty: moodboardItems?.length === 0, error: moodboardError }} />
+        </details>)}
       </div>
       <aside className="profile-studio-preview" aria-label="Public profile preview"><section className="tracking-card"><p className="eyebrow">Preview · not published</p><h2><em>{title}</em></h2><p className="field-help">The character card remains the featured visual. <a href={`#character/${id}`}>View card preview</a></p>{previewSections.length ? previewSections.map(([heading, body]) => <article key={heading}><h3>{heading}</h3>{typeof body === 'string' ? <p>{body}</p> : body}</article>) : <p className="field-help">Enable and fill a section to see it here. Empty sections stay hidden.</p>}</section></aside>
     </div>
