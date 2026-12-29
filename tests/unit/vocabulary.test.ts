@@ -40,6 +40,10 @@ export function interfaceCopy(source: string): { line: number; text: string }[] 
     const text = node.type === 'TemplateElement' ? (node.value as { cooked: string }).cooked : node.value
     if (node.type === 'JSXText') add(node, String(text))
     else if ((node.type === 'Literal' || node.type === 'TemplateElement') && typeof text === 'string' && /[A-Z ]/.test(text) && !/^[/#.]/.test(text)) add(node, text)
+    // {n === 1 ? 'scene' : 'scenes'} as a child is copy too, though it is one lowercase word.
+    if (node.type === 'JSXElement') for (const child of (node as { children?: { expression?: Node & { consequent?: Node; alternate?: Node } }[] }).children ?? [])
+      if (child.expression?.type === 'ConditionalExpression') for (const side of [child.expression.consequent, child.expression.alternate])
+        if (side?.type === 'Literal' && typeof side.value === 'string' && !/[A-Z ]/.test(side.value)) add(side, side.value)
     Object.values(node).forEach(visit)
   }
   visit(parseSync('copy.tsx', source).program)
@@ -50,6 +54,9 @@ describe('one vocabulary', () => {
   it('sees text, labels and templates but not class names', () => {
     const copy = interfaceCopy('const a = <p className="scene card" title="A scene">Scenes {`${n} scenes left`}</p>').map(item => item.text)
     expect(copy).toEqual(['A scene', 'Scenes', 'scenes left'])
+  })
+  it('sees one-word choices such as plurals', () => {
+    expect(interfaceCopy("const a = <p>{n} {n === 1 ? 'scene' : 'scenes'}</p>").map(item => item.text)).toEqual(['scene', 'scenes'])
   })
   it('uses no retired term in interface copy', () => {
     const hits = files('src/web').flatMap(path => interfaceCopy(readFileSync(path, 'utf8')).flatMap(({ line, text }) => RETIRED.filter(([term]) => term.test(text)).map(([, use]) => `${path}:${line} use "${use}": ${text.slice(0, 120)}`)))

@@ -380,7 +380,8 @@ test('public profile follows the card palette and fills its media panels', async
   }
 })
 
-test('your-turn colors follow every selected dashboard palette in both modes', async ({ page }) => {
+// Plum on every palette since the 2026-12-29 critique: following the accent made the badge look like the "I replied" button.
+test('your-turn colors stay plum, apart from the accent, on every dashboard palette in both modes', async ({ page }) => {
   await mock(page)
   await page.goto('/#dashboard')
   await expect(page.locator('article.branch-card').first()).toBeVisible()
@@ -391,8 +392,9 @@ test('your-turn colors follow every selected dashboard palette in both modes', a
       const style = getComputedStyle(root)
       return { turn: style.getPropertyValue('--turn').trim(), accent: style.getPropertyValue('--accent').trim(), tint: style.getPropertyValue('--turn-t').trim(), highlight: style.getPropertyValue('--highlight').trim() }
     }, { mode, desk })
-    expect(colors.turn, `${desk} ${mode}`).toBe(colors.accent)
-    expect(colors.tint, `${desk} ${mode}`).toBe(colors.highlight)
+    expect([colors.turn, colors.tint], `${desk} ${mode}`).toEqual(mode === 'light' ? ['#86506A', '#F1E1E7'] : ['#DDA9C0', '#3A2A32'])
+    expect(colors.turn, `${desk} ${mode}`).not.toBe(colors.accent)
+    expect(colors.tint, `${desk} ${mode}`).not.toBe(colors.highlight)
   }
 })
 

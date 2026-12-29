@@ -2,7 +2,7 @@ import { confirmAction } from '../lib/confirm'
 import { useEffect, useState } from 'react'
 import type { Starter } from '../../db/repositories/starters'
 import type { InboxBranch } from '../../db/repositories/branches'
-import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal, type TrackingOptions } from '../lib/api'
+import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal, staleGet, type TrackingOptions } from '../lib/api'
 import { toast, undoStarterArchive } from '../lib/toast'
 import ThreadTitle from '../components/ThreadTitle'
 import { usePreviews } from '../lib/previews'
@@ -13,6 +13,8 @@ export default function StarterPage({ id }: { id:string }) {
   const [detail,setDetail] = useState<{ starter:Starter; branches:InboxBranch[] }>()
   const [options,setOptions] = useState<TrackingOptions>({ characters:[],partners:[] }), [error,setError] = useState('')
   const [premise,setPremise] = useState(''), [premiseBusy,setPremiseBusy] = useState(false), [premiseSaved,setPremiseSaved] = useState(false)
+  const [colors,setColors] = useState<{ id:string; color:string | null }[]>([])
+  useEffect(() => { let active = true; staleGet<typeof colors>('/characters').then(next => { if (active && Array.isArray(next)) setColors(next) }).catch(() => undefined); return () => { active = false } },[])
   usePreviews(detail?.branches ?? NO_BRANCHES, update => setDetail(current => current && { ...current, branches: current.branches.map(update) }))
   async function reload() { setDetail(await api(`/starters/${encodeURIComponent(id)}`)) }
   useEffect(() => {
@@ -67,6 +69,6 @@ export default function StarterPage({ id }: { id:string }) {
       {Boolean(detail.starter.archived) && <p className="field-help" role="status">{detail.starter.finishedAt ? 'This thread is finished. It lives in your Finished threads, out of counts and reminders, until you restore it.' : <>This thread is archived. It stays out of active counts and reminders; Tumblr updates continue to save here until you restore it.</>}</p>}
       <div className="tracking-card starter-premise"><label className="starter-premise-label" htmlFor="scene-summary">Premise</label><textarea id="scene-summary" rows={5} value={premise} onChange={e=>{ setPremise(e.target.value); saveDraftLocal(`premise:${id}`, e.target.value) }} placeholder="What is this thread about? Thread Buddy fills this in from the post; edit it freely. Sync never changes it."></textarea><div className="actions"><button onClick={savePremise} disabled={premiseBusy || premise === (detail.starter.premise || detail.starter.description || '')}>{premiseBusy ? 'Saving…' : 'Save premise'}</button>{premiseSaved && <span role="status">Summary saved</span>}</div></div>
       {detail.starter.rootBlogId !== 'manual' && <div className="tracking-card starter-latest"><p className="eyebrow">Latest reply · from Tumblr</p>{latestReply?.lastActivityAt ? <div className="space-y-2"><p className="preserve-lines">Last activity {new Date(latestReply.lastActivityAt).toLocaleString()}{latestReply.lastPoster ? ` · by ${latestReply.lastPoster}` : ''}</p>{latestReply.latestReplyExcerpt ? <p className="preserve-lines">{latestReply.latestReplyExcerpt}</p> : null}</div> : <p className="field-help">No Tumblr reply captured for this thread yet.</p>}</div>}
-      <StarterBranches starterId={id} branches={detail.branches} options={options} reload={reload} /></>}
+      <StarterBranches starterId={id} branches={detail.branches} options={options} reload={reload} color={colors.find(c => c.id === detail.starter.characterId)?.color} /></>}
   </section>
 }

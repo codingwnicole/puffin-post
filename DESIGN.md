@@ -164,7 +164,7 @@ A restrained warm-neutral palette with one sage accent and a small set of meanin
 - **Night desk** (night-paper, night-sheet, night-ink, night-meadow): the dark-mode equivalents. Every light token has a dark counterpart in `src/web/redesign.css`.
 
 ### Named Rules
-**The Turn Colour Rule.** Plum, blue and brown mean your turn, their turn and on hold. Never use them as decoration or for anything else.
+**The Turn Colour Rule.** Plum, blue and brown mean your turn, their turn and on hold. Never use them as decoration or for anything else. In code they are `--turn` (plum `#86506A`, dark `#DDA9C0`), `--wait` and `--dorm`; they stay the same on every desk theme.
 
 **The One Sage Button Rule.** Each region gets at most one filled sage button. Everything else is secondary, text or danger.
 
@@ -195,7 +195,7 @@ A restrained warm-neutral palette with one sage accent and a small set of meanin
 
 A three-column desk at wide sizes: folder-tab sidebar (256px), the sheet (fluid), and the desk rail (288px open, 72px collapsed) from 1280px and wider. Between 761px and 1279px there is no rail. At 760px and below the sidebar becomes a top bar plus a five-tab bottom bar, the sheet runs edge to edge with an 8px margin, and a slim focus bar appears above the tab bar while a focus timer runs.
 
-The sheet pads 28px by clamp(18px, 3vw, 44px) on desktop and 20px by 16px on phones. Spacing steps in 4px increments (4, 8, 12, 16, 24, 32); tight groups use 8-12px, sections 18-32px, with more space above a heading than below it. Card grids auto-fill at minmax(330px, 1fr). No page scrolls sideways at any width.
+The sheet pads 28px by clamp(18px, 3vw, 44px) on desktop and 20px by 16px on phones. Spacing steps in 4px increments (4, 8, 12, 16, 24, 32); tight groups use 8-12px, sections 18-32px, with more space above a heading than below it. Card grids auto-fill at minmax(330px, 1fr). No page scrolls sideways at any width. On phones the Dashboard folds sorting, filters, characters and partners into one "Sort and filter" line, so the first reply you owe shows without scrolling.
 
 The signed-out page is the exception: a centred sheet (max 1200px) with no sidebar.
 
