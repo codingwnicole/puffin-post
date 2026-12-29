@@ -7,6 +7,19 @@ import { openOnboardingTour } from '../components/OnboardingTour'
 import NotificationPreferences from '../components/NotificationPreferences'
 import ActivityRequirementsSettings from '../components/ActivityRequirementsSettings'
 import { StorySettings } from '../components/StorySoFar'
+import { backDay, isAway, type Away } from '../lib/away'
+
+const inputDay=(date:Date)=>date.toLocaleDateString('en-CA') // YYYY-MM-DD in the writer's own time zone
+function GoingAway(){
+ const [away,setAway]=useState<Away|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ useEffect(()=>{let active=true;api<Away|null>('/away').then(next=>{if(active)setAway(next)}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[])
+ async function send(write:()=>Promise<Away|null>){setBusy(true);setError('');try{setAway(await write())}catch(problem){setError((problem as Error).message)}finally{setBusy(false)}}
+ const gone=isAway(away),tomorrow=new Date(),latest=new Date();tomorrow.setDate(tomorrow.getDate()+1);latest.setFullYear(latest.getFullYear()+1)
+ return <section className="tracking-card rd-going-away" aria-labelledby="away-title"><h2 id="away-title">Going away</h2><p>Until the day you are back, counts read zero, no reminders are sent and waiting days stop adding up. Threads still update from Tumblr. Your RPs' activity rules keep their real deadlines.</p>
+ {gone&&<div className="rd-held"><p role="status">You're away until {backDay(away!)}. Counts and reminders are paused.</p><button type="button" className="secondary-button" disabled={busy} onClick={()=>void send(async()=>{await api('/away','DELETE');return null})}>I'm back</button></div>}
+ <form className="stack-form" onSubmit={e=>{e.preventDefault();const day=String(new FormData(e.currentTarget).get('day'));void send(()=>api<Away>('/away','PUT',{until:new Date(`${day}T00:00:00`).toISOString(),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone}))}}><label>I'm back on<input key={gone?away!.until:''} name="day" type="date" required min={inputDay(tomorrow)} max={inputDay(latest)} defaultValue={gone?inputDay(new Date(away!.until)):''}/></label><button disabled={busy}>Pause until then</button></form>
+ {error&&<p role="alert">{error}</p>}</section>
+}
 
 export default function SettingsPage(){
  const [settings,setSettings]=useState<any>(null),[joinerBusy,setJoinerBusy]=useState(false),[groups,setGroups]=useState<any[]>([]),[groupName,setGroupName]=useState(''),[password,setPassword]=useState(''),[message,setMessage]=useState(''),[deleteConfirm,setDeleteConfirm]=useState(''),[deletingAccount,setDeletingAccount]=useState(false),[cast,setCast]=useState<{id:string;name:string;color:string|null}[]>([]),[colorBusy,setColorBusy]=useState(false)
@@ -17,6 +30,7 @@ export default function SettingsPage(){
  {cast.length>0&&<section className="tracking-card"><h2>Character colours</h2><p>Each character's colour marks their cards, their filter button and their threads everywhere.</p>{cast.map(member=><ColorSwatches key={member.id} name={'settings-color-'+member.id} legend={member.name} value={member.color} disabled={colorBusy} onChange={async color=>{setColorBusy(true);try{await api('/characters/'+member.id,'PATCH',{color});setCast(current=>current.map(row=>row.id===member.id?{...row,color}:row))}catch(error){setMessage((error as Error).message)}finally{setColorBusy(false)}}}/>)}</section>}
  {settings?.titleJoiner&&<section className="tracking-card"><h2>Thread titles</h2><p>Threads are titled with their characters' names: yours first, then your partner's. Titles you type yourself never change.</p><label className="lane-filter">Between names<select value={settings.titleJoiner} disabled={joinerBusy} onChange={async e=>{const joiner=e.target.value;setJoinerBusy(true);try{await api('/settings/title-joiner','PUT',{joiner});setSettings({...settings,titleJoiner:joiner});setMessage('Thread titles updated.')}catch(error){setMessage((error as Error).message)}finally{setJoinerBusy(false)}}}><option value="×">× (your character × theirs)</option><option value="&">&amp; (your character &amp; theirs)</option></select></label><p><a href="#thread-titles">Review titles from older threads</a></p></section>}
  <section className="tracking-card"><h2>Feature tour</h2><p>A short tour of what each page does, with example content. It is not setup, and it creates no characters, threads or RPs.</p><button type="button" className="secondary-button" onClick={openOnboardingTour}>Take the feature tour</button></section>
+ <GoingAway/>
  <NotificationPreferences/>
  <section className="tracking-card"><h2>Password sign-in</h2><p>Use an 8+ character password alongside magic links.</p><form className="stack-form" onSubmit={async e=>{e.preventDefault();try{await api('/auth/password','POST',{password});setPassword('');setMessage('Password saved. You can now sign in with it.')}catch(error){setMessage((error as Error).message)}}}><label>Password<input value={password} onChange={e=>setPassword(e.target.value)} type="password" minLength={8} maxLength={200} autoComplete="new-password" required/></label><button>Save password</button></form></section>
  <section className="tracking-card"><h2>Discord DMs <small>Coming soon</small></h2><p>Discord will be an optional second delivery route after browser notifications. The bot connection and DM permission step will live here once the bot is online.</p><button className="secondary-button" disabled>Connect Discord — coming soon</button></section>

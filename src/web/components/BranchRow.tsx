@@ -8,6 +8,7 @@ import { useNativeDialog } from '../lib/dialog'
 import { toast, undoStarterArchive } from '../lib/toast'
 import { cardTilt, runSceneMove, useSceneMoving } from '../lib/motion'
 import { tumblrThreadHref } from '../lib/tumblr-links'
+import { tripOf, waitingDays } from '../lib/away'
 import StorySoFar, { StoryLine } from './StorySoFar'
 import ThreadRecap from './ThreadRecap'
 import ThreadTitle, { NameTheirCharacter } from './ThreadTitle'
@@ -25,7 +26,6 @@ export function TurnBadge({ status, pop = false }: { status: string; pop?: boole
 const cleanPartner = (value: string) => value.replace(/\.tumblr\.com$/i, '').replace(/^@/, '')
 
 export const STALE_DAYS = 14
-export const daysSince = (iso: string | null | undefined, now = Date.now()) => iso && !Number.isNaN(Date.parse(iso)) ? Math.max(0, Math.floor((now - Date.parse(iso)) / 86_400_000)) : null
 
 // showAvatar=false inside a character stack, whose header already shows the character. color: the character's own colour, if they picked one.
 export default function BranchRow({ branch, options, onChange, showAvatar = true, color = null, index }: { index?: number; branch: InboxBranch; options: TrackingOptions; onChange: () => Promise<void>; showAvatar?: boolean; color?: string | null }) {
@@ -180,7 +180,7 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
   // ponytail: the excerpt Tumblr refresh already stored; no placeholder sentence when there is nothing to show.
   const excerpt = branch.latestReplyExcerpt || branch.description
   const displayedStatus = archived ? 'archived' : status
-  const days = archived ? null : daysSince(branch.lastActivityAt ?? branch.createdAt)
+  const days = archived ? null : waitingDays(branch.lastActivityAt ?? branch.createdAt, tripOf(branch))
   const stale = status === 'your_turn' && days !== null && days >= STALE_DAYS
   const tumblr = isManual ? null : tumblrHref()
   const turnButtons = (extraClass = '') => status === 'your_turn'

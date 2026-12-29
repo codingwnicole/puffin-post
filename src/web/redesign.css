@@ -1466,3 +1466,10 @@ label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
 .rd-partner-blogs button{flex-shrink:0}
 .rd-partner-blogs span{min-width:0}
 .rd-partner [role=status]:empty{position:absolute}
+
+/* Going away: the Home notice, and the line holding back owed threads after a return. */
+.rd-away,.rd-held{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.rd-away{margin:0 0 18px;padding:14px 18px;border-radius:var(--r-sheet);background:var(--surface);box-shadow:var(--e1)}
+.rd-held{margin:12px 0 0}
+.rd-away p,.rd-held p{margin:0}
+@media (pointer:coarse){.rd-shell main :is(.rd-away,.rd-held,.rd-going-away) :is(button,input){min-height:44px}}
