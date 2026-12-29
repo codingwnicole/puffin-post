@@ -1,9 +1,11 @@
 import { z } from 'zod'
+import { PROFILE_SECTION_ORDER, siteSchema } from './character-site'
+
+export { PROFILE_SECTION_ORDER }
 
 const text = (max: number) => z.string().trim().max(max)
 const entryList = (maxItems: number, maxLength: number) => z.array(text(maxLength)).max(maxItems)
 const emptyTextSection = (maxLength: number) => z.object({ enabled: z.boolean().default(false), text: text(maxLength).default('') }).strict().default({ enabled: false, text: '' })
-export const PROFILE_SECTION_ORDER = ['introduction','biography','basics','personality','relationships','wishlist','quotes','songs','trivia','social','quizzes','quicklinks','moodboard'] as const
 export type ProfileSection = typeof PROFILE_SECTION_ORDER[number]
 export const PROFILE_SECTION_LABELS: Record<ProfileSection, string> = {
   introduction: 'Introduction', biography: 'Biography', basics: 'Character details', personality: 'Personality & traits',
@@ -44,6 +46,7 @@ export const characterProfileSchema = z.object({
     following: z.number().int().min(0).max(999_999_999).nullable().default(null),
     posts: entryList(12, 500).default([]),
   }).strict().default({ enabled: false, format: 'short-posts', displayName: '', username: '', bio: '', accentColor: '#687e70', followers: null, following: null, posts: [] }),
+  site: siteSchema.prefault({}),
 }).strict()
 
 export type CharacterProfile = z.infer<typeof characterProfileSchema>

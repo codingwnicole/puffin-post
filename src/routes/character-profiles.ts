@@ -104,7 +104,10 @@ export function characterProfileRoutes() {
     let profile: CharacterProfile
     try { profile = normalizeCharacterProfile(draft, Boolean(legacyShare?.showMoodboard)) }
     catch { throw new HTTPException(400, { message: 'Check the public profile sections' }) }
-    await scope.db.prepare('UPDATE characters SET profile_draft_json=? WHERE workspace_id=? AND id=?').bind(JSON.stringify(profile), scope.workspaceId, id).run()
+    const json = JSON.stringify(profile)
+    // D1 rows stop at 2,000,000 bytes, well under what every piece filled to its limit would need.
+    if (new TextEncoder().encode(json).length > 1_900_000) throw new HTTPException(413, { message: 'This page is too big to save. Shorten or remove a few pieces.' })
+    await scope.db.prepare('UPDATE characters SET profile_draft_json=? WHERE workspace_id=? AND id=?').bind(json, scope.workspaceId, id).run()
     return c.json(profile)
   })
 
