@@ -27,16 +27,12 @@ function png(color: [number, number, number]): Buffer {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', Buffer.alloc(0))])
 }
 
-async function signup(page: Page, tag: string) {
-  await createSignedInUser(page, { email: `${tag}-${Date.now()}@example.test` })
-}
-
 test('profile page: moodboard, pin, reorder, remove, board link, click-to-load playlist', async ({ browser }) => {
   const ctx = await browser.newContext({ baseURL: APP, viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'cf-connecting-ip': '10.3.' + Math.floor(Math.random() * 250) + '.' + Math.floor(Math.random() * 250) } })
   // Tests never depend on the internet: third-party embed hosts get an empty 200.
   await ctx.route(/(open\.spotify\.com|youtube-nocookie\.com|embed\.music\.apple\.com|assets\.pinterest\.com)/, route => route.fulfill({ status: 200, contentType: 'text/html', body: '' }))
   const page = await ctx.newPage()
-  await signup(page, 'profile')
+  await createSignedInUser(page)
   const { id } = await (await page.request.post('/api/characters', { data: { name: 'Wren Marlowe' }, headers: ORIGIN })).json() as { id: string }
 
   // Enter through the Details card title (the link that used to point at the archived-only shortcut page).

@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Page } from '@playwright/test'
 
@@ -19,12 +19,31 @@ function sqlString(value: string): string { return `'${value.replaceAll("'", "''
 type Seed = { email: string; userId: string; workspaceId: string; cookie: string }
 
 // Seeding runs wrangler, a second process on the local SQLite file, and the app's own writes fail with
-// SQLITE_BUSY while it holds the lock. One run per test hit that often, so each worker seeds a batch.
-const BATCH = 25
+// SQLITE_BUSY while it holds the lock. So every user is made before the first test (global-setup.ts),
+// and a worker claims a batch by renaming its file, which only one worker can do.
+const BATCH = 25, BATCHES = 24
+const seedDir = () => resolve(process.cwd(), 'node_modules/.cache/e2e-users')
 const spare: Seed[] = []
 
-function newSeed(email = `e2e-${randomUUID()}@example.test`): { seed: Seed; sql: string } {
-  const userId = randomUUID(), workspaceId = randomUUID(), token = randomBytes(32).toString('hex')
+export async function seedUsers() {
+  const batches = Array.from({ length: BATCHES }, () => Array.from({ length: BATCH }, () => newSeed()))
+  await runSeed(batches.flat().map(item => item.sql).join(';'))
+  rmSync(seedDir(), { recursive: true, force: true })
+  mkdirSync(seedDir(), { recursive: true })
+  batches.forEach((batch, n) => writeFileSync(resolve(seedDir(), `${n}.json`), JSON.stringify(batch.map(item => item.seed))))
+}
+
+function claimBatch(): Seed[] {
+  for (const name of readdirSync(seedDir()).filter(file => file.endsWith('.json'))) {
+    const from = resolve(seedDir(), name), mine = `${from}.taken`
+    try { renameSync(from, mine) } catch { continue } // another worker got it first
+    return JSON.parse(readFileSync(mine, 'utf8')) as Seed[]
+  }
+  throw new Error('Out of E2E users. Raise BATCHES in auth-fixture.ts.')
+}
+
+function newSeed(): { seed: Seed; sql: string } {
+  const email = `e2e-${randomUUID()}@example.test`, userId = randomUUID(), workspaceId = randomUUID(), token = randomBytes(32).toString('hex')
   const tokenHash = createHash('sha256').update(token).digest('hex')
   const signature = createHmac('sha256', sessionSecret()).update(token).digest('hex')
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60_000).toISOString()
@@ -42,7 +61,7 @@ async function runSeed(sql: string) {
   // wrangler.cmd path at the first space (a checkout under "D:\0. git projects\..." failed every seed).
   const wrangler = resolve(process.cwd(), 'node_modules', 'wrangler', 'bin', 'wrangler.js')
   // SQL goes in a file, so no quoting of it on any platform.
-  // Parallel workers share one local SQLite file, so a locked database is retried.
+  // The dev server has the same SQLite file open, so a locked database is retried.
   mkdirSync(resolve(process.cwd(), 'test-results'), { recursive: true })
   const sqlFile = `test-results/seed-${randomUUID()}.sql`
   writeFileSync(resolve(process.cwd(), sqlFile), sql + ';')
@@ -59,13 +78,9 @@ async function runSeed(sql: string) {
   } finally { rmSync(resolve(process.cwd(), sqlFile), { force: true }) }
 }
 
-export async function createSignedInUser(page: Page, options: { email?: string; password?: string; skipPasswordSetup?: boolean } = {}) {
+export async function createSignedInUser(page: Page, options: { password?: string; skipPasswordSetup?: boolean } = {}) {
   const password = options.password ?? 'correct horse battery'
-  if (options.email || !spare.length) {
-    const batch = options.email ? [newSeed(options.email)] : Array.from({ length: BATCH }, () => newSeed())
-    await runSeed(batch.map(item => item.sql).join(';'))
-    spare.push(...batch.map(item => item.seed))
-  }
+  if (!spare.length) spare.push(...claimBatch())
   const { email, userId, workspaceId, cookie } = spare.pop()!
   // Current Chromium rejects a Secure cookie set against an http:// URL; localhost still sends it over http.
   await page.context().addCookies([{ name: '__Host-threadums_session', value: cookie, url: APP.replace('http:', 'https:'), secure: true, httpOnly: true, sameSite: 'Lax' }])
