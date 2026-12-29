@@ -2,20 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { emptyCharacterProfile, type CharacterProfile } from '../../src/shared/character-profile'
 import { contrast, newBlock, siteSchema, SITE_LOOKS, type CharacterSite, type SiteBlock } from '../../src/shared/character-site'
 import { renderSections } from '../../src/shared/profile-sections'
-import { renderSite, resolveStyle, type SiteInput } from '../../src/shared/site-page'
+import { hasPage, renderSite, resolveStyle, type SiteInput } from '../../src/shared/site-page'
 
 const PICTURE = '7b1c8a52-6b0e-4c55-9d0a-0d6b8f1f2a11'
 const site = (value: Record<string, unknown>): CharacterSite => siteSchema.parse({ look: 'plain', ...value })
 const page = (id: string, name: string, ...blocks: SiteBlock[]) => ({ id, name, blocks })
 const block = (kind: SiteBlock['kind'], value: Record<string, unknown>) => ({ ...newBlock(kind, 'other'), ...value }) as SiteBlock
 
-function render(value: Record<string, unknown>, input: Partial<SiteInput> = {}): string {
+function siteInput(value: Record<string, unknown>, input: Partial<SiteInput> = {}): SiteInput {
   const profile: CharacterProfile = { ...(input.profile ?? emptyCharacterProfile()), site: site(value) }
-  return renderSite({
+  return {
     name: 'Wren', pageId: null, portraitUrl: null, pictureUrl: id => `/m/${id}`, pageHref: id => `/p/${id}`,
     cardHtml: '', musicHtml: '', sections: renderSections(profile, { name: 'Wren', portraitUrl: null, moodboard: '' }), head: '', footer: '', ...input, profile,
-  })
+  }
 }
+const render = (value: Record<string, unknown>, input?: Partial<SiteInput>) => renderSite(siteInput(value, input))
 
 describe('character mini sites', () => {
   it.each(SITE_LOOKS)('%s is readable', look => {
@@ -97,6 +98,31 @@ describe('character mini sites', () => {
     }
     for (const dress of ['envelope', 'sealed', 'scroll', 'telegram', 'datafile'])
       expect(render({ pages: [page('aaaaaa', 'home', block('letter', { dress, text: 'Dear you' }))] })).toMatch(new RegExp(`<details class="letter" data-dress="${dress}"><summary>`))
+  })
+
+  it('steps names down one heading at a time', () => {
+    const people = [{ name: 'Ines', role: '', note: '', link: '', pictureId: '' }], items = [{ icon: '', name: 'Keys', note: '' }]
+    const titled = render({ pages: [page('aaaaaa', 'home', block('people', { title: 'Us', people }), block('pockets', { title: 'Bag', items }))] })
+    expect(titled).toContain('<h3>Ines</h3>')
+    expect(titled).toContain('<h3>Keys</h3>')
+    const untitled = render({ pages: [page('aaaaaa', 'home', block('people', { title: '', people }), block('pockets', { title: '', items }))] })
+    expect(untitled).toContain('<h2>Ines</h2>')
+    expect(untitled).toContain('<h2>Keys</h2>')
+    expect(untitled).not.toContain('<h3')
+  })
+
+  it('links a person only to an https address', () => {
+    const input = siteInput({ pages: [page('aaaaaa', 'home', block('people', { people: [{ name: 'Ines', role: '', note: '', link: '', pictureId: '' }] }))] })
+    const person = (input.profile.site.pages[0].blocks[0] as Extract<SiteBlock, { kind: 'people' }>).people[0]
+    for (const link of ['javascript:alert(1)', 'http://a.test/', ' https://a.test/']) { person.link = link; expect(renderSite(input)).not.toContain('<a ') }
+    person.link = 'HTTPS://a.test/'
+    expect(renderSite(input)).toContain('<a href="HTTPS://a.test/" target="_blank" rel="noopener noreferrer">Ines</a>')
+  })
+
+  it('knows which pages a visitor can open', () => {
+    const input = siteInput({ pages: [page('aaaaaa', 'about', block('note', { text: 'Hello' })), page('bbbbbb', 'bare', block('note', { title: 'Soon' })), page('cccccc', 'song', block('music', {}))] })
+    expect(['aaaaaa', 'bbbbbb', 'cccccc', 'zzzzzz'].map(id => hasPage(input, id))).toEqual([true, false, false, false])
+    expect(hasPage({ ...input, musicHtml: '<p>La</p>' }, 'cccccc')).toBe(true)
   })
 
   it('reads sliders aloud and loads only the lettering it uses', () => {

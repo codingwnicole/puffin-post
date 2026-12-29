@@ -54,6 +54,7 @@ const TAPE = '<svg class="cassette" viewBox="0 0 200 124" aria-hidden="true"><re
 
 /** One piece's contents, or an empty string when a visitor would find nothing in it. */
 function contents(block: SiteBlock, input: SiteInput): string {
+  const h = block.title ? 'h3' : 'h2' // names step up a level when the piece has no title above them
   switch (block.kind) {
     case 'note': return prose(block.text)
     case 'facts': {
@@ -70,15 +71,15 @@ function contents(block: SiteBlock, input: SiteInput): string {
       const picture = person.pictureId && input.pictureUrl(person.pictureId)
       if (!(person.name || person.role || person.note || picture)) return ''
       const face = picture ? `<img src="${e(picture)}" alt="" loading="lazy">` : `<span class="initial" aria-hidden="true">${e([...person.name][0] ?? '?')}</span>`
-      const name = person.link ? `<a href="${e(person.link)}" target="_blank" rel="noopener noreferrer">${e(person.name || person.role || 'Visit their page')}</a>` : e(person.name)
-      return `>${face}<div>${name && `<h3>${name}</h3>`}${span('role', person.role)}${prose(person.note)}</div>`
+      const name = /^https:\/\//iu.test(person.link) ? `<a href="${e(person.link)}" target="_blank" rel="noopener noreferrer">${e(person.name || person.role || 'Visit their page')}</a>` : e(person.name)
+      return `>${face}<div>${name && `<${h}>${name}</${h}>`}${span('role', person.role)}${prose(person.note)}</div>`
     }))
     case 'snapshots': return items('ul', 'snapshots', block.pictures.map(picture => {
       const url = picture.pictureId && input.pictureUrl(picture.pictureId)
       return url ? `><figure><img src="${e(url)}" alt="${e(picture.caption)}" loading="lazy">${picture.caption && `<figcaption>${e(picture.caption)}</figcaption>`}</figure>` : ''
     }))
     case 'pockets': return items('ul', 'pockets', block.items.map(item => item.icon || item.name || item.note
-      ? `><span class="pocket" aria-hidden="true"><i>${e(item.icon)}</i></span><div>${item.name && `<h3>${e(item.name)}</h3>`}${prose(item.note)}</div>` : ''))
+      ? `><span class="pocket" aria-hidden="true"><i>${e(item.icon)}</i></span><div>${item.name && `<${h}>${e(item.name)}</${h}>`}${prose(item.note)}</div>` : ''))
     case 'messages': {
       const names = { them: block.with || 'Them', me: input.name }
       const lines = items('ol', 'lines', block.lines.map(line => line.text
@@ -99,14 +100,19 @@ function piece(block: SiteBlock, html: string): string {
   return `<section class="sheet piece ${block.width}" data-kind="${block.kind}">${title && `<h2><span>${e(title)}</span></h2>`}<div class="in">${html}</div></section>`
 }
 
+const drawPages = (input: SiteInput) => input.profile.site.pages.map((page: SitePage) => ({ page, html: page.blocks.map(block => {
+  const html = contents(block, input)
+  return html && piece(block, html)
+}).join('') }))
+
+/** Whether a visitor can open this page: it exists and has something on it, so it is in the menu. */
+export const hasPage = (input: SiteInput, pageId: string): boolean => drawPages(input).some(({ page, html }) => page.id === pageId && html !== '')
+
 /** A whole page of a character's mini site. Pure, so the Worker and the editor's preview draw the same thing. */
 export function renderSite(input: SiteInput): string {
   const { name, profile: { site } } = input
   const style = resolveStyle(site)
-  const pages = site.pages.map((page: SitePage) => ({ page, html: page.blocks.map(block => {
-    const html = contents(block, input)
-    return html && piece(block, html)
-  }).join('') }))
+  const pages = drawPages(input)
   const filled = pages.filter(({ html }) => html)
   const here = pages.find(({ page }) => page.id === input.pageId) ?? filled[0] ?? pages[0]
   const menu = filled.length > 1 ? `<nav class="menu" aria-label="Pages">${filled.map(({ page }) =>
