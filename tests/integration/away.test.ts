@@ -130,3 +130,29 @@ it('keeps syncing threads while away', async () => {
   const { branches } = await json(`/api/starters/${starter.id}`)
   expect(branches.find((row: any) => row.id === branch.id)).toMatchObject({ latestPostId: 'reply-1', refreshError: null })
 })
+
+it('nudges for reminders the writer set, never just for owing a reply', async () => {
+  const { env, fetcher } = await pushSetup()
+  await fixture.env.DB.batch([fixture.env.DB.prepare('UPDATE reply_branches SET next_check_at=NULL'), fixture.env.DB.prepare('DELETE FROM reply_drafts')])
+  vi.stubGlobal('fetch', fetcher)
+  await sendDuePushes(env)
+  expect(fetcher).not.toHaveBeenCalled()
+  await fixture.env.DB.batch([
+    fixture.env.DB.prepare('UPDATE reply_branches SET next_check_at=?').bind(days(-1)),
+    fixture.env.DB.prepare("UPDATE characters SET state='archived' WHERE id='character-a'"),
+  ])
+  await sendDuePushes(env)
+  expect(fetcher).not.toHaveBeenCalled()
+  await fixture.env.DB.prepare("UPDATE characters SET state='active' WHERE id='character-a'").run()
+  await sendDuePushes(env)
+  expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+it('does not let devices it skips use up the batch', async () => {
+  const { env, fetcher } = await pushSetup()
+  await fixture.env.DB.batch(Array.from({ length: 9 }, (_, i) =>
+    fixture.env.DB.prepare("INSERT INTO push_subscriptions (id,workspace_id,user_id,endpoint) VALUES (?,'a','a',?)").bind(`0${i}`, `https://blocked.example.com/${i}`)))
+  vi.stubGlobal('fetch', fetcher)
+  await sendDuePushes(env)
+  expect(fetcher.mock.calls.map(call => call[0])).toEqual(['https://fcm.googleapis.com/a'])
+})
