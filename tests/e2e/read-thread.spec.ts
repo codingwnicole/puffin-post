@@ -78,3 +78,12 @@ for (const hand of [false, true]) test(`"Read it through" on a finished thread's
     await expect(page.getByRole('article')).toHaveCount(2)
   }
 })
+
+test('a post without words says where to see it, and alone gives nothing to download', async ({ page }) => {
+  await mock(page, { thread: { json: { ...THREAD, posts: [POSTS[0], { ...POSTS[1], text: '' }] } } })
+  await page.goto('/#read/b1')
+  const mine = page.getByRole('article').last()
+  await expect(mine).toContainText('No words in this post.', { timeout: 15000 })
+  await expect(mine.getByRole('link', { name: 'Open it on Tumblr.' })).toHaveAttribute('href', POSTS[1].url)
+  await expect(page.getByRole('button', { name: 'Download my replies' })).toHaveCount(0)
+})

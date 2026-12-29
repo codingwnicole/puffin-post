@@ -5,6 +5,8 @@ export interface ChainTarget {
   /** The last post the current summary covers; reading stops there. */
   covered: string | null
   maxFetches: number
+  /** Also return posts with no words (pictures, blank reblogs), for showing the thread rather than summarising it. */
+  keepEmpty?: boolean
 }
 /** `continues`: posts holds only what came after `covered`. `gaps`: some posts between these could not be read. */
 export interface Chain { posts: ChainPost[]; continues: boolean; gaps: boolean }
@@ -59,7 +61,7 @@ export async function readChain(client: Pick<TumblrClient, 'getPost'>, target: C
   for (const post of posts.slice(start + 1)) {
     gap ||= Boolean(post.gapBefore)
     // Blank reblogs and image-only posts have nothing to summarise.
-    if (!post.text) continue
+    if (!post.text && !target.keepEmpty) continue
     kept.push(gap ? { ...post, gapBefore: true } : post)
     gap = false
   }

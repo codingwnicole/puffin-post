@@ -86,3 +86,18 @@ it('refuses a thread added by hand, and a twenty-first read in an hour', async (
   for (let n = 0; n < 20; n++) expect((await read(id)).status).toBe(200)
   expect((await read(id)).status).toBe(429)
 }, 30_000)
+
+it('keeps picture-only posts, and says to connect again when Tumblr refuses the token', async () => {
+  const opener = sim.start('a', 'Ann lit the lamp.')
+  const theirs = sim.reply('bea', opener, '')
+  const mine = sim.reply('a', theirs, '')
+  const id = await track(sim.reply('bea', mine, 'Bea saw it.'))
+  const body = await (await read(id)).json() as any
+  expect(body.posts.map((post: any) => [post.url, post.text])).toEqual([[sim.url(opener), 'Ann lit the lamp.'], [sim.url(theirs), ''], [sim.url(mine), ''], [expect.any(String), 'Bea saw it.']])
+  const recap = await (await fixture.request(`/api/branches/${id}/recap`)).json() as any
+  expect(recap.posts).toBe(2)
+  globalThis.fetch = (async () => new Response('{}', { status: 401 })) as typeof fetch
+  const refused = await read(id)
+  expect(refused.status).toBe(409)
+  expect(await refused.text()).toBe('Connect Tumblr again to read this thread.')
+})

@@ -150,11 +150,20 @@ it("keeps the writer's own post when nobody else is in the chain", async () => {
   expect(await (await latest('mine')).json()).toEqual({ blog: 'a.tumblr.com', text: 'Ann lit the lamp.', url: sim.url(opener), isOpener: true })
 })
 
-it.each([401, 500])('calls a Tumblr %i an outage, not a missing post', async status => {
+it.each([500])('calls a Tumblr %i an outage, not a missing post', async status => {
   const { sim, opener } = await tumblrThread()
   const branchId = await track(sim, sim.reply('bea', opener, 'Bea saw it.'), 'bea')
   globalThis.fetch = (async () => new Response('{}', { status })) as typeof fetch
   const response = await latest(branchId)
   expect(response.status).toBe(502)
   expect(await response.text()).toBe("Tumblr didn't answer. Try again in a minute.")
+})
+
+it('asks to connect again when Tumblr refuses the token', async () => {
+  const { sim, opener } = await tumblrThread()
+  const branchId = await track(sim, sim.reply('bea', opener, 'Bea saw it.'), 'bea')
+  globalThis.fetch = (async () => new Response('{}', { status: 401 })) as typeof fetch
+  const response = await latest(branchId)
+  expect(response.status).toBe(409)
+  expect(await response.text()).toBe('Connect Tumblr again to read their reply here.')
 })

@@ -13,9 +13,11 @@ const link = (url: string | null, label: string) => url && /^https?:\/\//i.test(
 export function keepsakeHtml({ title, characterName, posts }: { title: string; characterName: string; posts: ThreadPost[] }): string {
   const body = posts.map(post => {
     const blog = escapeHtml(post.blog ?? 'Deleted blog')
+    const words = post.own ?? post.text
+    const none = `No words in this post.${post.url ? ` ${link(post.url, 'Open it on Tumblr.')}` : ''}`
     const entry = post.mine
-      ? `<article><h2>${link(post.url, blog)}</h2><p class="words">${escapeHtml(post.own ?? post.text)}</p></article>`
-      : `<p>${link(post.url, `Post by ${blog}`)}</p>`
+      ? `<article><h2>${link(post.url, blog)}</h2><p class="words">${words ? escapeHtml(words) : none}</p></article>`
+      : `<p>${link(post.url, `Post by ${blog}`)}</p>${words ? '' : `\n<p>${none}</p>`}`
     return (post.gapBefore ? "<p>Some posts here couldn't be read.</p>\n" : '') + entry
   }).join('\n')
   return `<!doctype html>

@@ -24,3 +24,13 @@ it("leaves out an ask's question and any link that is not http", () => {
   expect(html).not.toMatch(/THEIR QUESTION|PARTNER WORDS|javascript:/)
   expect(html).toContain("Some posts here couldn't be read.")
 })
+
+it('says where a post has no words, and links to it', () => {
+  const html = keepsakeHtml({ ...thread, posts: [
+    { blog: 'me.tumblr.com', text: '', url: 'https://me.tumblr.com/post/3', mine: true },
+    { blog: 'me.tumblr.com', text: 'THEIR QUESTION', own: '', url: 'https://me.tumblr.com/post/4', mine: true },
+  ] })
+  expect(html.match(/No words in this post\./g)).toHaveLength(2)
+  expect(html).toContain('<a href="https://me.tumblr.com/post/3" rel="noreferrer">Open it on Tumblr.</a>')
+  expect(html).not.toContain('THEIR QUESTION')
+})

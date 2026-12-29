@@ -14,7 +14,9 @@ import { readableThread } from './summaries'
 const tumblrUrl = (blog: string, id: string) => `https://www.tumblr.com/${blog.replace(/\.tumblr\.com$/, '')}/${id}`
 
 // Why a post named by the thread couldn't be read, in words the writer can act on.
-const unreadable = (error: unknown): never => {
+const unreadable = (disconnected: string) => (error: unknown): never => {
+  // Tumblr no longer accepts the saved token: only connecting again fixes it.
+  if ((error as { status?: number }).status === 401) throw new HTTPException(409, { message: disconnected })
   if (isGone(error)) throw new HTTPException(404, { message: 'That post is gone from Tumblr.' })
   if (error instanceof TumblrRateLimitedError) throw error
   throw new HTTPException(502, { message: "Tumblr didn't answer. Try again in a minute." })
@@ -62,10 +64,11 @@ export function writingRoutes() {
   // Their reply in full. Read live and never saved.
   app.get('/:branchId/latest-post', async c => {
     const { db, workspaceId } = await requireWorkspace(c)
+    const disconnected = 'Connect Tumblr again to read their reply here.'
     const { client, blog, postId, rootPostId } = await readableThread(c.env, workspaceId, c.req.param('branchId'), {
       byHand: 'This thread was added by hand, so there is no post to read.', key: 'latest-post', perHour: 120,
-      tooMany: 'You have read a lot of replies this hour.', disconnected: 'Connect Tumblr again to read their reply here.' }, 200_000)
-    const post = await client.getPost(blog, postId).catch(unreadable)
+      tooMany: 'You have read a lot of replies this hour.', disconnected }, 200_000)
+    const post = await client.getPost(blog, postId).catch(unreadable(disconnected))
     // The newest known post can be the writer's own; show the last one somebody else wrote, if the chain has one.
     const own = (await metadataForWorkspace(db, workspaceId)).identifiers
     const entry = [...post.chain!].reverse().find(item => !item.blog || !own.has(item.blog)) ?? post.chain!.at(-1)!
@@ -77,10 +80,11 @@ export function writingRoutes() {
   app.get('/:branchId/thread', async c => {
     const scope = await requireWorkspace(c)
     const id = c.req.param('branchId')
+    const disconnected = 'Connect Tumblr again to read this thread.'
     const { client, ...target } = await readableThread(c.env, scope.workspaceId, id, {
       byHand: 'This thread was added by hand, so there are no posts to read.', key: 'thread', perHour: 20,
-      tooMany: 'You have read a lot of threads this hour.', disconnected: 'Connect Tumblr again to read this thread.' }, 200_000)
-    const chain = await readChain(client, { ...target, covered: null, maxFetches: 20 }).catch(unreadable)
+      tooMany: 'You have read a lot of threads this hour.', disconnected }, 200_000)
+    const chain = await readChain(client, { ...target, covered: null, maxFetches: 20, keepEmpty: true }).catch(unreadable(disconnected))
     const own = (await metadataForWorkspace(scope.db, scope.workspaceId)).identifiers
     const [branch] = await listInboxBranches({ ...scope, branchId: id, includeArchived: true })
     const posts: ThreadPost[] = chain.posts.map(entry => {
