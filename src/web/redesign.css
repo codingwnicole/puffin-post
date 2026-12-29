@@ -1276,6 +1276,7 @@ ul.rd-chips{margin:0;padding:0;list-style:none}
 .rd-tool-filters>label>:is(select,input:not([type=checkbox])){width:100%}
 label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
 .rd-check input[type=checkbox]{flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0}
+.rd-tag-list{max-height:50dvh;overflow:auto;overflow-wrap:anywhere;margin-bottom:8px}
 .tool-details summary{display:list-item;align-content:center;min-height:44px;cursor:pointer} /* the phone rule in styles.css turns summaries into flex, which hides their triangle */
 .tool-details>summary h3{display:inline}
 .tool-details[open]>summary{margin-bottom:8px}
