@@ -174,7 +174,7 @@ test('a mini site: front door, sub-pages by keyboard, folded pieces', async ({ p
   await visitor.keyboard.press('Enter')
   await visitor.keyboard.press('Tab')
   await visitor.keyboard.press('Enter')
-  await expect(visitor.getByText('Keeps bees')).toBeVisible()
+  await expect(visitor.getByText('Keeps bees')).toBeInViewport() // on a phone an inner page leaves out the pictures at the top
   await expect(visitor.getByRole('navigation', { name: 'cast' }).getByRole('link', { name: 'Ines' })).toHaveAttribute('aria-current', 'page')
 })
 

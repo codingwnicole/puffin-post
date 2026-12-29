@@ -176,7 +176,7 @@ export function renderSite(input: SiteInput): string {
 ${input.head}
 <style>${styleSheet(style)}</style>
 </head>
-<body data-frame="${style.frame}" data-pattern="${style.pattern}" data-layout="${layout}" style="--beside:${(here?.lead || 1) + rows}">
+<body data-frame="${style.frame}" data-pattern="${style.pattern}" data-layout="${layout}"${here && here !== (filled[0] ?? pages[0]) ? ' data-inner' : ''} style="--beside:${(here?.lead || 1) + rows}">
 <div class="wrap">
 <i class="deco" aria-hidden="true"><span>${e(name)}</span></i>
 ${banner ? `<div class="banner"><img src="${e(banner)}" alt=""></div>` : scene ? '<div class="banner drawn"></div>' : ''}

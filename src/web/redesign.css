@@ -1608,7 +1608,7 @@ label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
   .rd-site-panel,.rd-site-view,.rd-site-first{flex:1;min-height:0}.rd-site-panel{border:0}
 }
 @media (max-width:560px){
-  .rd-site-bar>a:first-child{margin-right:auto}
+  .rd-site-bar>a:first-child{flex:1 1 0;min-width:0;display:block;line-height:44px;margin-right:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .rd-site-bar>:is([role=status],a.button){order:1}.rd-site-bar .rd-write-notice{order:2}
   .rd-site-start .rd-site-looks{--s:.265;gap:16px 14px}
 }

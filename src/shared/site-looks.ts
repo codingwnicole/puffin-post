@@ -282,7 +282,7 @@ dt,.detail-label{color:var(--word);font:var(--caps);letter-spacing:.06em;text-tr
 /* The front door: one small box. */
 [data-layout=door]{--set:none!important;grid-template-columns:minmax(0,440px)}[data-layout=door] .wrap{gap:0;background:var(--sheet)}.enter{padding:0 var(--pad) 30px;display:grid;place-items:center;background:var(--sheet)}.enter .button{min-width:min(220px,100%);height:auto;padding-inline:30px;letter-spacing:.08em}[data-layout=door] .banner{height:clamp(190px,44vw,250px)}[data-layout=door] .portrait{max-width:280px}
 
-@media(max-width:759px){body{--set:none!important}}
+@media(max-width:759px){body{--set:none!important}[data-inner] :is(.banner,.portrait){display:none}}
 @media(min-width:760px){[data-layout=banner]:is([data-frame=parchment],[data-frame=panel]){--at:42%}.half{grid-column:span 3}.menu>*{flex:1 1 0;min-width:120px}.more{position:relative}body{--art:128px;padding-inline:calc(var(--rim) + 36px)}
 [data-layout=side] .top:has(.portrait){display:contents}[data-layout=side] .portrait{grid-column:1/3;grid-row:span var(--beside)}[data-layout=side] :is(.portrait+.who,.top:has(.portrait)~nav),.lead{grid-column:3/-1}[data-layout=side] .who{padding:30px var(--pad);background:var(--sheet)}[data-layout=side] .portrait+.who{text-align:left}[data-layout=side]:is([data-frame=taped],[data-frame=folder]) .who{padding-right:112px}[data-frame=callingcard] .who{padding:36px 38px}
 [data-layout=side][data-frame=taped] .who::after{content:"";position:absolute;right:16px;bottom:10px;width:84px;height:60px;background:${art('rainbow')} 50%/contain no-repeat}
