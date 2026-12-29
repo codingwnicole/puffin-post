@@ -1598,6 +1598,7 @@ label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
 
 .rd-site-invite{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.rd-site-invite a{min-height:44px;display:inline-flex;align-items:center}
 .rd-site-invite span{flex:1 1 260px;color:var(--muted);font-size:14px}
+.rd-share-panel .rd-site-invite{margin:0}
 
 @media (max-width:900px){
   .rd-site{display:flex;flex-direction:column}

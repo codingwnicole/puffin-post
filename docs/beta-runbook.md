@@ -66,6 +66,8 @@ Grant or change the admin:
 
 Remove the admin (roll back): `npx wrangler secret delete MODERATOR_USER_ID --config .\wrangler.production.jsonc`. Admin actions then fail closed. Do not also put `MODERATOR_USER_ID` in `vars`: Wrangler refuses a var and a secret with the same name.
 
+Taking down a character share: a mini site has no link of its own. All its pages and pictures live under the character's `/c/<slug>` link, so disabling a reported share takes down every page of the site at once. The same happens when the writer turns sharing off, which also deletes the published copy: sharing again brings back only the card until they publish the site again. Their private draft is kept. Copies already open or cached can last about a minute (five for pictures).
+
 Audit: each admin status change, reply and delete writes a `moderator_action` line (user ID, action, target ID, time) to Workers Logs. Secret changes appear in the Cloudflare account audit log.
 
 Keep `remote: false` and the all-zero database ID in the committed config. This makes an accidental `wrangler deploy` from a fresh checkout fail instead of silently targeting a real database.

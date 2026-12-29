@@ -4,8 +4,9 @@ import { useNativeDialog } from '../lib/dialog'
 import { api, apiUpload } from '../lib/api'
 import { cardPreviewBlob } from './TradingCard'
 import { statsCardBlob } from '../lib/stats-card'
+import MiniSiteLink from './MiniSiteLink'
 
-type ShareSettings = { slug: string; style: 'card' | 'stats'; showMoodboard: boolean; moodboardManagedByProfile: boolean; showPlaylist: boolean; showStats: boolean; indexable: boolean; hasPreview: boolean; url: string } | null
+type ShareSettings = { slug: string; style: 'card' | 'stats'; showMoodboard: boolean; moodboardManagedByProfile: boolean; showPlaylist: boolean; showStats: boolean; indexable: boolean; hasPreview: boolean; url: string; miniSite?: boolean } | null // miniSite: the link opens one
 type Character = { id: string; name: string; state: string; iconObjectKey: string | null }
 type Counts = { total: number; mine: number; theirs: number }
 
@@ -68,7 +69,7 @@ export default function SharePanel({ character, counts, cardRef, close, onChange
     try {
       const body = { style, showMoodboard, showPlaylist, showStats, indexable }
       const result = await api<NonNullable<ShareSettings>>(`/characters/${character.id}/share`, 'PUT', body)
-      setShare(result)
+      setShare(current => ({ ...result, miniSite: current?.miniSite }))
       setShowMoodboard(result.showMoodboard)
       await renderAndUploadPreview(style, showStats)
       setShare(current => current ? { ...current, hasPreview: true } : current)
@@ -79,7 +80,7 @@ export default function SharePanel({ character, counts, cardRef, close, onChange
 
   const toggleSharing = async () => {
     if (share) {
-      if (!await confirmAction(`Turn off sharing for ${character.name}? The share link will stop working.`, 'Turn off sharing')) return
+      if (!await confirmAction(`Turn off sharing for ${character.name}? The share link${share.miniSite ? ' and every page of the mini site' : ''} will stop working.`, 'Turn off sharing')) return
       setSaving(true); setError('')
       try { await api(`/characters/${character.id}/share`, 'DELETE'); setShare(null); onChanged?.() }
       catch (problem) { setError((problem as Error).message) }
@@ -126,6 +127,7 @@ export default function SharePanel({ character, counts, cardRef, close, onChange
           <input type="checkbox" checked={!!share} onChange={toggleSharing} disabled={saving} />
           Share this character publicly
         </label>
+        <p className="rd-site-invite"><MiniSiteLink characterId={character.id} /><span>A look and little pages of their own. Their card links to it once you publish.</span></p>
 
         {share && <>
           <fieldset className="share-style">
@@ -152,7 +154,7 @@ export default function SharePanel({ character, counts, cardRef, close, onChange
           </div>
 
           <section className="rd-share-preview" aria-label="Share preview">
-            <div><h3>Public link</h3><p>Anyone with this link can view the character page.</p></div>
+            <div><h3>Public link</h3><p>{share.miniSite ? 'This link opens the mini site. Anyone with it can look around every page.' : 'Anyone with this link can view the character page.'}</p></div>
             <div className="rd-share-link"><input type="url" readOnly value={pageUrl} onFocus={event => event.currentTarget.select()} aria-label="Public character link" /><button type="button" className="secondary-button" onClick={() => copy(pageUrl, 'Public link')}>{copied === 'Public link' ? 'Copied' : 'Copy link'}</button></div>
             {share.hasPreview ? <img src={`${pageUrl}/card.png`} alt={`${character.name}'s public preview image`} /> : <p className="share-hint">Save settings to generate the PNG preview image.</p>}
           </section>

@@ -86,3 +86,12 @@ test('terms page mentions minimum age 16, no payments, and no marketing email', 
   await expect(page.getByText(/no payments/i)).toBeVisible()
   await expect(page.getByText(/no marketing email/i)).toBeVisible()
 })
+
+test('privacy policy says what a mini site shows, and what stays private', async ({ page }) => {
+  await mockSignedOut(page)
+  await page.goto('/#privacy')
+  await expect(page.getByText(/a mini site you publish shows, to anyone with its link/i)).toBeVisible()
+  for (const words of [/Every page and sub-page/, /the pictures you choose from their moodboard/i, /whole moodboard/i, /quiz results you set to show/i]) await expect(page.getByRole('listitem').filter({ hasText: words })).toBeVisible()
+  await expect(page.getByText(/until you publish/).first()).toBeVisible()
+  await expect(page.getByText(/Turning sharing off takes down every page/)).toBeVisible()
+})

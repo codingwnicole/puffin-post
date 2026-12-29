@@ -102,10 +102,11 @@ export function characterRoutes() {
     if (!await s.db.prepare('SELECT id FROM characters WHERE workspace_id=? AND id=?').bind(s.workspaceId, id).first()) throw new HTTPException(404, { message: 'Character not found' })
     const row = await s.db.prepare(`SELECT slug,style,COALESCE(${publishedMoodboard},show_moodboard) AS showMoodboard,
       show_playlist AS showPlaylist,show_stats AS showStats,indexable,preview_object_key IS NOT NULL AS hasPreview,
-      (${publishedMoodboard}) IS NOT NULL AS moodboardManagedByProfile
+      (${publishedMoodboard}) IS NOT NULL AS moodboardManagedByProfile,
+      public_profile_published_at IS NOT NULL AND json_type(public_profile_json, '$.site.look') IS 'text' AS miniSite
       FROM character_shares WHERE workspace_id=? AND character_id=?`).bind(s.workspaceId, id).first()
     if (!row) return c.json(null)
-    return c.json({ ...row, moodboardManagedByProfile: Boolean(row.moodboardManagedByProfile), url: c.env.APP_ORIGIN + '/c/' + row.slug })
+    return c.json({ ...row, moodboardManagedByProfile: Boolean(row.moodboardManagedByProfile), miniSite: Boolean(row.miniSite), url: c.env.APP_ORIGIN + '/c/' + row.slug })
   })
 
   app.put('/:id/share', async c => {

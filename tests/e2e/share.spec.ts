@@ -177,3 +177,55 @@ test('a mini site: front door, sub-pages by keyboard, folded pieces', async ({ p
   await expect(visitor.getByText('Keeps bees')).toBeVisible()
   await expect(visitor.getByRole('navigation', { name: 'cast' }).getByRole('link', { name: 'Ines' })).toHaveAttribute('aria-current', 'page')
 })
+
+test('the character page and the share panel lead to the mini site', async ({ page }) => {
+  await page.goto('/#inbox')
+  await createSignedInUser(page)
+  const headers = { origin: APP }
+  const { id } = await (await page.request.post('/api/characters', { headers, data: { name: 'Sage Blackthorn' } })).json() as { id: string }
+  const actions = page.locator('.profile-actions'), panel = page.getByRole('dialog', { name: /Share Sage Blackthorn/ })
+  const reopen = async () => { await page.goto(`/#character/${id}`); await page.reload(); await expect(page.getByRole('heading', { level: 1, name: 'Sage Blackthorn' })).toBeVisible() }
+
+  await reopen()
+  await actions.getByRole('link', { name: 'Make a mini site' }).click()
+  await expect(page).toHaveURL(new RegExp(`#mini-site/${id}$`))
+
+  await reopen()
+  await actions.getByRole('button', { name: 'Share' }).click()
+  await expect(panel.getByRole('link', { name: 'Make a mini site' })).toHaveAttribute('href', `#mini-site/${id}`)
+  await panel.getByLabel('Share this character publicly').click()
+  await expect(panel.getByText('Anyone with this link can view the character page.')).toBeVisible()
+
+  // Written but not published: there is one to edit, and the link doesn't open it yet.
+  const site = { look: 'cottage', pages: [{ id: 'aaaaaa', name: 'home', blocks: [{ id: 'aaaaa1', title: '', width: 'full', kind: 'note', text: 'Hello there' }] }] }
+  expect((await page.request.put(`/api/character-profiles/${id}/draft`, { headers, data: { site } })).status()).toBe(200)
+  await reopen()
+  await expect(actions.getByRole('link', { name: 'Edit mini site' })).toBeVisible()
+  await actions.getByRole('button', { name: 'Share' }).click()
+  await expect(panel.getByRole('link', { name: 'Edit mini site' })).toBeVisible()
+  await expect(panel.getByText('Anyone with this link can view the character page.')).toBeVisible()
+
+  expect((await page.request.post(`/api/character-profiles/${id}/publish`, { headers })).status()).toBe(200)
+  await reopen()
+  await actions.getByRole('button', { name: 'Share' }).click()
+  const opens = panel.getByText('This link opens the mini site. Anyone with it can look around every page.')
+  await expect(opens).toBeVisible()
+  await panel.getByRole('button', { name: 'Save settings' }).click()
+  await expect(panel.getByRole('button', { name: 'Save settings' })).toBeEnabled()
+  await expect(opens).toBeVisible()
+
+  // Card snippets still lead to the one link, and it opens the mini site.
+  const snippets = panel.locator('.share-snippet input'), url = await snippets.first().inputValue()
+  expect(url).toMatch(/\/c\/[^/]+$/)
+  for (const snippet of await snippets.all()) expect(await snippet.inputValue()).toContain(url)
+  expect(await (await page.request.get(APP + new URL(url).pathname)).text()).toContain('Hello there')
+
+  await panel.getByLabel('Share this character publicly').click()
+  await expect(page.getByText('The share link and every page of the mini site will stop working.')).toBeVisible()
+  await page.getByRole('button', { name: 'Turn off sharing', exact: true }).click()
+  await expect(panel.getByLabel('Share this character publicly')).not.toBeChecked()
+  expect((await page.request.get(`${APP}${new URL(url).pathname}/p/aaaaaa`)).status()).toBe(404)
+  // Shared again, only the card is out there until the site is published again.
+  await panel.getByLabel('Share this character publicly').click()
+  await expect(panel.getByText('Anyone with this link can view the character page.')).toBeVisible()
+})

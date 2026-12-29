@@ -4,6 +4,7 @@ import { api, apiUpload, staleGet, type TrackingOptions } from '../lib/api'
 import { useNativeDialog } from '../lib/dialog'
 import TradingCard, { downloadCard, emptyCard, normalizeCard, THEMES, type CardProfile, type CardStats } from '../components/TradingCard'
 import CardEditor from '../components/CardEditor'
+import MiniSiteLink from '../components/MiniSiteLink'
 import SharePanel from '../components/SharePanel'
 import Icon from '../components/Icon'
 import GifShelf from '../components/GifShelf'
@@ -160,6 +161,7 @@ export default function CharacterProfilePage({ id }: { id: string }) {
           <div className="profile-actions">
             <button type="button" className="secondary-button" onClick={() => setShowCard(true)}>View card</button>
             <button type="button" onClick={() => setEditingCard(true)}>Edit card</button>
+            <MiniSiteLink characterId={row.id} />
             <a className="button secondary-button" href={`#character-profile/${row.id}`}>Edit public profile</a>
             <button type="button" className="secondary-button" onClick={() => setSharing(true)}>Share</button>
             <a className="button secondary-button" href={'#dashboard?characterId=' + encodeURIComponent(row.id)}>View threads</a>
