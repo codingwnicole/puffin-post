@@ -15,6 +15,7 @@ import { runRefreshBatch } from './refresh/runner'
 import { clearOldPreviews } from './tumblr/previews'
 import { TumblrRateLimitedError } from './tumblr/client'
 import { characterRoutes } from './routes/characters'
+import { gifRoutes } from './routes/gifs'
 import { partnerRoutes } from './routes/partners'
 import { tagRoutes } from './routes/tags'
 import { exportRoutes } from './routes/export'
@@ -97,7 +98,9 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
     }
     await next()
   })
-  app.use('/api/*', bodyLimit({ maxSize: 5 * 1024 * 1024, onError: () => { throw new HTTPException(413, { message: 'Request body is too large' }) } }))
+  const limitBody = (maxSize: number) => bodyLimit({ maxSize, onError: () => { throw new HTTPException(413, { message: 'Request body is too large' }) } })
+  const usualLimit = limitBody(5 * 1024 * 1024), gifLimit = limitBody(11 * 1024 * 1024) // a 10 MB gif plus its form fields
+  app.use('/api/*', (c, next) => (c.req.method === 'POST' && /^\/api\/characters\/[^/]+\/gifs$/.test(c.req.path) ? gifLimit : usualLimit)(c, next))
   app.onError((error, c) => {
     if (error instanceof HTTPException) {
       const response = error.getResponse()
@@ -129,6 +132,7 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
   app.route('/api/reply-drafts', replyDraftRoutes())
   app.route('/api/tumblr', tumblrRoutes())
   app.route('/api/connections', connectionRoutes())
+  app.route('/api/characters', gifRoutes())
   app.route('/api/characters', characterRoutes())
   app.route('/api/character-profiles', characterProfileRoutes())
   app.route('/api/partners', partnerRoutes())
