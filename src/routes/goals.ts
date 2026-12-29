@@ -37,13 +37,12 @@ export function goalRoutes() {
 
   app.get('/', async c => {
     const scope = await requireWorkspace(c)
-    const window = c.req.query('window') as Window | undefined
     const rows = await scope.db.prepare(
       `SELECT id,target_words AS targetWords,window,starts_at AS startsAt,ends_at AS endsAt,
         active,created_at AS createdAt,updated_at AS updatedAt
-       FROM writing_goals WHERE workspace_id=? AND user_id=? AND active=1${window ? ' AND window=?' : ''}
+       FROM writing_goals WHERE workspace_id=? AND user_id=? AND active=1
        ORDER BY starts_at DESC`
-    ).bind(scope.workspaceId, scope.userId, ...(window ? [window] : [])).all()
+    ).bind(scope.workspaceId, scope.userId).all()
     return c.json(rows.results.map((row) => goalOf(row as GoalRow)))
   })
 

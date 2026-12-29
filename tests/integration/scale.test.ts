@@ -39,11 +39,11 @@ it('lets browsers keep built files, but not the page a missing one falls back to
   expect(await get('/', 'text/html')).not.toContain('immutable')
 })
 
-it('answers a suggestion without waiting for the team email, even when that email fails', async () => {
+it('answers a support report without waiting for the team email, even when that email fails', async () => {
   const fixture = await trackingFixture()
   try {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     vi.stubGlobal('fetch', async () => { throw new Error('mail is down') })
-    expect((await fixture.request('/api/feature-suggestions', 'POST', { message: 'A calendar would help' })).status).toBe(201)
+    expect((await fixture.request('/api/support', 'POST', { kind: 'feature', title: 'Calendar', description: 'A calendar would help' })).status).toBe(201)
   } finally { await fixture.dispose() }
 }, 30_000)

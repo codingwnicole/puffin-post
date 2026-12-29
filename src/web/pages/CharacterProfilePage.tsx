@@ -271,7 +271,6 @@ export default function CharacterProfilePage({ id }: { id: string }) {
         <SharePanel
           character={row}
           counts={{ total: stats.total, mine: stats.mine, theirs: stats.theirs }}
-          stats={stats}
           cardRef={cardAreaRef}
           close={() => setSharing(false)}
           onChanged={reload}

@@ -92,12 +92,6 @@ export function settingsRoutes() {
     ])
     return c.json({ available: Boolean(c.env.AI), on })
   })
-  app.patch('/characters/:id/hiatus', async c => {
-    const scope=await requireWorkspace(c); const { hiatus }=await c.req.json<{hiatus?:boolean}>()
-    if (typeof hiatus !== 'boolean') throw new HTTPException(400,{message:'Invalid request body'})
-    const row=await scope.db.prepare('UPDATE characters SET state=? WHERE workspace_id=? AND id=? RETURNING id,name,state').bind(hiatus?'hiatus':'active',scope.workspaceId,c.req.param('id')).first()
-    if(!row) throw new HTTPException(404,{message:'Character not found'}); return c.json(row)
-  })
   app.delete('/account', async c => {
     const body = await c.req.json<{ confirm?: unknown }>().catch(() => ({ confirm: undefined }))
     if (body.confirm !== 'DELETE') throw new HTTPException(400, { message: 'Type DELETE to confirm' })

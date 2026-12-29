@@ -20,13 +20,17 @@ export interface WorkspaceIdentity extends SessionIdentity {
   role: 'owner' | 'member'
 }
 
+export function hex(bytes: Uint8Array): string {
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
 export function randomToken(): string {
-  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return hex(crypto.getRandomValues(new Uint8Array(32)))
 }
 
 export async function hashToken(token: string): Promise<string> {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
-  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return hex(new Uint8Array(hash))
 }
 
 async function signingKey(secret: string) {
@@ -68,7 +72,7 @@ export async function startSession(c: AuthContext, userId: string, workspaceId: 
   }
   const token = randomToken()
   const signature = await crypto.subtle.sign('HMAC', await signingKey(c.env.SESSION_SECRET), new TextEncoder().encode(token))
-  const signed = Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  const signed = hex(new Uint8Array(signature))
   // Rotate the browser's existing session when a new credential is accepted.
   try { await revokeSession(c) } catch (error) {
     if (!(error instanceof HTTPException) || error.status !== 401) throw error

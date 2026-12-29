@@ -98,7 +98,7 @@ function CardTile({ row, index, stats, portrait, moodUrls, edit, reportError, pl
   return <article className="tcard-tile" ref={tile} aria-label={row.name} style={{ '--i': index ?? 0, ...(row.color ? { '--cc': row.color } : {}) } as CSSProperties}>
     <TradingCard name={row.name} color={row.color} profile={normalizeCard(row.card)} stats={stats} portrait={portrait} moodboard={moodUrls} />
     <div className="tcard-actions"><button type="button" className="secondary-button" onClick={edit}>{row.card ? 'Edit card' : 'Make a card'}</button><button type="button" className="secondary-button" disabled={saving} title="Animated GIF when the portrait is a GIF, otherwise PNG" onClick={() => void download()}>{saving ? 'Preparing…' : 'Download'}</button><button type="button" className="secondary-button" onClick={() => setSharing(true)}>Share</button></div><p className="field-help tcard-note" role="status">{note}</p>{placement}
-    {sharing && <SharePanel character={row} counts={counts} stats={stats} cardRef={tile} close={() => setSharing(false)} />}
+    {sharing && <SharePanel character={row} counts={counts} cardRef={tile} close={() => setSharing(false)} />}
   </article>
 }
 

@@ -31,17 +31,14 @@ html,body,#root{min-width:0;max-width:100%}main,section,form,.tracking-card,.set
 @media(max-width:1120px){.planner-grid,.support-board{grid-template-columns:repeat(2,minmax(0,1fr))!important}}@media(max-width:700px){.planner-grid,.support-board{grid-template-columns:1fr!important}.reply-run{margin-right:0}}
 
 /* Account setup is a small next-step card, not a permanent settings form. */
-.connection-assignment,.assignment-complete{display:grid;grid-template-columns:minmax(15rem,.9fr) minmax(0,1.6fr);gap:1.25rem;align-items:start;max-width:68rem}.assignment-copy h3,.assignment-complete h3{margin:.2rem 0 .45rem;font:600 1.5rem Georgia,serif}.assignment-copy p:last-child,.assignment-complete p{margin:0;color:var(--muted);line-height:1.5}.assignment-complete{grid-template-columns:minmax(0,1fr) auto;align-items:center}.assignment-complete .field-help{grid-column:1/-1;margin:0}.assignment-complete button{margin:0;white-space:nowrap}@media(max-width:760px){.connection-assignment,.assignment-complete{grid-template-columns:1fr;padding:1rem}.assignment-complete button{width:100%}}
+.connection-assignment{display:grid;grid-template-columns:minmax(15rem,.9fr) minmax(0,1.6fr);gap:1.25rem;align-items:start;max-width:68rem}.assignment-copy h3{margin:.2rem 0 .45rem;font:600 1.5rem Georgia,serif}.assignment-copy p:last-child{margin:0;color:var(--muted);line-height:1.5}@media(max-width:760px){.connection-assignment{grid-template-columns:1fr;padding:1rem}}
 /* Inbox decks: RP at the top, character playing cards underneath, expandable scenes inside. */
 .rp-groups{display:grid;gap:1.5rem}.status-badge{margin-left:auto;flex:0 0 auto}.scene-card-expanded{display:grid;gap:.75rem;padding:.8rem;border-top:1px solid var(--border);background:color-mix(in srgb,var(--surface-muted) 42%,transparent)}.branch-details{display:flex;align-items:center;justify-content:space-between;gap:.65rem;color:var(--muted);font-size:.75rem}.branch-details .button{min-height:2.15rem;padding:.35rem .55rem;font-size:.75rem;white-space:nowrap}.branch-manage{display:grid;gap:.55rem}.branch-manage>.field-help{margin:0}.branch-editor{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.branch-editor textarea{min-height:5rem}.branch-editor .danger-button{align-self:end;width:auto}@media(max-width:700px){.branch-details{align-items:flex-start;flex-direction:column}.branch-editor{grid-template-columns:1fr}.branch-editor .danger-button{width:100%}}
 /* Keep one native document scroller on phones and tablets; no nested panel may capture a swipe. */
-@media(max-width:1024px){html{height:auto;overscroll-behavior-y:auto;-webkit-text-size-adjust:100%}body{min-height:100%;overflow-x:clip;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}.app-shell,main,.inbox-workspace,.rp-groups,.character-stacks{overflow:visible;overscroll-behavior:auto}.primary-nav,.mobile-more{touch-action:manipulation}}
+@media(max-width:1024px){html{height:auto;overscroll-behavior-y:auto;-webkit-text-size-adjust:100%}body{min-height:100%;overflow-x:clip;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}.app-shell,main,.inbox-workspace,.rp-groups,.character-stacks{overflow:visible;overscroll-behavior:auto}}
  .branch-details .secondary-button{min-height:2.15rem;padding:.35rem .55rem;font-size:.75rem;white-space:nowrap}
 
 /* Planner card: heading wraps so the name gets the full card width on narrow cards instead of being squeezed between avatar and stage badge. */
-
-
-
 
 .starter-premise textarea{width:100%;min-height:2.75rem;padding:.65rem .75rem;border:1px solid var(--border);border-radius:.65rem;background:var(--surface);color:var(--text);margin-top:.5rem}
 .starter-premise .eyebrow,.starter-latest .eyebrow{margin-bottom:.4rem}
@@ -73,13 +70,6 @@ html,body,#root{min-width:0;max-width:100%}main,section,form,.tracking-card,.set
 /* <=1024px wide AND <=600px tall (200% zoom): compact fixed bars, together <=110px */
 @media (max-width:1024px) and (max-height:600px){
   .brand{min-height:2.7rem!important;padding:.25rem .9rem!important}
-  .brand-mark{width:1.5rem;height:1.5rem}
-  .brand-home{font-size:.75rem}
-  .beta-label{display:none}
-  .primary-nav{padding:.15rem .25rem calc(.15rem + env(safe-area-inset-bottom))!important}
-  .primary-nav>a{min-height:2.15rem;padding:.2rem .1rem;font-size:.75rem}
-  .primary-nav .nav-icon{width:1.05rem;height:1.05rem}
-  .mobile-more{display:none}
 }
 
 /* ===== S8 (2026-11-16): inbox title on one line, compact donut, first thread visible ===== */

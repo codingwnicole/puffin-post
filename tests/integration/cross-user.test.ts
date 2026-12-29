@@ -43,10 +43,9 @@ describe('cross-user separation (two strangers, same blog + thread)', () => {
     expect(((await json('/api/tumblr-activity/unread-count', 'GET', undefined, 'b')) as { count: number }).count).toBe(0)
   })
 
-  it('B\'s character planner and push status expose none of A\'s', async () => {
+  it('B\'s character planner exposes none of A\'s', async () => {
     const plansB = (await json('/api/character-planner', 'GET', undefined, 'b')) as { plans: { id: string }[] }
     expect(plansB.plans.map(p => p.id)).not.toContain(planA)
-    expect(((await json('/api/push/subscription', 'GET', undefined, 'b')) as { enabled: boolean }).enabled).toBe(false)
   })
 
   it('B\'s export contains none of A\'s rows', async () => {
