@@ -124,6 +124,15 @@
     })
   }
 
+  // Mini site menus close when you click or tab away, or press Escape.
+  var menus = document.querySelectorAll('.menu details')
+  function closeOthers(event) { menus.forEach(function (menu) { if (!menu.contains(event.target)) menu.open = false }) }
+  document.addEventListener('click', closeOthers)
+  document.addEventListener('focusin', closeOthers)
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') menus.forEach(function (menu) { if (menu.open) { menu.open = false; menu.querySelector('summary').focus() } })
+  })
+
   // Playlist click-to-load: replaces the button with the iframe from data-embed-src
   document.querySelectorAll('[data-playlist-load]').forEach(function (button) {
     button.addEventListener('click', function () {

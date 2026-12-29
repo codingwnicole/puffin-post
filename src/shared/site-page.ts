@@ -1,6 +1,6 @@
 import type { CharacterProfile, ProfileSection } from './character-profile'
 import { PROFILE_SECTION_LABELS } from './character-profile'
-import { contrast, readableOn, type CharacterSite, type SiteBlock, type SitePage } from './character-site'
+import { contrast, PIECE_TITLES, readableOn, type CharacterSite, type SiteBlock, type SitePage } from './character-site'
 import { escapeHtml } from './html'
 import { prose } from './profile-sections'
 import { LAYOUTS, LETTERING, LOOKS, SITE_CSS, type Look } from './site-looks'
@@ -52,9 +52,14 @@ const span = (className: string, value: string) => value && `<span class="${clas
 
 const TAPE = '<i class="cassette" aria-hidden="true"></i>'
 
-/** One piece's contents, or an empty string when a visitor would find nothing in it. */
-function contents(block: SiteBlock, input: SiteInput): string {
-  const h = block.title ? 'h3' : 'h2' // names step up a level when the piece has no title above them
+/** The writer's title. Saved sections and folded pieces fall back to a plain one; the social profile brings its own heading. */
+const titleOf = (block: SiteBlock) => block.title
+  || (block.kind === 'section' ? block.section !== 'social' || block.fold !== 'none' ? PROFILE_SECTION_LABELS[block.section] : ''
+    : block.fold !== 'none' ? PIECE_TITLES[block.kind] : '')
+
+/** One piece's contents, or an empty string when a visitor would find nothing in it. `open` holds the pages a button may lead to. */
+function contents(block: SiteBlock, input: SiteInput, open: Set<string>): string {
+  const h = titleOf(block) ? 'h3' : 'h2' // names step up a level when the piece has no title above them
   switch (block.kind) {
     case 'note': return prose(block.text)
     case 'facts': {
@@ -88,6 +93,9 @@ function contents(block: SiteBlock, input: SiteInput): string {
     }
     case 'letter': return block.label || block.text
       ? `<details class="letter" data-dress="${block.dress}"><summary><span class="label">${e(block.label || 'A letter')}</span><span class="cue" aria-hidden="true"></span></summary><div class="paper">${prose(block.text)}</div></details>` : ''
+    case 'buttons': return items('ul', 'buttons', block.items.map(({ text, pageId, link }) => !text ? ''
+      : open.has(pageId) ? `><a class="button" href="${e(input.pageHref(pageId))}">${e(text)}</a>`
+        : /^https:\/\//iu.test(link) ? `><a class="button" href="${e(link)}" target="_blank" rel="noopener noreferrer">${e(text)}</a>` : ''))
     case 'section': return input.sections[block.section]
     case 'music': return input.musicHtml && TAPE + input.musicHtml
     case 'card': return input.cardHtml
@@ -95,9 +103,9 @@ function contents(block: SiteBlock, input: SiteInput): string {
 }
 
 function piece(block: SiteBlock, html: string, seat: string): string {
-  // The social profile brings its own heading, so it only gets a title when the writer gives it one.
-  const title = block.title || (block.kind === 'section' && block.section !== 'social' ? PROFILE_SECTION_LABELS[block.section] : '')
-  return `<section class="piece ${seat}" data-kind="${block.kind}">${title && `<h2><span>${e(title)}</span></h2>`}<div class="in">${html}</div></section>`
+  const title = titleOf(block), heading = title && `<h2><span>${e(title)}</span></h2>`, body = `<div class="in">${html}</div>`
+  return `<section class="piece ${seat}" data-kind="${block.kind}">${block.fold === 'none' ? heading + body
+    : `<details class="fold"${block.fold === 'open' ? ' open' : ''}><summary>${heading}</summary>${body}</details>`}</section>`
 }
 
 /** Where each piece sits in the box. `lead` pieces go beside the portrait; other halves pair up, and one with no partner takes the whole row. */
@@ -110,11 +118,26 @@ function seats(blocks: SiteBlock[], beside: boolean): string[] {
 
 const layoutOf = (input: SiteInput) => LAYOUTS[resolveStyle(input.profile.site).frame]
 
-const drawPages = (input: SiteInput) => input.profile.site.pages.map((page: SitePage) => {
-  const filled = page.blocks.map(block => ({ block, html: contents(block, input) })).filter(({ html }) => html)
-  const seat = seats(filled.map(({ block }) => block), Boolean(input.portraitUrl) && layoutOf(input) !== 'banner')
-  return { page, lead: seat.filter(name => name === 'lead').length, html: filled.map(({ block, html }, at) => piece(block, html, seat[at])).join('') }
-})
+/** Pages with something on them. A page of nothing but buttons counts once one of them leads somewhere, so go round until no more do. */
+function openPages(input: SiteInput): Set<string> {
+  const open = new Set<string>()
+  for (let before = -1; before < open.size;) {
+    before = open.size
+    for (const page of input.profile.site.pages) if (page.blocks.some(block => contents(block, input, open))) open.add(page.id)
+  }
+  return open
+}
+
+/** Every page in menu order: each top-level page, then the ones under it. */
+function drawPages(input: SiteInput) {
+  const { pages } = input.profile.site, open = openPages(input)
+  const beside = Boolean(input.portraitUrl) && LAYOUTS[resolveStyle(input.profile.site).frame] !== 'banner'
+  return pages.filter(page => !page.under).flatMap(top => [top, ...pages.filter(page => page.under === top.id)]).map((page: SitePage) => {
+    const filled = page.blocks.map(block => ({ block, html: contents(block, input, open) })).filter(({ html }) => html)
+    const seat = seats(filled.map(({ block }) => block), beside)
+    return { page, lead: seat.filter(name => name === 'lead').length, html: filled.map(({ block, html }, at) => piece(block, html, seat[at])).join('') }
+  })
+}
 
 /** Whether a visitor can open this page: it exists and has something on it, so it is in the menu. */
 export const hasPage = (input: SiteInput, pageId: string): boolean => drawPages(input).some(({ page, html }) => page.id === pageId && html !== '')
@@ -122,32 +145,42 @@ export const hasPage = (input: SiteInput, pageId: string): boolean => drawPages(
 /** The page visitors land on: the first with something on it. */
 export const firstPageId = (input: SiteInput): string | undefined => drawPages(input).find(({ html }) => html)?.page.id
 
-/** A whole page of a character's mini site. Pure, so the Worker and the editor's preview draw the same thing. */
+/** A whole page of a character's mini site, or its front door. Pure, so the Worker and the editor's preview draw the same thing. */
 export function renderSite(input: SiteInput): string {
-  const { name, profile: { site } } = input
-  const style = resolveStyle(site), layout = LAYOUTS[style.frame]
-  const banner = site.banner && input.pictureUrl(site.banner)
+  const { name, portraitUrl, profile: { site } } = input
   const pages = drawPages(input)
   const filled = pages.filter(({ html }) => html)
-  const here = pages.find(({ page }) => page.id === input.pageId) ?? filled[0] ?? pages[0]
-  const menu = filled.length > 1 ? `<nav class="menu" aria-label="Pages">${filled.map(({ page }) =>
-    `<a href="${e(input.pageHref(page.id))}"${page === here?.page ? ' aria-current="page"' : ''}><span>${e(page.name)}</span></a>`).join('')}</nav>` : ''
+  const enter = site.door && input.pageId === null ? filled[0]?.page : undefined
+  const here = enter ? undefined : pages.find(({ page }) => page.id === input.pageId) ?? filled[0] ?? pages[0]
+  const style = resolveStyle(site), layout = enter ? 'door' : LAYOUTS[style.frame], scenic = LAYOUTS[style.frame] === 'banner'
+  const banner = site.banner && input.pictureUrl(site.banner)
+  // A door leads with one picture: the header picture, else the portrait, else the look's own scene.
+  const portrait = !(enter && banner) && portraitUrl, scene = scenic || (enter && !portrait)
+
+  const to = (page: SitePage) => `<a href="${e(input.pageHref(page.id))}"${page === here?.page ? ' aria-current="page"' : ''}><span>${e(page.name)}</span></a>`
+  const families = site.pages.filter(page => !page.under).map(top => ({ top, pages: filled.map(({ page }) => page).filter(page => page === top || page.under === top.id) })).filter(({ pages }) => pages.length)
+  const isHome = ({ top }: { top: SitePage }) => top.id === (here?.page.under ?? here?.page.id)
+  const menu = !enter && filled.length > 1 ? `<nav class="menu" aria-label="Pages">${families.map(family => family.pages.every(page => page === family.top) ? to(family.top)
+    : `<details class="more${isHome(family) ? ' here' : ''}" name="menu"><summary><span>${e(family.top.name)}</span></summary><ul>${family.pages.map(page => `<li>${to(page)}</li>`).join('')}</ul></details>`).join('')}</nav>` : ''
+  const home = families.find(isHome)
+  const family = menu && home && home.pages.length > 1 ? `<nav class="family" aria-label="${e(home.top.name)}">${home.pages.map(to).join('')}</nav>` : ''
+  const rows = layout === 'side' ? 1 + Number(Boolean(menu)) + Number(Boolean(family)) : 0 // what stands beside the portrait before the first piece
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${e(name)}${here && here !== filled[0] ? `: ${e(here.page.name)}` : ''}</title>
+<title>${e(name)}${here && (site.door || here !== filled[0]) ? `: ${e(here.page.name)}` : ''}</title>
 ${input.head}
 <style>${styleSheet(style)}</style>
 </head>
-<body data-frame="${style.frame}" data-pattern="${style.pattern}" data-layout="${layout}" style="--beside:${(here?.lead || 1) + (layout === 'side' ? menu ? 2 : 1 : 0)}">
+<body data-frame="${style.frame}" data-pattern="${style.pattern}" data-layout="${layout}" style="--beside:${(here?.lead || 1) + rows}">
 <div class="wrap">
 <i class="deco" aria-hidden="true"><span>${e(name)}</span></i>
-${banner || layout === 'banner' ? `<div class="banner${banner ? '' : ' drawn'}">${banner ? `<img src="${e(banner)}" alt="">` : ''}</div>` : ''}
-<header class="top">${input.portraitUrl ? `<span class="portrait"><img src="${e(input.portraitUrl)}" alt=""></span>` : ''}<div class="who"><h1>${e(name)}</h1>${site.tagline && `<p class="tagline">${e(site.tagline)}</p>`}</div></header>
-${menu}
-<main>${here?.html ?? ''}</main>
+${banner ? `<div class="banner"><img src="${e(banner)}" alt=""></div>` : scene ? '<div class="banner drawn"></div>' : ''}
+<header class="top">${portrait ? `<span class="portrait"><img src="${e(portrait)}" alt=""></span>` : ''}<div class="who"><h1>${e(name)}</h1>${site.tagline && `<p class="tagline">${e(site.tagline)}</p>`}</div></header>
+${menu}${family}
+<main>${enter ? `<p class="enter"><a class="button" href="${e(input.pageHref(enter.id))}">${e(site.door)}</a></p>` : here?.html ?? ''}</main>
 <footer class="foot">${input.footer}</footer>
 ${site.stickers.length ? `<span class="stickers" aria-hidden="true">${site.stickers.map(sticker => `<i>${e(sticker)}</i>`).join('')}</span>` : ''}
 </div>

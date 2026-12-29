@@ -134,3 +134,46 @@ test('share lifecycle: enable, public page, snippets, rotate, disable', async ({
 
   await ctx.close()
 })
+
+test('a mini site: front door, sub-pages by keyboard, folded pieces', async ({ page, browser }) => {
+  await page.goto('/#inbox')
+  await createSignedInUser(page)
+  const headers = { origin: APP }
+  const { id } = await (await page.request.post('/api/characters', { headers, data: { name: 'Sage Blackthorn' } })).json() as { id: string }
+  const note = (blockId: string, text: string, more = {}) => ({ id: blockId, title: '', width: 'full', kind: 'note', text, ...more })
+  const site = { look: 'cottage', door: 'come in', pages: [
+    { id: 'aaaaaa', name: 'home', blocks: [note('aaaaa1', 'Hello there'), note('aaaaa2', 'Be kind to each other', { title: 'House rules', fold: 'closed' })] },
+    { id: 'bbbbbb', name: 'cast', blocks: [] },
+    { id: 'cccccc', name: 'Ines', under: 'bbbbbb', blocks: [note('cccc01', 'Keeps bees')] },
+    { id: 'dddddd', name: 'Bea', under: 'bbbbbb', blocks: [note('dddd01', 'Keeps secrets')] },
+  ] }
+  expect((await page.request.put(`/api/character-profiles/${id}/draft`, { headers, data: { site } })).status()).toBe(200)
+  const { url } = await (await page.request.post(`/api/character-profiles/${id}/publish`, { headers })).json() as { url: string }
+
+  const visitor = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage()
+  await visitor.goto(APP + new URL(url).pathname)
+  await expect(visitor.getByRole('navigation')).toHaveCount(0)
+  await visitor.getByRole('link', { name: 'come in' }).click()
+  await expect(visitor.getByText('Hello there')).toBeVisible()
+
+  const rules = visitor.getByText('Be kind to each other')
+  await expect(rules).toBeHidden()
+  await visitor.emulateMedia({ media: 'print' })
+  await expect(rules).toBeVisible()
+  await visitor.emulateMedia({ media: 'screen' })
+  await visitor.getByText('House rules').click()
+  await expect(rules).toBeVisible()
+
+  const menu = visitor.getByRole('navigation', { name: 'Pages' }), cast = menu.locator('summary')
+  await cast.focus()
+  await visitor.keyboard.press('Enter')
+  await expect(menu.getByRole('link', { name: 'Ines' })).toBeInViewport({ ratio: 1 })
+  await visitor.keyboard.press('Escape')
+  await expect(menu.getByRole('link', { name: 'Ines' })).toBeHidden()
+  await expect(cast).toBeFocused()
+  await visitor.keyboard.press('Enter')
+  await visitor.keyboard.press('Tab')
+  await visitor.keyboard.press('Enter')
+  await expect(visitor.getByText('Keeps bees')).toBeVisible()
+  await expect(visitor.getByRole('navigation', { name: 'cast' }).getByRole('link', { name: 'Ines' })).toHaveAttribute('aria-current', 'page')
+})

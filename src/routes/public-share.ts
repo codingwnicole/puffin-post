@@ -259,8 +259,8 @@ function siteInput(share: ShareRow, char: CharRow, card: CardProfile, stats: Car
     head: '',
     footer: `<div class="footer">${footerHtml(slug, appOrigin)}<a href="/site-art/CREDITS.txt">Art credits</a></div>`,
   }
-  // The first page also has an address of its own, but the plain link is the one to share.
-  const path = pageId === null || pageId === firstPageId(input) ? `/c/${slug}` : pageHref(pageId)
+  // The first page also has an address of its own, but the plain link is the one to share. Behind a front door they are two different pages.
+  const path = pageId === null || !profile.site.door && pageId === firstPageId(input) ? `/c/${slug}` : pageHref(pageId)
   return { ...input, head: `<link rel="canonical" href="${escapeHtml(appOrigin + path)}">\n${shareTags(share, name, card, appOrigin, path)}\n<script src="/share.js" defer></script>` }
 }
 

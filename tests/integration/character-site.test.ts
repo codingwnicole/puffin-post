@@ -207,6 +207,16 @@ it('gives the first page with something on it one shared address', async () => {
   expect(await shared(path + '/p/cccccc')).toEqual([`${APP_ORIGIN}${path}/p/cccccc`, `${APP_ORIGIN}${path}/p/cccccc`])
 })
 
+it('gives the front door the plain address and every page its own', async () => {
+  const path = await publish({ site: { ...site(page('aaaaaa', note('First words'))).site, door: 'come in' } })
+  const canonical = async (address: string) => (await text(address)).match(/(?<=rel="canonical" href=")[^"]+/)![0]
+  expect(await text(path)).toContain(`<a class="button" href="${path}/p/aaaaaa">come in</a>`)
+  expect(await text(path)).not.toContain('First words')
+  expect(await text(path + '/p/aaaaaa')).toContain('First words')
+  expect(await canonical(path)).toBe(fixture.env.APP_ORIGIN + path)
+  expect(await canonical(path + '/p/aaaaaa')).toBe(`${fixture.env.APP_ORIGIN}${path}/p/aaaaaa`)
+})
+
 it('holds 36 pictures and the card still takes 12', async () => {
   await fixture.env.DB.batch(Array.from({ length: 35 }, (_, position) => fixture.env.DB
     .prepare("INSERT INTO character_moodboard_items (id,workspace_id,character_id,position,kind,pin_id) VALUES (?,'a','character-a',?,'pin','1234567890')").bind(`pin-${position}`, position)))

@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { emptyCharacterProfile, type CharacterProfile } from '../../src/shared/character-profile'
 import { contrast, newBlock, siteSchema, SITE_LOOKS, type CharacterSite, type SiteBlock } from '../../src/shared/character-site'
 import { renderSections } from '../../src/shared/profile-sections'
-import { hasPage, renderSite, resolveStyle, type SiteInput } from '../../src/shared/site-page'
+import { firstPageId, hasPage, renderSite, resolveStyle, type SiteInput } from '../../src/shared/site-page'
 
 const PICTURE = '7b1c8a52-6b0e-4c55-9d0a-0d6b8f1f2a11'
 const site = (value: Record<string, unknown>): CharacterSite => siteSchema.parse({ look: 'plain', ...value })
 const page = (id: string, name: string, ...blocks: SiteBlock[]) => ({ id, name, blocks })
+const sub = (under: string, ...rest: Parameters<typeof page>) => ({ ...page(...rest), under })
 const block = (kind: SiteBlock['kind'], value: Record<string, unknown>) => ({ ...newBlock(kind, 'other'), ...value }) as SiteBlock
 
 function siteInput(value: Record<string, unknown>, input: Partial<SiteInput> = {}): SiteInput {
@@ -40,7 +41,7 @@ describe('character mini sites', () => {
       block('people', { title: bad, people: [{ name: bad, role: bad, note: bad, link: 'https://a.test/?q="><x', pictureId: '' }] }),
       block('snapshots', { title: bad, pictures: [{ pictureId: PICTURE, caption: bad }] }), block('pockets', { title: bad, items: [{ icon: short, name: bad, note: bad }] }),
       block('messages', { title: bad, with: bad, lines: [{ from: 'them', when: bad, text: bad }, { from: 'me', when: bad, text: bad }] }),
-      block('letter', { title: bad, label: bad, text: bad }),
+      block('letter', { title: bad, label: bad, text: bad }), block('buttons', { title: bad, fold: 'open', items: [{ text: bad, pageId: 'bbbbbb', link: '' }] }),
       ...(['introduction', 'biography', 'personality', 'social', 'quotes', 'trivia', 'relationships'] as const).map(section => block('section', { title: bad, section })),
     ), page('bbbbbb', bad, block('note', { text: bad }))] }, { name: bad, profile, pageHref: () => bad, pictureUrl: () => `"${bad}`, portraitUrl: bad })
     expect(html).not.toContain('<img src=x')
@@ -154,6 +155,58 @@ describe('character mini sites', () => {
     expect(seats('computer', 'fhh', '/me')).toBe('lead half half')
     expect(seats('cottage', 'hhh', null)).toBe('half half full')
     expect(seats('velvet', 'hfhh', '/me')).toBe('full full half half')
+  })
+
+  it('groups sub-pages under their page', () => {
+    const hi = block('note', { text: 'Hello' }), blank = block('note', {})
+    const pages = [page('aaaaaa', 'home', hi), page('bbbbbb', 'cast', blank), page('cccccc', 'rules', hi), sub('bbbbbb', 'dddddd', 'Ines', hi), sub('cccccc', 'eeeeee', 'Bea', hi), sub('cccccc', 'ffffff', 'blank one', blank)]
+    const html = render({ pages }, { pageId: 'eeeeee' })
+    const [, menu] = /<nav class="menu"[^>]*>(.*?)<\/nav>/.exec(html)!, [, family] = /<nav class="family" aria-label="rules">(.*?)<\/nav>/.exec(html)!
+    expect(menu).toBe('<a href="/p/aaaaaa"><span>home</span></a>'
+      + '<details class="more" name="menu"><summary><span>cast</span></summary><ul><li><a href="/p/dddddd"><span>Ines</span></a></li></ul></details>'
+      + '<details class="more here" name="menu"><summary><span>rules</span></summary><ul><li><a href="/p/cccccc"><span>rules</span></a></li><li><a href="/p/eeeeee" aria-current="page"><span>Bea</span></a></li></ul></details>')
+    expect(family).toBe('<a href="/p/cccccc"><span>rules</span></a><a href="/p/eeeeee" aria-current="page"><span>Bea</span></a>')
+    expect(html).not.toContain('blank one')
+    expect(render({ pages }, { pageId: 'aaaaaa' })).not.toContain('<nav class="family"')
+    expect(render({ pages }, { pageId: 'dddddd' })).not.toContain('<nav class="family"') // nothing to switch to
+    expect(firstPageId(siteInput({ pages: [sub('bbbbbb', 'aaaaaa', 'Ines', hi), page('bbbbbb', 'cast', hi)] }))).toBe('bbbbbb')
+  })
+
+  it('draws only buttons that lead somewhere', () => {
+    const button = (text: string, pageId = '', link = '') => ({ text, pageId, link })
+    const buttons = (...items: object[]) => block('buttons', { items })
+    const input = siteInput({ pages: [
+      page('aaaaaa', 'home', buttons(button('To Ines', 'bbbbbb'), button('Gone', 'zzzzzz'), button('Bare', 'cccccc'), button('Nowhere'), button('', 'bbbbbb'), button('Blog', '', 'https://a.test/"x'))),
+      page('bbbbbb', 'Ines', block('note', { text: 'Hello' })), page('cccccc', 'bare', block('note', {})),
+      page('dddddd', 'loop', buttons(button('Loop', 'eeeeee'))), page('eeeeee', 'loop too', buttons(button('Loop', 'dddddd'))), page('ffffff', 'hall', buttons(button('Home', 'aaaaaa'))),
+    ] })
+    expect(renderSite(input).match(/<a class="button".*?<\/a>/g)).toEqual(['<a class="button" href="/p/bbbbbb">To Ines</a>',
+      '<a class="button" href="https://a.test/&quot;x" target="_blank" rel="noopener noreferrer">Blog</a>'])
+    expect(['aaaaaa', 'bbbbbb', 'cccccc', 'dddddd', 'eeeeee', 'ffffff'].filter(id => hasPage(input, id))).toEqual(['aaaaaa', 'bbbbbb', 'ffffff'])
+  })
+
+  it('folds a piece behind a toggle with a name', () => {
+    const html = render({ pages: [page('aaaaaa', 'home', block('note', { title: 'Rules', fold: 'closed', text: 'Be kind' }), block('people', { fold: 'open', people: [{ name: 'Ines', role: '', note: '', link: '', pictureId: '' }] }),
+      block('section', { section: 'trivia', fold: 'closed' }), block('note', { fold: 'closed' }))] }, { sections: { ...siteInput({}).sections, trivia: '<p>Hums</p>' } })
+    expect(html).toContain('<details class="fold"><summary><h2><span>Rules</span></h2></summary><div class="in"><p class="profile-prose">Be kind</p></div></details>')
+    expect(html).toContain('<details class="fold" open><summary><h2><span>People</span></h2></summary>')
+    expect(html).toContain('<h3>Ines</h3>')
+    expect(html.match(/<details class="fold"/g)).toHaveLength(3) // the empty one stays hidden
+  })
+
+  it('opens on the front door when there is one', () => {
+    const pages = [page('aaaaaa', 'home', block('note', { text: 'Hello' })), page('bbbbbb', 'Ines', block('note', { text: 'Us' }))]
+    const door = render({ look: 'cottage', door: 'come in <3', tagline: 'Hush', pages })
+    expect(door).toContain('data-layout="door"')
+    expect(door).toContain('<a class="button" href="/p/aaaaaa">come in &lt;3</a>')
+    expect(door).toContain('Hush')
+    expect(door).toContain('<div class="banner drawn">')
+    for (const missing of ['Hello', '<nav', '<section']) expect(door).not.toContain(missing)
+    expect(render({ door: 'in', banner: PICTURE, pages }, { portraitUrl: '/me' }).match(/<img/g)).toHaveLength(1)
+    const inside = render({ door: 'in', pages }, { pageId: 'aaaaaa' })
+    expect(inside).toContain('Hello')
+    expect(inside).toContain('<title>Wren: home</title>')
+    expect(render({ door: 'in' })).not.toContain('data-layout="door"') // nothing to walk into yet
   })
 
   it('has every piece of art on disk, credited and harmless', () => {

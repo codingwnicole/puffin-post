@@ -13,6 +13,7 @@ export const SITE_WORLDS = ['everyday','fantasy','scifi','period','mystery','oth
 export const SITE_STICKERS = ['🌸','🌷','🌙','⭐','✨','💖','🎀','🍓','🍒','🧁','🍄','🌿','🦋','🐈','🐇','🕯️','🗝️','⚔️','🔮','🚀','🪐','🕵️','☕','📚'] as const
 const BADGE_STYLES = ['candy','ink','spark','crest','plate'] as const
 const CARRIERS = ['phone','notes','letters','telegram','mirror','comms','radio'] as const
+const FOLDS = ['none','open','closed'] as const
 const DRESSES = ['envelope','sealed','scroll','telegram','datafile'] as const
 
 export type SiteLook = typeof SITE_LOOKS[number]
@@ -35,7 +36,7 @@ const link = text(2048).refine(value => {
 }, 'Use an https link')
 
 const piece = <K extends string, S extends z.ZodRawShape>(kind: K, shape: S) =>
-  z.object({ id, title: text(60), width: z.enum(['half', 'full']), kind: z.literal(kind), ...shape }).strict()
+  z.object({ id, title: text(60), width: z.enum(['half', 'full']), fold: z.enum(FOLDS).default('none'), kind: z.literal(kind), ...shape }).strict()
 
 const blockSchema = z.discriminatedUnion('kind', [
   piece('note', { text: text(1500) }),
@@ -49,6 +50,7 @@ const blockSchema = z.discriminatedUnion('kind', [
   piece('messages', { with: text(60), carrier: z.enum(CARRIERS), lines: list(z.object({ from: z.enum(['them', 'me']), when: text(40), text: text(400) }).strict(), 30) }),
   piece('letter', { dress: z.enum(DRESSES), label: text(80), text: text(4000) }),
   piece('section', { section: z.enum(PROFILE_SECTION_ORDER) }),
+  piece('buttons', { items: list(z.object({ text: text(40), pageId: z.union([z.literal(''), id]), link }).strict(), 12) }),
   piece('music', {}),
   piece('card', {}),
 ])
@@ -62,7 +64,8 @@ const styleSchema = z.object({
   lettering: z.enum(SITE_LETTERING).nullable().default(null),
 }).strict()
 
-const pageSchema = z.object({ id, name: text(24).min(1), blocks: list(blockSchema, 20) }).strict()
+// `under` names the top-level page this one belongs to. One level only.
+const pageSchema = z.object({ id, name: text(24).min(1), under: id.nullable().default(null), blocks: list(blockSchema, 20) }).strict()
 
 export const siteSchema = z.object({
   look: z.enum(SITE_LOOKS).nullable().default(null),
@@ -71,8 +74,11 @@ export const siteSchema = z.object({
   stickers: list(z.enum(SITE_STICKERS), 8).default([]),
   tagline: text(120).default(''),
   banner: pictureId.default(''),
-  pages: list(pageSchema, 6).default([])
-    .refine(pages => new Set(pages.map(page => page.id)).size === pages.length, 'Page ids cannot repeat'),
+  door: text(24).default(''), // the word on the front door's button; empty means no front door
+  pages: list(pageSchema, 16).default([])
+    .refine(pages => new Set(pages.map(page => page.id)).size === pages.length, 'Page ids cannot repeat')
+    .refine(pages => pages.filter(page => !page.under).length <= 8, 'A site can have 8 pages in its menu')
+    .refine(pages => pages.every(page => !page.under || pages.some(parent => parent.id === page.under && !parent.under)), 'A sub-page has to sit under a page in the menu'),
 }).strict()
 
 export type CharacterSite = z.infer<typeof siteSchema>
@@ -80,11 +86,17 @@ export type SitePage = CharacterSite['pages'][number]
 export type SiteBlock = SitePage['blocks'][number]
 export type SiteBlockKind = SiteBlock['kind']
 
+/** What a folded piece is called when the writer gave it no title, so its toggle always has a name. */
+export const PIECE_TITLES: Record<Exclude<SiteBlockKind, 'section'>, string> = {
+  note: 'A note', facts: 'At a glance', moments: 'Moments', badges: 'Badges', sliders: 'Personality', people: 'People', snapshots: 'Pictures',
+  pockets: 'Pockets', messages: 'Messages', letter: 'A letter', buttons: 'Links', music: 'Music', card: 'Trading card',
+}
+
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => (byte % 36).toString(36)).join('')
 
 export function newBlock(kind: SiteBlockKind, world: SiteWorld): SiteBlock {
   const words = WORLDS[world]
-  const base = { id: newId(), title: '', width: 'full' as SiteBlock['width'] }
+  const base = { id: newId(), title: '', width: 'full' as SiteBlock['width'], fold: 'none' as const }
   switch (kind) {
     case 'note': return { ...base, kind, text: '' }
     case 'facts': return { ...base, kind, title: words.factsTitle, width: 'half', rows: words.facts.map(label => ({ label, value: '' })) }
@@ -97,6 +109,7 @@ export function newBlock(kind: SiteBlockKind, world: SiteWorld): SiteBlock {
     case 'messages': return { ...base, kind, with: '', carrier: words.carrier, lines: [{ from: 'them', when: '', text: '' }] }
     case 'letter': return { ...base, kind, dress: words.dress, label: '', text: '' }
     case 'section': return { ...base, kind, section: 'introduction' }
+    case 'buttons': return { ...base, kind, items: [{ text: '', pageId: '', link: '' }] }
     case 'music': case 'card': return { ...base, kind }
   }
 }
@@ -123,6 +136,7 @@ export function isBlockEmpty(block: SiteBlock): boolean {
     case 'pockets': return none(...block.items.flatMap(item => [item.icon, item.name, item.note]))
     case 'messages': return none(...block.lines.map(line => line.text))
     case 'letter': return none(block.label, block.text)
+    case 'buttons': return block.items.every(item => !item.text || !(item.pageId || item.link))
     case 'section': case 'music': case 'card': return false
   }
 }

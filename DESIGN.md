@@ -295,6 +295,10 @@ Every site is **one framed box** (860px at most) on a full background, like the 
 | `window` | window, scallop | old computer or browser window: title bar or tab, menu, content, status strip |
 
 - **Header picture.** Optional (`banner`). Without one, `banner` layouts draw a scene from the look's own art; the others leave it out. Words never sit on a picture.
+- **Pages.** Up to 8 in the menu, 16 in all. A page can sit under a menu page, one level deep. That menu cell becomes a native `<details>` dropdown, and a slim strip under the menu shows the page's family, so a visitor sees where they are without opening anything. Dropdowns work without JavaScript; `share.js` only closes them on Escape or when you leave.
+- **Folds.** Any piece can start open or closed behind its own title. An untitled one borrows a name from `PIECE_TITLES`. Printing shows what is folded.
+- **Front door.** With a door word set, the plain address shows one small box (440px): one picture, name, tagline, one button.
+- **Buttons.** Solid accent, at least 48px tall. One that leads nowhere is not drawn.
 - **No holes.** Half pieces pair up, and one without a partner takes the whole row (`seats` in `site-page.ts`). A short cell beside a tall one gets a small picture at the bottom, only when there is room for it.
 - **Type.** One big decorative name. Everything that labels (menu, piece titles, fact labels) is bold, letterspaced capitals at 15px. Body is 16px, left aligned. Titles are a rule, a filled tag or a filled bar, by look.
 - **Colour.** Two or three colours, repeated: solid accent with its readable ink, or solid sheet. No text on tints.

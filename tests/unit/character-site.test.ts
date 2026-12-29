@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { characterProfileSchema, emptyCharacterProfile, parsePublicCharacterProfile } from '../../src/shared/character-profile'
-import { isBlockEmpty, newBlock, publishedPictureIds, readableOn, SITE_LOOKS, SITE_STICKERS, SITE_WORLDS, siteSchema, siteUsesSection, starterSite, type SiteBlockKind } from '../../src/shared/character-site'
+import { isBlockEmpty, newBlock, publishedPictureIds, readableOn, SITE_LOOKS, SITE_STICKERS, SITE_WORLDS, siteSchema, siteUsesSection, starterSite, type SiteBlock, type SiteBlockKind } from '../../src/shared/character-site'
 
-const KINDS: SiteBlockKind[] = ['note', 'facts', 'moments', 'badges', 'sliders', 'people', 'snapshots', 'pockets', 'messages', 'letter', 'section', 'music', 'card']
+const KINDS: SiteBlockKind[] = ['note', 'facts', 'moments', 'badges', 'sliders', 'people', 'snapshots', 'pockets', 'messages', 'letter', 'section', 'buttons', 'music', 'card']
 const page = (id: string, blocks: unknown[] = []) => ({ id, name: 'home', blocks })
 const person = (link: string, pictureId = '') => ({ ...newBlock('people', 'other'), people: [{ name: 'A', role: '', note: '', link, pictureId }] })
 const ok = (site: unknown) => characterProfileSchema.safeParse({ site }).success
@@ -25,12 +25,38 @@ describe('character site', () => {
       expect(ok({ pages: [page('aaaaaa', [person(link)])] }), link).toBe(false)
     }
     expect(ok({ pages: [page('aaaaaa', [person('', 'not-an-id')])] })).toBe(false)
-    expect(ok({ pages: Array.from({ length: 7 }, (_, n) => page(`aaaaa${n}`)) })).toBe(false)
+    expect(ok({ pages: Array.from({ length: 9 }, (_, n) => page(`aaaaa${n}`)) })).toBe(false)
     expect(ok({ pages: [page('aaaaaa', Array.from({ length: 21 }, () => newBlock('note', 'other')))] })).toBe(false)
     expect(ok({ pages: [page('aaaaaa'), page('aaaaaa')] })).toBe(false)
     expect(ok({ pages: [page('aaaaaa', [{ ...newBlock('note', 'other'), kind: 'script' }])] })).toBe(false)
     expect(ok({ pages: [page('aaaaaa', [{ ...newBlock('note', 'other'), html: '<b>' }])] })).toBe(false)
     expect(ok({ stickers: Array(9).fill('⭐') })).toBe(false)
+  })
+
+  it('keeps sub-pages one level deep under a real page', () => {
+    const sub = (id: string, under: string) => ({ ...page(id), under })
+    expect(ok({ pages: [sub('bbbbbb', 'aaaaaa'), page('aaaaaa')] })).toBe(true)
+    expect(ok({ pages: [page('aaaaaa'), sub('bbbbbb', 'zzzzzz')] })).toBe(false)
+    expect(ok({ pages: [sub('aaaaaa', 'aaaaaa')] })).toBe(false)
+    expect(ok({ pages: [page('aaaaaa'), sub('bbbbbb', 'aaaaaa'), sub('cccccc', 'bbbbbb')] })).toBe(false)
+    const subs = (count: number) => Array.from({ length: count }, (_, n) => sub(`bbbb${n + 10}`, 'aaaaaa'))
+    expect(ok({ pages: [page('aaaaaa'), ...subs(15)] })).toBe(true)
+    expect(ok({ pages: [page('aaaaaa'), ...subs(16)] })).toBe(false)
+  })
+
+  it('reads sites saved without sub-pages, folds or a door', () => {
+    const { fold, ...note } = newBlock('note', 'other')
+    expect(fold).toBe('none')
+    const site = siteSchema.parse({ pages: [page('aaaaaa', [note])] })
+    expect(site.door).toBe('')
+    expect(site.pages[0]).toMatchObject({ under: null, blocks: [{ fold: 'none' }] })
+  })
+
+  it('checks buttons', () => {
+    const button = (value: object) => ({ ...newBlock('buttons', 'other'), items: [{ text: 'Go', pageId: '', link: '', ...value }] }) as SiteBlock
+    expect(ok({ pages: [page('aaaaaa', [button({ pageId: 'zzzzzz' })])] })).toBe(true) // the page may have been deleted
+    expect(ok({ pages: [page('aaaaaa', [button({ link: 'javascript:alert(1)' })])] })).toBe(false)
+    expect([button({}), button({ pageId: 'zzzzzz', text: '' }), button({ pageId: 'zzzzzz' }), button({ link: 'https://a.test/' })].map(isBlockEmpty)).toEqual([true, true, false, false])
   })
 
   it('starts a site with pieces to fill and nothing invented', () => {
