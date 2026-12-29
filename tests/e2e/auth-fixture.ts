@@ -16,9 +16,14 @@ function sessionSecret(): string {
 
 function sqlString(value: string): string { return `'${value.replaceAll("'", "''")}'` }
 
-export async function createSignedInUser(page: Page, options: { email?: string; password?: string; skipPasswordSetup?: boolean } = {}) {
-  const email = options.email ?? `e2e-${randomUUID()}@example.test`
-  const password = options.password ?? 'correct horse battery'
+type Seed = { email: string; userId: string; workspaceId: string; cookie: string }
+
+// Seeding runs wrangler, a second process on the local SQLite file, and the app's own writes fail with
+// SQLITE_BUSY while it holds the lock. One run per test hit that often, so each worker seeds a batch.
+const BATCH = 25
+const spare: Seed[] = []
+
+function newSeed(email = `e2e-${randomUUID()}@example.test`): { seed: Seed; sql: string } {
   const userId = randomUUID(), workspaceId = randomUUID(), token = randomBytes(32).toString('hex')
   const tokenHash = createHash('sha256').update(token).digest('hex')
   const signature = createHmac('sha256', sessionSecret()).update(token).digest('hex')
@@ -29,13 +34,17 @@ export async function createSignedInUser(page: Page, options: { email?: string; 
     `INSERT INTO memberships (workspace_id,user_id,role) VALUES (${sqlString(workspaceId)},${sqlString(userId)},'owner')`,
     `INSERT INTO sessions (id_hash,user_id,workspace_id,expires_at) VALUES (${sqlString(tokenHash)},${sqlString(userId)},${sqlString(workspaceId)},${sqlString(expiresAt)})`,
   ].join(';')
+  return { seed: { email, userId, workspaceId, cookie: `${token}.${signature}` }, sql }
+}
+
+async function runSeed(sql: string) {
   // Run wrangler's own script with this Node, never through a shell: cmd.exe split an unquoted
   // wrangler.cmd path at the first space (a checkout under "D:\0. git projects\..." failed every seed).
   const wrangler = resolve(process.cwd(), 'node_modules', 'wrangler', 'bin', 'wrangler.js')
   // SQL goes in a file, so no quoting of it on any platform.
   // Parallel workers share one local SQLite file, so a locked database is retried.
   mkdirSync(resolve(process.cwd(), 'test-results'), { recursive: true })
-  const sqlFile = `test-results/seed-${userId}.sql`
+  const sqlFile = `test-results/seed-${randomUUID()}.sql`
   writeFileSync(resolve(process.cwd(), sqlFile), sql + ';')
   try {
     for (let attempt = 1; ; attempt++) {
@@ -48,8 +57,18 @@ export async function createSignedInUser(page: Page, options: { email?: string; 
       }
     }
   } finally { rmSync(resolve(process.cwd(), sqlFile), { force: true }) }
+}
+
+export async function createSignedInUser(page: Page, options: { email?: string; password?: string; skipPasswordSetup?: boolean } = {}) {
+  const password = options.password ?? 'correct horse battery'
+  if (options.email || !spare.length) {
+    const batch = options.email ? [newSeed(options.email)] : Array.from({ length: BATCH }, () => newSeed())
+    await runSeed(batch.map(item => item.sql).join(';'))
+    spare.push(...batch.map(item => item.seed))
+  }
+  const { email, userId, workspaceId, cookie } = spare.pop()!
   // Current Chromium rejects a Secure cookie set against an http:// URL; localhost still sends it over http.
-  await page.context().addCookies([{ name: '__Host-threadums_session', value: `${token}.${signature}`, url: APP.replace('http:', 'https:'), secure: true, httpOnly: true, sameSite: 'Lax' }])
+  await page.context().addCookies([{ name: '__Host-threadums_session', value: cookie, url: APP.replace('http:', 'https:'), secure: true, httpOnly: true, sameSite: 'Lax' }])
   if (!options.skipPasswordSetup) {
     const passwordResponse = await page.request.post(`${APP}/api/auth/password`, { data: { password }, headers: { origin: APP } })
     if (passwordResponse.status() !== 204) throw new Error(`E2E user setup could not set a password (${passwordResponse.status()})`)
