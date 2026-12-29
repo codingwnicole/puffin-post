@@ -49,7 +49,7 @@ What neighbouring trackers can't truthfully claim, all together:
 
 - Name: RP Thread Buddy (formerly Puffin Post; dev name Threadums). Canonical domain rpthreadbuddy.app.
 - Voice: warm, plain, writer-to-writer, using RP writers' own words ("replies to write", "waiting on a partner"). It doesn't sound like corporate software.
-- The approved visual direction is "The Writer's Desk" (prototype in `docs/redesign/prototype.html`, decisions in `docs/redesign/HANDOFF.md`). Visual details live there and in code, not in this file.
+- The approved visual direction is "The Writer's Desk" (design system in `DESIGN.md`, decisions in `docs/redesign/HANDOFF.md`). Visual details live there and in code, not in this file.
 - Icon credits (chikin icons, Ayub Irawan, wishforge.games, CC BY 4.0) stay visible in the app.
 
 ## Evidence on Hand

@@ -33,12 +33,6 @@ export function dismissToast() {
   for (const listener of listeners) listener()
 }
 
-// Re-run the stored restore (POST /restore etc.). Returns a resolved promise so
-// the toast can show "Restoring…", then "Couldn't undo" on failure.
-export async function restoreToast(t: UndoToast) {
-  await t.restore()
-}
-
 // Convenience restores for the three undoable actions (all hit the server).
 export const undoStarterArchive = (starterId: string) => () => api(`/starters/${starterId}/restore`, 'POST')
 export const undoCharacterArchive = (id: string) => () => api(`/characters/${id}/restore`, 'POST')

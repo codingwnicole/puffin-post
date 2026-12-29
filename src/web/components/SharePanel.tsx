@@ -2,7 +2,7 @@ import { confirmAction } from '../lib/confirm'
 import { useEffect, useRef, useState } from 'react'
 import { useNativeDialog } from '../lib/dialog'
 import { api, apiUpload } from '../lib/api'
-import { cardPreviewBlob, type CardStats } from './TradingCard'
+import { cardPreviewBlob } from './TradingCard'
 import { statsCardBlob } from '../lib/stats-card'
 
 type ShareSettings = { slug: string; style: 'card' | 'stats'; showMoodboard: boolean; moodboardManagedByProfile: boolean; showPlaylist: boolean; showStats: boolean; indexable: boolean; hasPreview: boolean; url: string } | null
@@ -15,10 +15,9 @@ async function uploadPreview(characterId: string, blob: Blob) {
   await apiUpload(`/characters/${characterId}/share/preview`, form)
 }
 
-export default function SharePanel({ character, counts, stats, cardRef, close, onChanged }: {
+export default function SharePanel({ character, counts, cardRef, close, onChanged }: {
   character: Character
   counts: Counts
-  stats: CardStats
   cardRef: React.RefObject<Element | null>
   close: () => void
   onChanged?: () => void

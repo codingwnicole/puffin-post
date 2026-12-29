@@ -115,8 +115,5 @@ export function authRoutes(env: Env, sender: MailSender) {
     await env.DB.prepare('DELETE FROM rate_limits WHERE key IN (?,?)').bind(emailKey,ipKey).run()
     await startSession(c,user!.id,user!.workspaceId); return c.json({message:'Signed in'})
   })
-  app.post('/password-sign-up', async c => {
-    throw new HTTPException(410, { message: 'Create an account with an email sign-in link, then add a password in Settings.' })
-  })
   return app
 }

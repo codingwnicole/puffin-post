@@ -1,9 +1,10 @@
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
-import { requireWorkspace } from '../auth/sessions'
+import { hashToken, randomToken, requireWorkspace } from '../auth/sessions'
 import { checkRateLimit, opaqueRateLimitKey } from '../auth/rate-limits'
-import { hashRoomPassword, hashRoomToken, randomRoomToken } from '../sprints/room-security'
+import { hashPassword } from '../auth/passwords'
+import { joinSchema } from '../sprints/room'
 import type { Env } from '../worker'
 
 const createSchema = z.object({
@@ -14,13 +15,6 @@ const createSchema = z.object({
   participantLimit: z.number().int().min(2).max(32).default(8),
   password: z.string().min(4).max(128).optional(),
 }).strict()
-
-const joinSchema = z.object({
-  inviteToken: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
-  participantToken: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
-  displayName: z.string().trim().min(1).max(40).optional(),
-  password: z.string().max(128).optional(),
-}).strict().refine(value => Boolean(value.inviteToken || value.participantToken))
 
 function jsonError(response: Response): Promise<{ error?: string }> {
   return response.json().then(value => value as { error?: string }).catch(() => ({}))
@@ -35,8 +29,8 @@ export function sprintRoomRoutes() {
     if (!gate.allowed) throw new HTTPException(429, { message: 'You have created several rooms recently. Try again in an hour.' })
     const input = createSchema.parse(await c.req.json())
     const roomId = crypto.randomUUID()
-    const inviteToken = randomRoomToken()
-    const hostToken = randomRoomToken()
+    const inviteToken = randomToken()
+    const hostToken = randomToken()
     const hostId = crypto.randomUUID()
     const stub = c.env.SPRINT_ROOMS.get(c.env.SPRINT_ROOMS.idFromName(roomId))
     const response = await stub.fetch('https://room.internal/initialize', {
@@ -46,8 +40,8 @@ export function sprintRoomRoutes() {
         roomId, appOrigin: c.env.APP_ORIGIN, name: input.name, hostName: input.hostName, hostId,
         durationSeconds: input.durationSeconds, goalWords: input.goalWords,
         participantLimit: input.participantLimit,
-        inviteTokenHash: await hashRoomToken(inviteToken), hostTokenHash: await hashRoomToken(hostToken),
-        passwordHash: input.password ? await hashRoomPassword(input.password) : null,
+        inviteTokenHash: await hashToken(inviteToken), hostTokenHash: await hashToken(hostToken),
+        passwordHash: input.password ? await hashPassword(input.password) : null,
       }),
     })
     if (!response.ok) throw new HTTPException(503, { message: 'The room could not be created. Try again.' })

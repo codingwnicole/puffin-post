@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import { z } from 'zod'
-import { hashRoomToken, verifyRoomPassword } from './room-security'
+import { verifyPassword } from '../auth/passwords'
+import { hashToken, randomToken } from '../auth/sessions'
 import type { Env } from '../worker'
 
 type RoomStatus = 'waiting' | 'running' | 'paused' | 'finished'
@@ -44,7 +45,7 @@ interface RoomData {
   hostDisconnectedAt: number | null
 }
 
-const joinSchema = z.object({
+export const joinSchema = z.object({
   inviteToken: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
   participantToken: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
   displayName: z.string().trim().min(1).max(40).optional(),
@@ -144,24 +145,24 @@ export class SprintRoom extends DurableObject<Env> {
     if (!parsed.success) return json({ error: 'This room link is invalid or no longer available.' }, 400)
     const input = parsed.data
     const participantId = crypto.randomUUID()
-    const participantToken = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('')
-    const participantHash = await hashRoomToken(participantToken)
+    const participantToken = randomToken()
+    const participantHash = await hashToken(participantToken)
     const now = Date.now()
     const result = await this.ctx.storage.transaction(async tx => {
       const room = await tx.get<RoomData>('room')
       if (!room || room.expiresAt <= now) return { error: 'This room link is invalid or no longer available.', status: 404 as const }
 
       if (input.participantToken) {
-        const tokenHash = await hashRoomToken(input.participantToken)
+        const tokenHash = await hashToken(input.participantToken)
         const participant = room.participants.find(person => person.tokenHash === tokenHash && !person.removed)
         if (!participant) return { error: 'This room link is invalid or no longer available.', status: 403 as const }
         return { state: snapshot(room), participantToken: input.participantToken, participantId: participant.id }
       }
 
-      if (!input.inviteToken || await hashRoomToken(input.inviteToken) !== room.inviteTokenHash) {
+      if (!input.inviteToken || await hashToken(input.inviteToken) !== room.inviteTokenHash) {
         return { error: 'This room link is invalid or no longer available.', status: 403 as const }
       }
-      if (room.passwordHash && (!input.password || !await verifyRoomPassword(input.password, room.passwordHash))) {
+      if (room.passwordHash && (!input.password || !await verifyPassword(input.password, room.passwordHash))) {
         return { error: 'This room link is invalid or no longer available.', status: 403 as const }
       }
       if (room.participants.filter(person => !person.removed).length >= room.participantLimit) {
@@ -243,7 +244,7 @@ export class SprintRoom extends DurableObject<Env> {
   async webSocketError(socket: WebSocket): Promise<void> { await this.disconnect(socket) }
 
   private async authenticate(socket: WebSocket, token: string): Promise<void> {
-    const tokenHash = await hashRoomToken(token)
+    const tokenHash = await hashToken(token)
     const now = Date.now()
     const participantId = await this.ctx.storage.transaction(async tx => {
       const room = await tx.get<RoomData>('room')

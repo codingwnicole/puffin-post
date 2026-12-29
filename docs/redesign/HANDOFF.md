@@ -12,8 +12,8 @@ this one added API routes and a migration). Whether `main` is deployed is not re
 manual from the owner's machine.
 
 - **Where the design lives now:** `DESIGN.md` (repo root) is the design system and source of truth.
-  `PRODUCT.md` holds audience, principles and the WCAG 2.2 AA target. `docs/redesign/prototype.html` stays as the
-  original reference. Tokens and all new styles are in `src/web/redesign.css`.
+  `PRODUCT.md` holds audience, principles and the WCAG 2.2 AA target. The original prototype
+  (`docs/redesign/prototype.html`) was removed on 2026-12-29; open it from git history if you need it. Tokens and all new styles are in `src/web/redesign.css`.
 - **Rules for new frontend work:** see the frontend section of `AGENTS.md`. Visual changes are allowed when they follow
   DESIGN.md; new colors, fonts or tokens need the owner's approval.
 - **History:** sections 1–11 and the dated logs below are the build record from 2026-11-21 to 2026-11-24. They describe

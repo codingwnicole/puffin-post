@@ -1,5 +1,6 @@
 import { BUILD_REVISION } from './build-revision'
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { resendMailSender, type MailSender } from './auth/magic-links'
 import { authRoutes } from './routes/auth'
@@ -23,7 +24,6 @@ import { pushRoutes, sendDuePushes } from './routes/push'
 import { titleStyleRoutes } from './routes/title-styles'
 import { tumblrActivityRoutes } from './routes/tumblr-activity'
 import { characterPlannerRoutes } from './routes/character-planner'
-import { featureSuggestionRoutes } from './routes/feature-suggestions'
 import { supportRoutes } from './routes/support'
 import { clientErrorRoutes } from './routes/client-errors'
 import { publicShareRoutes, shareAdminRoutes } from './routes/public-share'
@@ -61,6 +61,17 @@ export interface Env {
   SPRINT_ROOMS: DurableObjectNamespace<SprintRoom>
 }
 
+// Errors thrown by message: the status to answer with, and the text when it differs from the message.
+const KNOWN_ERRORS = new Map<string, [status: 400 | 404 | 409 | 502, text?: string]>([
+  ...['Starter not found', 'Branch not found', 'Draft not found', 'Character not found', 'Partner not found', 'Archived reply not found'].map((message): [string, [404]] => [message, [404]]),
+  ...['Draft is archived', 'Draft is already converted', 'Restore the archived thread before restoring this reply'].map((message): [string, [409]] => [message, [409]]),
+  ['Invalid Tumblr post URL', [400, "That isn't a Tumblr post link. Paste a Tumblr post link, or leave the field empty."]],
+  // Tumblr refused the post (deleted, private, wrong link, or the connection lost access): say so instead of a bare 500.
+  ['Tumblr post not found', [404, "Tumblr couldn't open that post. Check the link, and that the post isn't private or deleted. If it is, reconnect Tumblr in Settings."]],
+  ['Tumblr account unavailable', [502, "Tumblr didn't share your blog list. Try connecting Tumblr again in a minute."]],
+  ['Invalid encrypted token', [409, 'Your Tumblr connection needs to be renewed. Reconnect Tumblr in Settings, then try again.']],
+])
+
 export function createApp(env: Env, options: { mailSender?: MailSender } = {}): Hono<{ Bindings: Env }> {
   const app = new Hono<{ Bindings: Env }>()
   app.use('/api/*', async (c, next) => {
@@ -75,30 +86,6 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
     const socketOrigin = new URL(env.APP_ORIGIN)
     socketOrigin.protocol = socketOrigin.protocol === 'https:' ? 'wss:' : 'ws:'
     c.header('Content-Security-Policy', `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tumblr.com; connect-src 'self' https://*.tumblr.com ${socketOrigin.origin}; font-src 'self' data:; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://embed.music.apple.com https://assets.pinterest.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`)
-    const maxBodyBytes = 5 * 1024 * 1024
-    const contentLength = Number(c.req.header('content-length'))
-    if (Number.isFinite(contentLength) && contentLength > maxBodyBytes) {
-      throw new HTTPException(413, { message: 'Request body is too large' })
-    }
-    if (c.req.raw.body && !['GET', 'HEAD'].includes(c.req.method)) {
-      const reader = c.req.raw.body.getReader()
-      const chunks: Uint8Array[] = []
-      let size = 0
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        size += value.byteLength
-        if (size > maxBodyBytes) {
-          await reader.cancel()
-          throw new HTTPException(413, { message: 'Request body is too large' })
-        }
-        chunks.push(value)
-      }
-      const body = new Uint8Array(size)
-      let offset = 0
-      for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.byteLength }
-      c.req.raw = new Request(c.req.raw, { body })
-    }
     const isMagicLinkConfirmation = c.req.method === 'POST' && c.req.path === '/api/auth/verify'
     // Magic-link confirmation is protected by the unguessable, single-use token
     // in its form. Do not depend on Origin here: mail clients and browser privacy
@@ -110,6 +97,7 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
     }
     await next()
   })
+  app.use('/api/*', bodyLimit({ maxSize: 5 * 1024 * 1024, onError: () => { throw new HTTPException(413, { message: 'Request body is too large' }) } }))
   app.onError((error, c) => {
     if (error instanceof HTTPException) {
       const response = error.getResponse()
@@ -119,22 +107,18 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
       response.headers.set('X-Build-Revision', BUILD_REVISION)
       return response
     }
-    if (error instanceof SyntaxError) { const response = c.json({ error: 'Invalid request body' }, 400); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
-    if (error instanceof ZodError) { const response = c.json({ error: 'Invalid request body or query' },400); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
-    if (['Starter not found','Branch not found','Draft not found','Character not found','Partner not found','Archived reply not found'].includes(error.message)) { const response = c.json({ error: error.message },404); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
-    if (error.message === 'Invalid Tumblr post URL') { const response = c.json({ error: "That isn't a Tumblr post link. Paste a Tumblr post link, or leave the field empty." },400); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
-    if (['Draft is archived','Draft is already converted','Restore the archived thread before restoring this reply'].includes(error.message)) { const response = c.json({ error: error.message },409); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
-    // Tumblr refused the post (deleted, private, wrong link, or the connection lost access): say so instead of a bare 500.
-    if (error.message === 'Tumblr post not found') { const response = c.json({ error: "Tumblr couldn't open that post. Check the link, and that the post isn't private or deleted. If it is, reconnect Tumblr in Settings." },404); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
-    if (error.message === 'Tumblr account unavailable') { const response = c.json({ error: "Tumblr didn't share your blog list. Try connecting Tumblr again in a minute." },502); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
+    // Headers set by the /api middleware (X-Build-Revision and the rest) carry over to c.json here.
+    if (error instanceof SyntaxError) return c.json({ error: 'Invalid request body' }, 400)
+    if (error instanceof ZodError) return c.json({ error: 'Invalid request body or query' }, 400)
+    if (error instanceof TumblrRateLimitedError) return c.json({ error: 'Tumblr is asking us to slow down. Try again in a few minutes.' }, 503)
     // A saved Tumblr token that no longer decrypts (key rotated or row damaged): only reconnecting fixes it.
-    if (error.message === 'Invalid encrypted token' || error.name === 'OperationError') { const response = c.json({ error: 'Your Tumblr connection needs to be renewed. Reconnect Tumblr in Settings, then try again.' },409); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
-    if (error instanceof TumblrRateLimitedError) { const response = c.json({ error: 'Tumblr is asking us to slow down. Try again in a few minutes.' },503); response.headers.set('X-Build-Revision', BUILD_REVISION); return response }
+    const known = KNOWN_ERRORS.get(error.name === 'OperationError' ? 'Invalid encrypted token' : error.message)
+    if (known) return c.json({ error: known[1] ?? error.message }, known[0])
     // Never expose or log the raw error message: a DB/OAuth error could carry a token or email.
     // ponytail: D1's own messages name the failed table/column/constraint, never bound values, so log those for diagnosis.
     const d1 = error.message.startsWith('D1_') ? error.message.slice(0, 300) : undefined
     console.error('Unhandled request error', { path:c.req.path, method:c.req.method, name:error instanceof Error ? error.name : 'unknown', d1 })
-    const response = c.json({ error: 'Request failed' }, 500); response.headers.set('X-Build-Revision', BUILD_REVISION); return response
+    return c.json({ error: 'Request failed' }, 500)
   })
   const sender = options.mailSender ?? resendMailSender(env)
   app.route('/api/auth', authRoutes(env, sender))
@@ -160,7 +144,6 @@ export function createApp(env: Env, options: { mailSender?: MailSender } = {}): 
   app.route('/api/character-planner',characterPlannerRoutes())
   app.route('/api/goals',goalRoutes())
   app.route('/api/writing-items',writingItemRoutes())
-  app.route('/api/feature-suggestions',featureSuggestionRoutes())
   app.route('/api/support',supportRoutes())
   app.route('/api/roadmap',roadmapRoutes())
   app.route('/api/sprints', sprintRoutes())
