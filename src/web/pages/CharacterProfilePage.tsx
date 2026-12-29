@@ -178,7 +178,8 @@ export default function CharacterProfilePage({ id }: { id: string }) {
         <section className="profile-section rd-profile-moodboard" aria-labelledby="moodboard-title">
           <div className="profile-section-head"><div><h2 id="moodboard-title">Moodboard</h2></div><span>{items.length} of 12</span></div>
           <ul className="profile-grid" aria-label="Moodboard tiles">
-            {Array.from({ length: 12 }, (_, i) => {
+            {/* One row of empty slots after the last image, not all 12: the threads sit below this. */}
+            {Array.from({ length: Math.min(12, (Math.floor(items.length / 3) + 1) * 3) }, (_, i) => {
               const item = items[i]
               return item ? (
                 <li key={item.id} className="profile-tile">
@@ -248,7 +249,7 @@ export default function CharacterProfilePage({ id }: { id: string }) {
           {threadLoadError
             ? <p role="alert" className="profile-empty">Could not load this character's threads. <a href={'#dashboard?characterId=' + encodeURIComponent(row.id)}>Open the filtered list.</a></p>
             : branches.length
-            ? <div className="rd-profile-thread-list">{branches.map(branch => <BranchRow key={branch.id} branch={branch} options={trackingOptions} onChange={reload} />)}</div>
+            ? <div className="rd-profile-thread-list">{branches.map(branch => <BranchRow key={branch.id} branch={branch} options={trackingOptions} onChange={reload} color={row.color} />)}</div>
             : <p className="profile-empty">No active threads for {row.name} yet. <a href={'#dashboard?characterId=' + encodeURIComponent(row.id)}>Add one from Home.</a></p>}
         </section>
 

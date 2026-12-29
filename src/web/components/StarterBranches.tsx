@@ -3,11 +3,11 @@ import type { InboxBranch } from '../../db/repositories/branches'
 import { api, type TrackingOptions } from '../lib/api'
 import BranchRow from './BranchRow'
 
-export default function StarterBranches({ starterId,branches,options,reload }: { starterId:string; branches:InboxBranch[]; options:TrackingOptions; reload:() => Promise<void> }) {
+export default function StarterBranches({ starterId,branches,options,reload,color }: { color?:string | null; starterId:string; branches:InboxBranch[]; options:TrackingOptions; reload:() => Promise<void> }) {
   const [error,setError] = useState(''), [busy,setBusy] = useState(false)
   return <>
     <h2 className="starter-partners-heading">Writing partners ({branches.length})</h2>
-    {branches.map(branch => <BranchRow key={`${branch.id}:${branch.status}:${branch.notes}:${branch.partnerId}`} branch={branch} options={options} onChange={reload} />)}
+    {branches.map(branch => <BranchRow key={`${branch.id}:${branch.status}:${branch.notes}:${branch.partnerId}`} branch={branch} options={options} onChange={reload} color={color} />)}
     <form className="tracking-form tracking-card" onSubmit={async event => {
       event.preventDefault(); const form = event.currentTarget, data = new FormData(form)
       setBusy(true); setError('')

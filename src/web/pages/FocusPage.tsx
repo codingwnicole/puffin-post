@@ -41,7 +41,7 @@ export default function FocusPage() {
   return <section className="focus-page" aria-labelledby="focus-title">
     <a className="text-button focus-back" href="#tools">Back to writing tools</a>
     <h1 id="focus-title" className="page-heading">Focus</h1>
-    <p className="page-description">The focus timer uses the solo timer, with a break after each session: 5 minutes, or 15 after every fourth. Pick the threae you're writing for. The timer keeps running when you leave this page, and everything stays in this browser.</p>
+    <p className="page-description">The focus timer uses the solo timer, with a break after each session: 5 minutes, or 15 after every fourth. Pick the thread you're writing for. The timer keeps running when you leave this page, and everything stays in this browser.</p>
     <div className="focus-layout">
       <div className="focus-timer">
         <div className={`focus-ring${blooming ? ' is-blooming' : ''}${focus.phase === 'break' ? ' is-break' : ''}`}>

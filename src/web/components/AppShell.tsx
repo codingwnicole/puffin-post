@@ -14,7 +14,7 @@ export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'par
 type NavItem = readonly [page: AppPage, label: string, icon: 'inbox' | 'parking' | 'characters' | 'activity' | 'tools' | 'planner' | 'connections' | 'settings' | 'roadmap' | 'support']
 // Desktop groups the pages into folder drawers; the phone tab bar shows `tabs`, the rest live in the More sheet.
 const drawers: readonly { key: string; label: string; tint: string; items: readonly NavItem[] }[] = [
-  { key: 'threads', label: 'Threads', tint: 'var(--turn-t)', items: [['dashboard', 'Home', 'inbox'], ['parking-lot', 'Notebook', 'parking'], ['activity', 'Tumblr activity', 'activity']] },
+  { key: 'threads', label: 'Threads', tint: 'var(--highlight)', items: [['dashboard', 'Home', 'inbox'], ['parking-lot', 'Notebook', 'parking'], ['activity', 'Tumblr activity', 'activity']] },
   { key: 'cast', label: 'Characters', tint: 'var(--peach-t)', items: [['characters', 'Characters', 'characters'], ['planner', 'Character ideas', 'planner']] },
   { key: 'desk', label: 'Writing', tint: 'var(--starter-t)', items: [['tools', 'Writing tools', 'tools'], ['goals', 'Writing goals', 'tools']] },
   { key: 'account', label: 'Account', tint: 'var(--wait-t)', items: [['connections', 'Connected accounts', 'connections'], ['settings', 'Settings', 'settings'], ['roadmap', "What's coming", 'roadmap'], ['support', 'Help & feedback', 'support']] },

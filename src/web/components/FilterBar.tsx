@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { TrackingOptions } from '../lib/api'
 
 export type ArchiveView = 'active' | 'archived' | 'finished' | 'all'
@@ -10,13 +10,14 @@ export const SORT_LABELS: Record<InboxSort, string> = { waiting:'Waiting longest
 const activeCount = (f: InboxFilters) => [f.status, f.characterId, f.tagId, f.q.trim(), f.oldestFirst, f.archiveView !== 'active'].filter(Boolean).length
 
 // Always on screen: hiding filters behind a toggle hid the state of the queue. Characters filter from the cast strip.
-export default function FilterBar({ filters, tags, sort, onSort, onChange }:{filters:InboxFilters;options?:TrackingOptions;tags:{id:string;displayLabel:string}[];sort:InboxSort;onSort:(next:InboxSort)=>void;onChange:(next:InboxFilters)=>void}) {
-  const active = activeCount(filters)
+export default function FilterBar({ filters, tags, sort, onSort, onChange, partnerOn=false, children }:{partnerOn?:boolean;children?:ReactNode;filters:InboxFilters;options?:TrackingOptions;tags:{id:string;displayLabel:string}[];sort:InboxSort;onSort:(next:InboxSort)=>void;onChange:(next:InboxFilters)=>void}) {
+  const active = activeCount(filters) + Number(partnerOn)
   // On a phone the five controls pushed the first owed card off the screen, so there they fold into one line that still
-  // says how many are on. Characters and partners stay visible above it.
+  // says how many are on. The character and partner rows (children) fold with them.
   const [open, setOpen] = useState(() => active > 0 || !window.matchMedia('(max-width:600px)').matches)
   return <details className="filter-panel" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>Sort and filter{active > 0 ? ` · ${active} on` : ''}</summary>
+    {children}
     <div className="filter-bar" aria-label="Filter replies">
       <label>Turn<select value={filters.status} onChange={e=>onChange(e.target.value==='archived'?{...filters,status:'',archiveView:'archived'}:{...filters,status:e.target.value})}><option value="">Any turn</option><option value="your_turn">Your turn</option><option value="their_turn">Their turn</option><option value="queued">On hold</option></select></label>
       <label>Archive<select value={filters.archiveView} onChange={e=>onChange({...filters,archiveView:e.target.value as ArchiveView,status:''})}><option value="active">Active threads</option><option value="archived">Archived threads</option><option value="finished">Finished threads</option><option value="all">All threads</option></select></label>
