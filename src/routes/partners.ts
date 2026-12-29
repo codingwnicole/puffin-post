@@ -36,9 +36,12 @@ export function partnerRoutes() { const app=new Hono<{Bindings:Env}>(); app.get(
     await mainOf(scope, id)
     if (sameAs === null) await scope.db.prepare('UPDATE partners SET same_as=NULL WHERE workspace_id=? AND id=?').bind(scope.workspaceId, id).run()
     else {
-      const main = await mainOf(scope, sameAs)
-      if (main === id) throw new HTTPException(400, { message: 'Those are already the same person' })
-      await scope.db.prepare('UPDATE partners SET same_as=? WHERE workspace_id=? AND (id=? OR same_as=?)').bind(main, scope.workspaceId, id, id).run()
+      await mainOf(scope, sameAs)
+      // Check and update in one statement, so two opposite joins at once cannot make a loop.
+      const joined = await scope.db.prepare(`UPDATE partners SET same_as=(SELECT COALESCE(same_as,id) FROM partners WHERE workspace_id=?1 AND id=?2)
+        WHERE workspace_id=?1 AND (id=?3 OR same_as=?3) AND (SELECT COALESCE(same_as,id) FROM partners WHERE workspace_id=?1 AND id=?2)<>?3`)
+        .bind(scope.workspaceId, sameAs, id).run()
+      if (!joined.meta.changes) throw new HTTPException(400, { message: 'Those are already the same person' })
     }
     return c.json(await partnerPage(scope, id))
   })

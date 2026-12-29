@@ -62,6 +62,8 @@ test('a plot is saved for this partner, and the words stay when saving fails', a
   await page.getByRole('button', { name: 'Add plot' }).click()
   await expect(title).toHaveValue('')
   await expect(notes).toHaveValue('')
+  await expect(page.getByRole('status').filter({ hasText: 'Plot added.' })).toBeVisible()
+  await expect(title).toBeFocused()
   expect(sent.at(-1)).toEqual({ method: 'POST', path: '/api/reply-drafts', body: { title: 'Masked ball', notes: 'Masks on.', purpose: 'plotting', partnerId: 'p1' } })
 })
 
@@ -76,11 +78,29 @@ test('"This is also" joins another person to this page, and Separate undoes it',
   await page.getByRole('button', { name: 'Join', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Separate @birch' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Separate @ash' })).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: 'Joined @cedar.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Their blogs' })).toBeFocused()
   expect(sent.at(-1)).toEqual({ method: 'PATCH', path: '/api/partners/p2', body: { sameAs: 'p1' } })
   state.data = person()
   await page.getByRole('button', { name: 'Separate @birch' }).click()
   await expect(page.getByRole('button', { name: 'Separate @birch' })).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: 'Separated @birch.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Their blogs' })).toBeFocused()
   expect(sent.at(-1)).toEqual({ method: 'PATCH', path: '/api/partners/p2', body: { sameAs: null } })
+})
+
+test('separating the blog in the address stays with the person', async ({ page }) => {
+  const state = { data: person({ blogs: [blog('p1', 'ash'), blog('p2', 'birch')] }) }
+  await open(page, 'dashboard', state)
+  await page.route('**/api/partners/p2', route => route.fulfill({ json: route.request().method() === 'PATCH' ? {} : state.data }))
+  await page.goto('/#partner/p2')
+  const separate = page.getByRole('button', { name: 'Separate @birch' })
+  await expect(separate).toBeVisible({ timeout: 15000 })
+  state.data = person()
+  await separate.click()
+  await expect(page).toHaveURL(/#partner\/p1$/)
+  await expect(page.getByRole('status').filter({ hasText: 'Separated @birch.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Their blogs' })).toBeFocused()
 })
 
 test('Home links to the partner page from the partner filter and from Details', async ({ page }) => {

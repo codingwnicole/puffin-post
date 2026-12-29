@@ -1465,3 +1465,4 @@ label.rd-check{display:flex;align-items:center;gap:8px;min-height:44px}
 .rd-partner :is(header .text-action,.rd-partner-blogs button,form button),.rd-partner-link{display:inline-flex;align-items:center;justify-content:center;justify-self:start;min-height:44px;white-space:nowrap}
 .rd-partner-blogs button{flex-shrink:0}
 .rd-partner-blogs span{min-width:0}
+.rd-partner [role=status]:empty{position:absolute}

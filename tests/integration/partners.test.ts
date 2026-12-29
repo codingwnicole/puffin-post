@@ -71,6 +71,12 @@ it('refuses to join a partner to itself, so no loop can form', async () => {
   expect((await page(a)).blogs.map(blog => blog.id)).toEqual([b, a])
 })
 
+it('lets only one of two opposite joins at the same moment win', async () => {
+  const a = await partner('aaa'), b = await partner('bbb')
+  expect((await Promise.all([join(a, b), join(b, a)])).map(response => response.status).sort()).toEqual([200, 400])
+  expect((await page(a)).blogs).toHaveLength(2)
+})
+
 it('keeps another account out', async () => {
   const a = await partner('aaa')
   expect((await fixture.request(`/api/partners/${a}`, 'GET', undefined, 'b')).status).toBe(404)
