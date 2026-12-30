@@ -557,7 +557,7 @@ body:has(.wheel-dialog[open]){overflow:hidden}
 .rd-characters .character-skeletons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
 .rd-characters .tcard-tile{display:grid;justify-items:center;gap:10px;width:min(100%,250px);margin:0 auto}
 .rd-characters .tcard-actions{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
-.rd-characters .tcard-actions button{min-height:38px;padding:6px 11px;font-size:12.5px}
+.rd-characters .tcard-actions :is(button,a){min-height:38px;padding:6px 11px;font-size:12.5px}
 .rd-characters .tcard-note{margin:0;text-align:center}
 .rd-characters .tcard-note:empty{display:none}
 /* Compact character cards on phones so more fit per row. */

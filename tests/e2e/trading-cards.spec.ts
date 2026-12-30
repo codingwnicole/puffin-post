@@ -19,12 +19,13 @@ test.use({ baseURL: APP })
 test('make a character card, see it in the Cards view, flip it, and download it as an animated GIF or a PNG', async ({ browser }) => {
   const ctx = await browser.newContext({ baseURL: APP, viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'cf-connecting-ip': '10.3.' + Math.floor(Math.random() * 250) + '.' + Math.floor(Math.random() * 250), origin: APP } })
   const page = await ctx.newPage()
-  await page.goto('/#inbox')
+  // Signed in before the app opens: a page already open on Home tidies its own address when it loads,
+  // and on a slow machine that could cancel the jump to #characters.
   await createSignedInUser(page)
   const { id } = await (await page.request.post('/api/characters', { data: { name: 'Wren Marlowe' } })).json() as { id: string }
   await page.request.post('/api/starters', { data: { characterId: id, title: 'Harbor at dusk', partnerName: 'Ash' } })
-  await page.addInitScript(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }); await page.evaluate(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }) // these checks cover the Details view; Cards is the default
-  await page.goto('/#characters'); await page.reload()
+  await page.addInitScript(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }) // these checks cover the Details view; Cards is the default
+  await page.goto('/#characters')
   const detailsTile = page.locator('.character-card').first()
   await expect(detailsTile.getByRole('button', { name: 'Make character card' })).toBeVisible()
   await page.getByRole('button', { name: 'Make or edit a card' }).click()

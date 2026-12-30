@@ -179,12 +179,18 @@ test('a mini site: front door, sub-pages by keyboard, folded pieces', async ({ p
 })
 
 test('the character page and the share panel lead to the mini site', async ({ page }) => {
-  await page.goto('/#inbox')
   await createSignedInUser(page)
   const headers = { origin: APP }
   const { id } = await (await page.request.post('/api/characters', { headers, data: { name: 'Sage Blackthorn' } })).json() as { id: string }
   const actions = page.locator('.profile-actions'), panel = page.getByRole('dialog', { name: /Share Sage Blackthorn/ })
   const reopen = async () => { await page.goto(`/#character/${id}`); await page.reload(); await expect(page.getByRole('heading', { level: 1, name: 'Sage Blackthorn' })).toBeVisible() }
+
+  // Both views of the Characters page lead there too; Cards has no link to the character's own page.
+  await page.goto('/#characters')
+  for (const view of ['Details', 'Cards']) {
+    await page.getByRole('button', { name: view, exact: true }).click()
+    await expect(page.locator('#main-content').getByRole('link', { name: 'Mini site' })).toHaveAttribute('href', `#mini-site/${id}`)
+  }
 
   await reopen()
   await actions.getByRole('link', { name: 'Make a mini site' }).click()
