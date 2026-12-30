@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { emptyCharacterProfile, type CharacterProfile } from '../../src/shared/character-profile'
-import { contrast, newBlock, siteSchema, SITE_LOOKS, type CharacterSite, type SiteBlock } from '../../src/shared/character-site'
+import { contrast, newBlock, siteSchema, SITE_FRAMES, SITE_LAYOUTS, SITE_LETTERING, SITE_LOOKS, SITE_PATTERNS, type CharacterSite, type SiteBlock } from '../../src/shared/character-site'
 import { renderSections } from '../../src/shared/profile-sections'
 import { firstPageId, hasPage, renderSite, resolveStyle, type SiteInput } from '../../src/shared/site-page'
 
@@ -155,6 +155,32 @@ describe('character mini sites', () => {
       expect(html.includes('<div class="banner drawn"></div>')).toBe(drawn)
     }
     expect(render({ banner: PICTURE }, { pictureUrl: () => '"><script>' })).not.toContain('<script')
+  })
+
+  it('changes only what the writer picked on a home-made site', () => {
+    const pages = [page('aaaaaa', 'home', block('note', { width: 'half', text: 'Hello' }))]
+    const bare = (style: object, value = {}) => render({ style, pages, ...value }, { portraitUrl: '/me' })
+    const cases = [['frame', SITE_FRAMES], ['pattern', SITE_PATTERNS], ['layout', SITE_LAYOUTS]] as const
+    for (const [key, choices] of cases) for (const choice of choices) {
+      const same = (html: string) => html.replace(new RegExp(`data-${key}="\\w+"`), '').replace(/piece (lead|full)/, 'piece').replace(/--beside:\d+/, '')
+      expect(same(bare({ [key]: choice })), choice).toBe(same(bare({})))
+    }
+    const outside = (html: string) => html.replace(/@font-face\{.*?\}|--(display|body|ds):[^;}]+/g, '')
+    for (const lettering of SITE_LETTERING) expect(outside(bare({ lettering })), lettering).toBe(outside(bare({})))
+    expect(render({ door: 'in', pages }, {})).not.toContain('banner drawn')
+    // The page behind the box belongs to the pattern alone.
+    expect(bare({})).not.toMatch(/\[data-frame=\w+\]\)?::(before|after)|body::after/)
+  })
+
+  it('brings everything with a ready-made look, until a part is swapped or switched off', () => {
+    const has = (look: string, style = {}) => /<body[^>]* data-trim/.test(render({ look, style }))
+    expect(has('spellbook')).toBe(true)
+    expect(has('spellbook', { trim: false })).toBe(false)
+    expect(has('spellbook', { frame: 'taped' })).toBe(false)
+    expect(has('plain')).toBe(false)
+    expect(has('plain', { frame: 'taped' })).toBe(false)
+    expect(has('plain', { frame: 'taped', trim: true })).toBe(true)
+    expect(resolveStyle(site({ look: 'spellbook', style: { frame: 'taped' } }))).toMatchObject({ layout: 'banner', pattern: 'knotwork' })
   })
 
   it('leaves no gaps in the box', () => {
