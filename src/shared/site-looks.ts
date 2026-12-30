@@ -299,6 +299,7 @@ dt,.detail-label{color:var(--word);font:var(--caps);letter-spacing:.06em;text-tr
 [data-trim][data-layout=side][data-frame=taped] .who::after{content:"";position:absolute;right:16px;bottom:10px;width:84px;height:60px;background:${art('rainbow')} 50%/contain no-repeat}
 [data-trim][data-layout=side][data-frame=folder] .who::after{content:"";position:absolute;right:22px;top:16px;width:78px;height:96px;background:var(--accent);opacity:.5;rotate:9deg;mask:${art('fingerprint')} 50%/contain no-repeat}
 [data-layout=side] .portrait{display:flex;flex-direction:column;background:color-mix(in srgb,var(--accent) 14%,var(--sheet))}[data-layout=side] .portrait img{flex:1 1 380px;min-height:0;max-height:clamp(560px,(690px - 100%)*999,100%)}
+[data-layout=side][data-frame=parchment] .portrait{background:${art('wood')} 0 0/300px;box-shadow:none}
 [data-layout=side] .portrait::after{content:"";flex:1 1 0;background:var(--perch) 50% 100%/auto clamp(0px,(100% - 119px)*999,110px) no-repeat}
 [data-layout=window] .top:has(~main .lead){grid-column:1/4;grid-row:span var(--beside);justify-content:center}[data-layout=window] .lead{grid-column:4/-1}[data-layout=window] .lead::after{background-position:50%;background-size:auto clamp(0px,(100% - 95px)*999,max(80px,min(60%,250px)))}
 [data-layout=banner]:is([data-frame=parchment],[data-frame=panel]) .top{flex-direction:row;align-items:flex-start;gap:26px;padding-inline:36px;text-align:left}
