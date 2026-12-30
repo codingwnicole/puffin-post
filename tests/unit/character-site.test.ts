@@ -83,6 +83,12 @@ describe('character site', () => {
     expect(SITE_STICKERS).toHaveLength(24)
   })
 
+  it('starts a home-made site with only what was already written', () => {
+    const kinds = (profile: unknown, card = emptyCard()) => starterSite('plain', 'everyday', characterProfileSchema.parse(profile), card).pages.map(item => item.blocks.map(block => block.kind))
+    expect(kinds({})).toEqual([[]])
+    expect(kinds({ biography: { enabled: true } }, { ...emptyCard(), age: '34' })).toEqual([['facts'], ['section']])
+  })
+
   it('dresses a new site for its world', () => {
     const facts = newBlock('facts', 'fantasy')
     expect(facts.kind === 'facts' && facts.rows.map(row => row.label)).toEqual(['Species', 'House', 'Sworn to'])

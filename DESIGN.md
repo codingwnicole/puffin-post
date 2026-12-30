@@ -286,7 +286,7 @@ The Dashboard summary: a ring showing owed against waiting, and a small wheel th
 ### Character mini sites (public pages)
 The looks on a character's mini site (`src/shared/site-looks.ts`) are data the writer picks, like the trading-card themes. Their colours, lettering, frames and patterns sit outside this system: they never use the Writer's Desk tokens, and nothing in the app borrows from them. Two rules hold for every look, ready-made or home-made: words sit on a solid surface, never on the gradient or pattern, and text colours are worked out from that surface so contrast stays at 4.5:1 or more.
 
-Every site is **one framed box** (860px at most) on a full background, like the Carrd bios roleplayers already make. Header, menu, pieces and footer are cells of one six-column grid, split by hairlines or small gaps. A cell has no frame of its own, except the light boxes in the `window` layout. The frame picks the layout (`LAYOUTS` in `site-looks.ts`):
+Every site is **one framed box** (860px at most) on a full background, like the Carrd bios roleplayers already make. Header, menu, pieces and footer are cells of one six-column grid, split by hairlines or small gaps. A cell has no frame of its own, except the light boxes in the `window` layout. A ready-made look brings its frame's layout (`LAYOUTS` in `site-looks.ts`), and a writer can pick another:
 
 | Layout | Frames | Shape |
 |---|---|---|
@@ -294,7 +294,8 @@ Every site is **one framed box** (860px at most) on a full background, like the 
 | `side` | stitch, callingcard, taped, folder, plain | tall portrait down the left third; name, menu and the first pieces beside it |
 | `window` | window, scallop | old computer or browser window: title bar or tab, menu, content, status strip |
 
-- **Header picture.** Optional (`banner`). Without one, `banner` layouts draw a scene from the look's own art; the others leave it out. Words never sit on a picture.
+- **Nothing applies by itself.** Only a ready-made look may bring things the writer didn't pick. On a home-made site (`plain`), or once a look's frame is swapped, a frame draws its box and the portrait's edge and nothing else. The page behind the box belongs to the pattern alone. A frame's little pictures, bullets, corner art and drawn scene sit behind `data-trim`, a checkbox under the frames. Every choice has a way back. A home-made site starts with only what was already written, no blank pieces.
+- **Header picture.** Optional (`banner`). Without one, the `banner` layout draws a scene from the frame's art, only with its little pictures on; the others leave it out. Words never sit on a picture.
 - **Pages.** Up to 8 in the menu, 16 in all. A page can sit under a menu page, one level deep. That menu cell becomes a native `<details>` dropdown, and a slim strip under the menu shows the page's family, so a visitor sees where they are without opening anything. Dropdowns work without JavaScript; `share.js` only closes them on Escape or when you leave.
 - **Folds.** Any piece can start open or closed behind its own title. An untitled one borrows a name from `PIECE_TITLES`. Printing shows what is folded.
 - **Front door.** With a door word set, the plain address shows one small box (440px): one picture, name, tagline, one button.

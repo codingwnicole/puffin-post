@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { newBlock, siteSchema, SITE_FRAMES, SITE_LETTERING, SITE_LOOKS, SITE_PATTERNS, SITE_STICKERS, SITE_WORLDS, type CharacterSite, type SiteLook as Look } from '../../shared/character-site'
+import { useMemo, type ReactNode } from 'react'
+import { newBlock, siteSchema, SITE_FRAMES, SITE_LAYOUTS, SITE_LETTERING, SITE_LOOKS, SITE_PATTERNS, SITE_STICKERS, SITE_WORLDS, type CharacterSite, type SiteLook as Look } from '../../shared/character-site'
 import { renderSite, resolveStyle, type SiteInput } from '../../shared/site-page'
 import { WORLDS } from '../../shared/site-worlds'
 import { confirmAction } from '../lib/confirm'
@@ -15,11 +15,12 @@ export const LOOK_NAMES: Record<Look, [name: string, feel: string]> = {
   spellbook: ['Spellbook', 'Parchment on dark leather'], starship: ['Starship', 'Glowing panels, deep blue'],
   parlour: ['Parlour', 'Striped wallpaper, calling cards'], casefile: ['Case file', 'Folders and typewriter'],
 }
-const PATTERNS: Record<typeof SITE_PATTERNS[number], string> = { none: 'None', gingham: 'Gingham', dots: 'Dots', stars: 'Stars', hearts: 'Hearts', checks: 'Checks', stripes: 'Stripes', diamonds: 'Diamonds', grid: 'Grid' }
+const PATTERNS: Record<typeof SITE_PATTERNS[number], string> = { none: 'None', gingham: 'Gingham', dots: 'Dots', stars: 'Stars', hearts: 'Hearts', checks: 'Checks', stripes: 'Stripes', diamonds: 'Diamonds', grid: 'Grid', doodles: 'Doodles', knotwork: 'Knotwork', circuits: 'Circuits', wood: 'Wood' }
 const FRAMES: Record<typeof SITE_FRAMES[number], string> = {
   plain: 'Simple', scallop: 'Scalloped', taped: 'Taped paper', window: 'Computer window', goldline: 'Gold line', stitch: 'Cross-stitch',
   gilt: 'Gilt', parchment: 'Parchment', panel: 'Ship panel', callingcard: 'Calling card', folder: 'Folder',
 }
+const LAYOUT_NAMES: Record<typeof SITE_LAYOUTS[number], string> = { side: 'Portrait at the side', banner: 'Wide picture on top', window: 'Boxes with title bars' }
 const LETTERS: Record<typeof SITE_LETTERING[number], string> = {
   plain: 'Plain', 'cherry-bomb-one': 'Bubble', caveat: 'Handwriting', 'pixelify-sans': 'Pixel', macondo: 'Fortune teller', 'emilys-candy': 'Storybook',
   almendra: 'Old book', 'uncial-antiqua': 'Medieval', orbitron: 'Console', 'im-fell-english': 'Printed page', 'cutive-mono': 'Typewriter',
@@ -77,19 +78,24 @@ export default function SiteLook({ site, input, onChange, onSimple, onUnpublish 
 
   async function pick(next: Look) {
     if (next === look && !ownParts(style)) return
-    if (ownParts(style) && !await confirmAction(`Change to ${LOOK_NAMES[next][0]}? It replaces the colours, pattern, frame and lettering you chose. Your pages and pieces stay.`, 'Change the look')) return
+    if (ownParts(style) && !await confirmAction(`Change to ${LOOK_NAMES[next][0]}? It replaces the colours, pattern, frame, layout and lettering you chose. Your pages and pieces stay.`, 'Change the look')) return
     onChange({ ...site, look: next, style: siteSchema.shape.style.parse(undefined) })
   }
-  const choices = <K extends 'pattern' | 'frame' | 'lettering'>(key: K, what: string, names: Record<ReturnType<typeof resolveStyle>[K], string>) => <Fold title={what[0].toUpperCase() + what.slice(1)} now={names[now[key]]}>{() => <>
+  async function clear() {
+    if (await confirmAction(`Undo every colour, pattern, frame, layout and lettering choice? The page goes back to how ${look === 'plain' ? 'a new one' : LOOK_NAMES[look][0]} looks. Your pages, pieces and stickers stay.`, 'Undo the choices')) onChange({ ...site, style: siteSchema.shape.style.parse(undefined) })
+  }
+  const choices = <K extends 'pattern' | 'frame' | 'lettering' | 'layout'>(key: K, what: string, names: Record<ReturnType<typeof resolveStyle>[K], string>, more?: ReactNode) => <Fold title={what[0].toUpperCase() + what.slice(1)} now={names[now[key]]}>{() => <>
     <fieldset className="rd-site-looks" aria-label={what}>{(Object.keys(names) as (keyof typeof names)[]).map(value => <label key={value} className="rd-site-choice">
       <input type="radio" name={`site-${key}`} checked={now[key] === value} onChange={() => set({ [key]: value })} />
       <SitePicture html={sample(look, { ...style, [key]: value })} /><strong>{names[value]}</strong>
     </label>)}</fieldset>
     {back(key, what)}
+    {more}
   </>}</Fold>
 
   return <>
     <Fold title="Look" now={LOOK_NAMES[look][0]}>{() => <LookChoices site={site} input={input} onPick={next => void pick(next)} />}</Fold>
+    {ownParts(style) && <button type="button" className="text-button" onClick={() => void clear()}>Undo every choice below</button>}
     <Fold title="Colours" start>{() => <>
       <h3>Ready-made sets</h3>
       <ul className="rd-site-sets">{SETS.map(([name, paper, sheet, accent, patternColor]) => <li key={name}>
@@ -107,12 +113,18 @@ export default function SiteLook({ site, input, onChange, onSimple, onUnpublish 
       </>}
     </>}</Fold>
     {choices('pattern', 'background pattern', PATTERNS)}
-    {choices('frame', 'frame', FRAMES)}
+    {choices('frame', 'frame', FRAMES, now.frame !== 'plain' && <>
+      <label className="rd-site-check"><input type="checkbox" checked={now.trim} onChange={event => set({ trim: event.target.checked })} />Add this frame’s little pictures</label>
+      <p className="field-help">With the wide picture layout and no header picture, they fill the top too.</p>
+      {back('trim', 'little pictures')}
+    </>)}
+    {choices('layout', 'layout', LAYOUT_NAMES, !input.portraitUrl && !site.banner && <p className="field-help">The first two look alike until there is a portrait or a header picture.</p>)}
     {choices('lettering', 'lettering', LETTERS)}
     <Fold title="Stickers" now={site.stickers.join(' ') || 'None'}>{() => <fieldset className="rd-site-stickers">
       <legend>Up to eight. Wide screens show them all, phones the first four you picked.</legend>
       {SITE_STICKERS.map(sticker => <label key={sticker}><input type="checkbox" checked={site.stickers.includes(sticker)} disabled={site.stickers.length >= 8 && !site.stickers.includes(sticker)}
         onChange={event => onChange({ ...site, stickers: event.target.checked ? [...site.stickers, sticker] : site.stickers.filter(kept => kept !== sticker) })} />{sticker}</label>)}
+      {site.stickers.length > 0 && <button type="button" className="text-button" onClick={() => onChange({ ...site, stickers: [] })}>Take all stickers off</button>}
     </fieldset>}</Fold>
     <Fold title="World and page type" now={WORLDS[site.world].label}>{() => <>
       <WorldField site={site} onChange={onChange} />

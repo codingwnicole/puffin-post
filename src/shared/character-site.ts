@@ -7,8 +7,9 @@ import { WORLDS } from './site-worlds'
 export const PROFILE_SECTION_ORDER = ['introduction','biography','basics','personality','relationships','wishlist','quotes','songs','trivia','social','quizzes','quicklinks','moodboard'] as const
 
 export const SITE_LOOKS = ['plain','sugar','scrapbook','computer','starlight','cottage','velvet','spellbook','starship','parlour','casefile'] as const
-export const SITE_PATTERNS = ['none','gingham','dots','stars','hearts','checks','stripes','diamonds','grid'] as const
+export const SITE_PATTERNS = ['none','gingham','dots','stars','hearts','checks','stripes','diamonds','grid','doodles','knotwork','circuits','wood'] as const
 export const SITE_FRAMES = ['plain','scallop','taped','window','goldline','stitch','gilt','parchment','panel','callingcard','folder'] as const
+export const SITE_LAYOUTS = ['side','banner','window'] as const
 export const SITE_LETTERING = ['plain','cherry-bomb-one','caveat','pixelify-sans','macondo','emilys-candy','almendra','uncial-antiqua','orbitron','im-fell-english','cutive-mono'] as const
 export const SITE_WORLDS = ['everyday','fantasy','scifi','period','mystery','other'] as const
 export const SITE_STICKERS = ['🌸','🌷','🌙','⭐','✨','💖','🎀','🍓','🍒','🧁','🍄','🌿','🦋','🐈','🐇','🕯️','🗝️','⚔️','🔮','🚀','🪐','🕵️','☕','📚'] as const
@@ -63,6 +64,8 @@ const styleSchema = z.object({
   pattern: z.enum(SITE_PATTERNS).nullable().default(null),
   frame: z.enum(SITE_FRAMES).nullable().default(null),
   lettering: z.enum(SITE_LETTERING).nullable().default(null),
+  layout: z.enum(SITE_LAYOUTS).nullable().default(null),
+  trim: z.boolean().nullable().default(null), // the frame's own little pictures; left alone, only a ready-made look has them
 }).strict()
 
 // `under` names the top-level page this one belongs to. One level only.
@@ -127,14 +130,15 @@ export function cardPieces(card: CardProfile, world: SiteWorld): SiteBlock[] {
   ]
 }
 
-/** A first site: a home page and one for the sections already written, filled with what the card holds. */
+/** A first site: a home page and one for the sections already written, filled with what the card holds. A home-made one starts with only that. */
 export function starterSite(look: SiteLook, world: SiteWorld, profile: CharacterProfile, card?: CardProfile): CharacterSite {
   const sections = profile.sectionOrder.filter(key => profile[key].enabled)
   const written = card ? cardPieces(card, world) : [], isFacts = (block: SiteBlock) => block.kind === 'facts'
-  const blank = (kind: SiteBlockKind) => written.some(block => block.kind === kind) ? [] : [newBlock(kind, world)]
+  const own = look === 'plain'
+  const blank = (kind: SiteBlockKind) => own || written.some(block => block.kind === kind) ? [] : [newBlock(kind, world)]
   return siteSchema.parse({ look, world, pages: [
-    { id: newId(), name: 'home', blocks: [...blank('facts'), ...written.filter(isFacts), newBlock('badges', world), ...blank('note'), ...written.filter(block => !isFacts(block)), newBlock('card', world)] },
-    { id: newId(), name: 'more about them', blocks: sections.map(section => ({ ...newBlock('section', world), section })) },
+    { id: newId(), name: 'home', blocks: [...blank('facts'), ...written.filter(isFacts), ...blank('badges'), ...blank('note'), ...written.filter(block => !isFacts(block)), ...blank('card')] },
+    ...(own && !sections.length ? [] : [{ id: newId(), name: 'more about them', blocks: sections.map(section => ({ ...newBlock('section', world), section })) }]),
   ] })
 }
 

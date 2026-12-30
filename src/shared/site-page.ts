@@ -7,6 +7,7 @@ import { LAYOUTS, LETTERING, LOOKS, SITE_CSS, type Look } from './site-looks'
 
 export interface ResolvedStyle extends Look {
   paperTo: string | null; paperAngle: number
+  layout: typeof LAYOUTS[Look['frame']]; trim: boolean // both come with a ready-made look, and only with one
   word: string     // the accent where it can be read on the sheet, otherwise the ink
   onAccent: string // words on a solid accent, such as a title bar
 }
@@ -25,11 +26,11 @@ export function resolveStyle(site: CharacterSite): ResolvedStyle {
   const look = LOOKS[site.look ?? 'plain'], own = site.style
   const hex = (value: string | null) => value && /^#[0-9a-f]{6}$/iu.test(value) ? value : null
   const sheet = hex(own.sheet) ?? look.sheet, accent = hex(own.accent) ?? look.accent
-  const ink = hex(own.sheet) ? readableOn(sheet) : look.ink
+  const ink = hex(own.sheet) ? readableOn(sheet) : look.ink, frame = own.frame ?? look.frame
   return {
     paper: hex(own.paper) ?? look.paper, paperTo: hex(own.paperTo), paperAngle: own.paperAngle, sheet, ink, accent,
     patternColor: hex(own.patternColor) ?? look.patternColor, pattern: own.pattern ?? look.pattern,
-    frame: own.frame ?? look.frame, lettering: own.lettering ?? look.lettering,
+    frame, layout: own.layout ?? LAYOUTS[look.frame], trim: own.trim ?? (frame !== 'plain' && frame === look.frame), lettering: own.lettering ?? look.lettering,
     word: contrast(accent, sheet) >= 4.5 ? accent : ink, onAccent: readableOn(accent),
   }
 }
@@ -117,8 +118,6 @@ function seats(blocks: SiteBlock[], beside: boolean): string[] {
   return seat
 }
 
-const layoutOf = (input: SiteInput) => LAYOUTS[resolveStyle(input.profile.site).frame]
-
 /** Pages with something on them. A page of nothing but buttons counts once one of them leads somewhere, so go round until no more do. */
 export function openPages(input: SiteInput): Set<string> {
   const open = new Set<string>()
@@ -132,7 +131,7 @@ export function openPages(input: SiteInput): Set<string> {
 /** Every page in menu order: each top-level page, then the ones under it. */
 function drawPages(input: SiteInput) {
   const { pages } = input.profile.site, open = openPages(input)
-  const beside = Boolean(input.portraitUrl) && LAYOUTS[resolveStyle(input.profile.site).frame] !== 'banner'
+  const beside = Boolean(input.portraitUrl) && resolveStyle(input.profile.site).layout !== 'banner'
   const hint = (block: SiteBlock | null) => input.hint ? `<p class="hint">${e(input.hint(block))}</p>` : ''
   return pages.filter(page => !page.under).flatMap(top => [top, ...pages.filter(page => page.under === top.id)]).map((page: SitePage) => {
     const filled = page.blocks.map(block => ({ block, html: contents(block, input, open) || hint(block) })).filter(({ html }) => html)
@@ -154,10 +153,10 @@ export function renderSite(input: SiteInput): string {
   const filled = pages.filter(({ html }) => html)
   const enter = site.door && input.pageId === null ? filled[0]?.page : undefined
   const here = enter ? undefined : pages.find(({ page }) => page.id === input.pageId) ?? filled[0] ?? pages[0]
-  const style = resolveStyle(site), layout = enter ? 'door' : LAYOUTS[style.frame], scenic = LAYOUTS[style.frame] === 'banner'
+  const style = resolveStyle(site), layout = enter ? 'door' : style.layout
   const banner = site.banner && input.pictureUrl(site.banner)
   // A door leads with one picture: the header picture, else the portrait, else the look's own scene.
-  const portrait = !(enter && banner) && portraitUrl, scene = scenic || (enter && !portrait)
+  const portrait = !(enter && banner) && portraitUrl, scene = style.trim && (style.layout === 'banner' || (enter && !portrait))
 
   const to = (page: SitePage) => `<a href="${e(input.pageHref(page.id))}"${page === here?.page ? ' aria-current="page"' : ''}><span>${e(page.name)}</span></a>`
   const families = site.pages.filter(page => !page.under).map(top => ({ top, pages: filled.map(({ page }) => page).filter(page => page === top || page.under === top.id) })).filter(({ pages }) => pages.length)
@@ -176,7 +175,7 @@ export function renderSite(input: SiteInput): string {
 ${input.head}
 <style>${styleSheet(style)}</style>
 </head>
-<body data-frame="${style.frame}" data-pattern="${style.pattern}" data-layout="${layout}"${here && here !== (filled[0] ?? pages[0]) ? ' data-inner' : ''} style="--beside:${(here?.lead || 1) + rows}">
+<body data-frame="${style.frame}" data-pattern="${style.pattern}" data-layout="${layout}"${style.trim ? ' data-trim' : ''}${here && here !== (filled[0] ?? pages[0]) ? ' data-inner' : ''} style="--beside:${(here?.lead || 1) + rows}">
 <div class="wrap">
 <i class="deco" aria-hidden="true"><span>${e(name)}</span></i>
 ${banner ? `<div class="banner"><img src="${e(banner)}" alt=""></div>` : scene ? '<div class="banner drawn"></div>' : ''}
