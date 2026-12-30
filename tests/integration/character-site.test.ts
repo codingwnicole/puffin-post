@@ -1,8 +1,4 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { createElement } from 'react'
-import { renderToString } from 'react-dom/server'
-import { MOODBOARD_LIMIT } from '../../src/shared/embeds'
-import { Side, emptyCard } from '../../src/web/components/TradingCard'
 import { newBlock, type SiteBlock } from '../../src/shared/character-site'
 import { createApp } from '../../src/worker'
 import { trackingFixture } from './tracking-fixture'
@@ -217,7 +213,7 @@ it('gives the front door the plain address and every page its own', async () => 
   expect(await canonical(path + '/p/aaaaaa')).toBe(`${fixture.env.APP_ORIGIN}${path}/p/aaaaaa`)
 })
 
-it('holds 36 pictures and the card still takes 12', async () => {
+it('holds 36 pictures and no more', async () => {
   await fixture.env.DB.batch(Array.from({ length: 35 }, (_, position) => fixture.env.DB
     .prepare("INSERT INTO character_moodboard_items (id,workspace_id,character_id,position,kind,pin_id) VALUES (?,'a','character-a',?,'pin','1234567890')").bind(`pin-${position}`, position)))
   const add = () => fixture.request('/api/characters/character-a/moodboard/pin', 'POST', { url: 'https://www.pinterest.com/pin/1234567890123/' })
@@ -225,10 +221,6 @@ it('holds 36 pictures and the card still takes 12', async () => {
   const full = await add()
   expect(full.status).toBe(409)
   expect(await full.text()).toContain('36')
-
-  const moodboard = Array.from({ length: MOODBOARD_LIMIT }, (_, i) => `/picture-${i}.png`)
-  const card = renderToString(createElement(Side, { side: 'mood', name: 'Wren', profile: emptyCard(), stats: { total: 0, mine: 0, theirs: 0, rps: [] }, portrait: null, moodboard, uid: 'm' }))
-  expect(card.match(/\/picture-\d+\.png/g)).toEqual(moodboard.slice(0, 12))
 })
 
 it('says whether visitors already see what is in the draft', async () => {

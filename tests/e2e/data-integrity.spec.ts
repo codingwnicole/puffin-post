@@ -114,25 +114,17 @@ test('existing data survives the redesign: every page shows it and nothing is ch
   const editor = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Save card' }) })
   await expect(editor.getByLabel('Name on card')).toHaveValue('Nora Bellamy')
   await expect(editor.getByLabel('Quote')).toHaveValue(CARD.quote)
-  await editor.getByRole('tab', { name: 'Back' }).click()
-  for (let i = 0; i < 5; i++) await expect(editor.getByLabel(`Fun fact ${i + 1}`)).toHaveValue(CARD.facts[i])
-  await expect(editor.getByLabel('Likes', { exact: true })).toHaveValue(CARD.likes)
-  await expect(editor.getByLabel('Dislikes', { exact: true })).toHaveValue(CARD.dislikes)
-  await editor.getByRole('tab', { name: 'Playlist & board' }).click()
-  await expect(editor.getByLabel('Playlist link')).toHaveValue(CARD.playlistUrl)
-  await expect(editor.getByLabel('Pinterest board', { exact: true })).toHaveValue(CARD.boardUrl)
   const saved = page.waitForResponse(r => r.url().endsWith(`/api/characters/${nora.id}/card`) && r.request().method() === 'PUT')
   await editor.getByRole('button', { name: 'Save card' }).click()
   expect((await saved).ok()).toBe(true)
   await expect(editor).toBeHidden()
 
-  // ---------- Profile: moodboard, facts, tracklist, board, playlist ----------
+  // ---------- Profile: moodboard, and what the card used to hold ----------
   await page.goto(`/#character/${nora.id}`); await page.reload()
   await expect(page.getByRole('heading', { name: 'Nora', exact: true })).toBeVisible({ timeout: 15000 })
   await expect(page.getByText('1 of 36')).toBeVisible()
-  await expect(page.locator('.profile-tracklist li')).toHaveText(CARD.tracklist)
-  await expect(page.locator('.profile-board')).toHaveAttribute('href', CARD.boardUrl)
-  for (const fact of CARD.facts) await expect(page.getByText(fact, { exact: true }).first()).toBeVisible()
+  const kept = page.getByRole('region', { name: 'For their mini site' })
+  for (const words of [...CARD.facts, CARD.likes, CARD.dislikes, CARD.notes]) await expect(kept).toContainText(words)
 
   // ---------- Parking lot and planner ----------
   await page.goto('/#parking-lot'); await page.reload()

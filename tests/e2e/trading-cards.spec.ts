@@ -19,12 +19,13 @@ test.use({ baseURL: APP })
 test('make a character card, see it in the Cards view, flip it, and download it as an animated GIF or a PNG', async ({ browser }) => {
   const ctx = await browser.newContext({ baseURL: APP, viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'cf-connecting-ip': '10.3.' + Math.floor(Math.random() * 250) + '.' + Math.floor(Math.random() * 250), origin: APP } })
   const page = await ctx.newPage()
-  await page.goto('/#inbox')
+  // Signed in before the app opens: a page already open on Home tidies its own address when it loads,
+  // and on a slow machine that could cancel the jump to #characters.
   await createSignedInUser(page)
   const { id } = await (await page.request.post('/api/characters', { data: { name: 'Wren Marlowe' } })).json() as { id: string }
   await page.request.post('/api/starters', { data: { characterId: id, title: 'Harbor at dusk', partnerName: 'Ash' } })
-  await page.addInitScript(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }); await page.evaluate(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }) // these checks cover the Details view; Cards is the default
-  await page.goto('/#characters'); await page.reload()
+  await page.addInitScript(() => { try { if (!localStorage.getItem('puffin.characters.view')) localStorage.setItem('puffin.characters.view', 'details') } catch { /* about:blank */ } }) // these checks cover the Details view; Cards is the default
+  await page.goto('/#characters')
   const detailsTile = page.locator('.character-card').first()
   await expect(detailsTile.getByRole('button', { name: 'Make character card' })).toBeVisible()
   await page.getByRole('button', { name: 'Make or edit a card' }).click()
@@ -52,8 +53,6 @@ test('make a character card, see it in the Cards view, flip it, and download it 
   await expect(editor.locator('[data-side=front] image')).toHaveCount(1)
   expect((await page.request.get(`/api/characters/${id}/portrait`)).headers()['content-type']).toBe('image/gif')
   await editor.getByLabel('Quote').fill('I keep my promises, even the bad ones.')
-  await editor.getByRole('tab', { name: 'Back' }).click()
-  await editor.getByLabel('Fun fact 1').fill('Hates the rain')
   await expect(editor.locator('.tcard')).toHaveAttribute('data-theme-id', 'vamp')
   await page.screenshot({ path: 'test-results/cards-editor-1280.png' })
   await editor.getByRole('button', { name: 'Save card' }).click()
@@ -61,7 +60,7 @@ test('make a character card, see it in the Cards view, flip it, and download it 
   await expect(tile.locator('.tcard')).toHaveAttribute('data-theme-id', 'vamp')
   await expect(tile.locator('[data-side=front]')).toContainText('Little Fox')
   await expect(tile.locator('[data-side=front] [data-symbol]').first()).toHaveText('☾')
-  await expect(tile.locator('[data-side=back]')).toContainText('Hates the rain')
+  await expect(tile.locator('[data-side=back]')).not.toContainText('FUN FACTS')
   await expect(tile.locator('[data-side=back]')).toContainText('MY TURN')
   const flip = tile.getByRole('button', { name: /Flip Wren Marlowe/ })
   await flip.click(); await expect(flip).toHaveAttribute('aria-pressed', 'true')

@@ -1,23 +1,21 @@
 import { confirmAction } from '../lib/confirm'
-import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { api, apiUpload, staleGet, type TrackingOptions } from '../lib/api'
 import { useNativeDialog } from '../lib/dialog'
-import TradingCard, { downloadCard, emptyCard, normalizeCard, THEMES, type CardProfile, type CardStats } from '../components/TradingCard'
+import TradingCard, { downloadCard, emptyCard, normalizeCard, type CardProfile, type CardStats } from '../components/TradingCard'
 import CardEditor from '../components/CardEditor'
 import MiniSiteLink from '../components/MiniSiteLink'
 import SharePanel from '../components/SharePanel'
-import Icon from '../components/Icon'
 import GifShelf from '../components/GifShelf'
-import { MOODBOARD_LIMIT, parsePlaylist } from '../../shared/embeds'
+import { cardPieces } from '../../shared/character-site'
+import { MOODBOARD_LIMIT } from '../../shared/embeds'
 import { fitImage, IMAGE_ACCEPT, IMAGE_HINT } from '../lib/uploads'
 import type { InboxBranch } from '../../db/repositories/branches'
 import BranchRow from '../components/BranchRow'
 
-type Character = { id: string; name: string; color: string | null; state: string; notes: string | null; iconObjectKey: string | null; portraitObjectKey: string | null; card?: CardProfile | null; threadCounts?: { total: number; mine: number; theirs: number } }
+type Character = { id: string; name: string; color: string | null; state: string; notes: string | null; iconObjectKey: string | null; portraitObjectKey: string | null; card?: CardProfile | null; shareUrl?: string | null; threadCounts?: { total: number; mine: number; theirs: number } }
 type Group = { id: string; name: string; characterIds: string[] }
 type MoodboardItem = { id: string; kind: 'image' | 'pin'; pinId: string | null; position: number }
-
-const SERVICE_LABEL = { spotify: 'Spotify', youtube: 'YouTube', apple: 'Apple Music' } as const
 
 export default function CharacterProfilePage({ id }: { id: string }) {
   const [rows, setRows] = useState<Character[]>([])
@@ -27,7 +25,6 @@ export default function CharacterProfilePage({ id }: { id: string }) {
   const [threadLoadError, setThreadLoadError] = useState('')
   const [items, setItems] = useState<MoodboardItem[]>([])
   const [card, setCard] = useState<CardProfile | null>(null)
-  const [moodUrls, setMoodUrls] = useState<string[]>([])
   const [portraitVersion, setPortraitVersion] = useState<number | undefined>()
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -60,7 +57,6 @@ export default function CharacterProfilePage({ id }: { id: string }) {
       setBranches(inbox.branches); setTrackingOptions(options); setThreadLoadError(inbox.loadError)
       const boardItems = Array.isArray(board) ? board : (board as { items?: MoodboardItem[] }).items ?? []
       setItems(boardItems)
-      setMoodUrls(boardItems.filter(item => item.kind === 'image').map(item => `/api/characters/${id}/moodboard/${item.id}/image`))
       const match = characters.find(c => c.id === id)
       setCard(normalizeCard(match?.card))
     } catch (problem) { if (active()) setError(problem instanceof Error ? problem.message : 'Something went wrong') }
@@ -128,9 +124,7 @@ export default function CharacterProfilePage({ id }: { id: string }) {
   const rpGroups = groups.filter(group => group.characterIds.includes(id))
   const stats: CardStats = { ...(rows.find(row => row.id === id)?.threadCounts ?? { total: 0, mine: 0, theirs: 0 }), rps: rpGroups.map(group => group.name) }
   const profile = card ?? emptyCard()
-  const theme = THEMES[profile.theme] ?? THEMES.holo
-  const playlist = profile.playlistUrl ? parsePlaylist(profile.playlistUrl) : null
-  const boardName = profile.boardUrl ? new URL(profile.boardUrl).pathname.split('/').filter(Boolean).pop() ?? '' : ''
+  const written = cardPieces(profile, 'other')
 
   // /portrait already falls back to the legacy icon, so older cards retain their original art.
   const portraitKey = row.portraitObjectKey ?? row.iconObjectKey
@@ -149,7 +143,7 @@ export default function CharacterProfilePage({ id }: { id: string }) {
       {/* Same identity name as the card on the Characters page, so the name glides between the two. */}
       <header className="profile-header rd-profile-hero" style={{ viewTransitionName: `character-${row.id}` }}>
         <div className="profile-preview rd-profile-preview" ref={cardAreaRef}>
-          <TradingCard name={row.name} color={row.color} profile={profile} stats={stats} portrait={portrait} moodboard={moodUrls} />
+          <TradingCard name={row.name} color={row.color} profile={profile} stats={stats} portrait={portrait} link={row.shareUrl} />
         </div>
         <div className="profile-header-text">
           <h1>{row.name}</h1>
@@ -162,7 +156,6 @@ export default function CharacterProfilePage({ id }: { id: string }) {
             <button type="button" className="secondary-button" onClick={() => setShowCard(true)}>View card</button>
             <button type="button" onClick={() => setEditingCard(true)}>Edit card</button>
             <MiniSiteLink characterId={row.id} />
-            <a className="button secondary-button" href={`#character-profile/${row.id}`}>Edit public profile</a>
             <button type="button" className="secondary-button" onClick={() => setSharing(true)}>Share</button>
             <a className="button secondary-button" href={'#dashboard?characterId=' + encodeURIComponent(row.id)}>View threads</a>
             <a href="#characters">Back to characters</a>
@@ -172,7 +165,7 @@ export default function CharacterProfilePage({ id }: { id: string }) {
 
       {showCard && <dialog className="profile-overlay rd-dialog rd-profile-card-dialog" aria-label={`${row.name}'s card`} ref={overlayRef} onCancel={event => { event.preventDefault(); closeProfileCard() }} onClick={event => { if (event.target === event.currentTarget) closeProfileCard() }}>
         <div className="profile-overlay-card rd-dialog-card">
-          <TradingCard name={row.name} color={row.color} profile={profile} stats={stats} portrait={portrait} moodboard={moodUrls} />
+          <TradingCard name={row.name} color={row.color} profile={profile} stats={stats} portrait={portrait} link={row.shareUrl} />
           <div className="profile-overlay-actions">
             <button type="button" disabled={downloading} onClick={async () => { try { setDownloading(true); await downloadCard(overlayRef.current!, row.name) } catch (problem) { setError(problem instanceof Error ? problem.message : 'Could not download the card') } finally { setDownloading(false) } }}>{downloading ? 'Preparing…' : 'Download'}</button>
             <button type="button" onClick={closeProfileCard}>Close</button>
@@ -225,30 +218,13 @@ export default function CharacterProfilePage({ id }: { id: string }) {
             <p className="rd-profile-rps">Writes in {rpGroups.length ? rpGroups.map(group => group.name).join(' · ') : 'no RP yet'}</p>
           </section>
 
-          <section className="profile-section rd-profile-about" aria-labelledby="profile-about-title">
-            <div className="profile-section-head"><div><h2 id="profile-about-title">About</h2></div></div>
-            {profile.quote && <blockquote>{profile.quote}</blockquote>}
-            <dl className="rd-profile-details">
-              {profile.age && <div><dt>Age</dt><dd>{profile.age}</dd></div>}
-              {profile.birthdate && <div><dt>Birthdate</dt><dd>{profile.birthdate}</dd></div>}
-              {profile.likes && <div><dt>Likes</dt><dd>{profile.likes}</dd></div>}
-              {profile.dislikes && <div><dt>Dislikes</dt><dd>{profile.dislikes}</dd></div>}
-              {profile.notes && <div className="rd-profile-detail-wide"><dt>Notes</dt><dd>{profile.notes}</dd></div>}
-            </dl>
-            {!profile.quote && !profile.age && !profile.birthdate && !profile.likes && !profile.dislikes && !profile.notes && <p className="profile-empty">Add a quote and character notes from Edit card.</p>}
-          </section>
-
-          <section className="profile-section rd-profile-facts" aria-labelledby="profile-facts-title">
-            <div className="profile-section-head"><div><h2 id="profile-facts-title">Fun facts</h2></div></div>
-            {profile.facts.some(fact => fact.trim()) ? <ul>{profile.facts.filter(fact => fact.trim()).map((fact, i) => <li key={i}>{fact}</li>)}</ul> : <p className="profile-empty">Add fun facts from Edit card.</p>}
-          </section>
-
-          <section className="profile-section rd-profile-playlist" aria-labelledby="playlist-title">
-            <div className="profile-section-head"><div><h2 id="playlist-title">Playlist</h2></div></div>
-            {playlist ? <Playlist player={playlist} /> : <p className="profile-empty">Paste a Spotify, YouTube, or Apple Music link in Edit card.</p>}
-          </section>
-
-          {profile.tracklist.some(track => track.trim()) && <section className="profile-section rd-profile-tracklist" aria-labelledby="tracklist-title"><div className="profile-section-head"><div><h2 id="tracklist-title">Tracklist</h2></div></div><ol className="profile-tracklist">{profile.tracklist.filter(track => track.trim()).slice(0, 10).map((track, i) => <li key={i}>{track}</li>)}</ol></section>}
+          {/* Written on the card before it was slimmed down. Shown so nobody has to wonder where it went. */}
+          {written.some(block => block.kind !== 'music') && <section className="profile-section rd-profile-about" aria-labelledby="profile-about-title">
+            <div className="profile-section-head"><div><h2 id="profile-about-title">For their mini site</h2></div></div>
+            <dl className="rd-profile-details">{written.map(block => block.kind === 'facts' ? block.rows.map(line => <div key={line.label}><dt>{line.label}</dt><dd>{line.value}</dd></div>)
+              : block.kind === 'note' && <div key={block.title} className="rd-profile-detail-wide"><dt>{block.title}</dt><dd>{block.text}</dd></div>)}</dl>
+            <p className="field-help">This used to be on the card. A new mini site starts with it. In one you already have, it’s under Add something.</p>
+          </section>}
         </aside>
 
         <section className="profile-section rd-profile-threads" aria-labelledby="profile-threads-title">
@@ -262,8 +238,6 @@ export default function CharacterProfilePage({ id }: { id: string }) {
             ? <div className="rd-profile-thread-list">{branches.map(branch => <BranchRow key={branch.id} branch={branch} options={trackingOptions} onChange={reload} color={row.color} />)}</div>
             : <p className="profile-empty">No active threads for {row.name} yet. <a href={'#dashboard?characterId=' + encodeURIComponent(row.id)}>Add one from Home.</a></p>}
         </section>
-
-        {profile.boardUrl && <a className="profile-board rd-profile-board" href={profile.boardUrl} target="_blank" rel="noopener noreferrer" style={{ '--board-a': theme.bg[0], '--board-b': theme.bg[1] } as CSSProperties}><Icon name="pin" /><span className="profile-board-text"><strong>Full moodboard on Pinterest</strong><small>{boardName.replace(/-/g, ' ')} · by {new URL(profile.boardUrl).hostname}</small></span></a>}
       </div>
 
       {error && <p className="profile-error rd-profile-error" role="alert">{error}</p>}
@@ -285,28 +259,6 @@ export default function CharacterProfilePage({ id }: { id: string }) {
           close={() => setSharing(false)}
           onChanged={reload}
         />
-      )}
-    </div>
-  )
-}
-
-// The click-to-load player. The iframe only exists after the press, so the service's
-// trackers never see a visitor who didn't ask for the player.
-function Playlist({ player }: { player: NonNullable<ReturnType<typeof parsePlaylist>> }) {
-  const [loaded, setLoaded] = useState(false)
-  const label = SERVICE_LABEL[player.provider]
-  return (
-    <div className="profile-playlist">
-      {loaded ? (
-        player.provider === 'youtube'
-          ? <iframe src={player.embedUrl} className="profile-yt" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation" referrerPolicy="strict-origin-when-cross-origin" title="YouTube playlist" allowFullScreen />
-          : <iframe src={player.embedUrl} height={player.provider === 'spotify' ? 352 : 450} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation" referrerPolicy="strict-origin-when-cross-origin" title={`${label} playlist`} />
-      ) : (
-        <div className="profile-load">
-          <button type="button" onClick={() => setLoaded(true)}>Load the {label} player</button>
-          <p>Loads {label}’s player, which follows {label}’s privacy policy.</p>
-          <a href={player.openUrl} target="_blank" rel="noopener noreferrer">Open in {label}</a>
-        </div>
       )}
     </div>
   )

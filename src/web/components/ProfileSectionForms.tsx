@@ -18,7 +18,7 @@ const lines = (value: string) => value.split(/\r?\n/u).map(line => line.trim()).
 const NO_SOURCE = () => ({ title: '', sourceUrl: '', category: '', description: '', tagsText: '' })
 const NO_RESULT = () => ({ id: '', quizSourceId: '', resultTitle: '', resultText: '', notes: '', completedAt: new Date().toISOString().slice(0, 10), visibility: 'private' as 'private' | 'public' })
 
-/** The fields of one section of a character's page. The simple page and the mini site edit the same words with it. */
+/** The fields of one section of a character's page. The mini site’s pieces show them. */
 export default function ProfileSectionForm({ section, id, profile, setModule, data, busy, act, moodboard }: Props) {
   // Tidied on blur, not per keystroke: trimming while typing ate every space and new line.
   const listField = (label: string, value: string[], change: (value: string[], tidied?: boolean) => void, help: string) => <label className="sprint-field">{label}<textarea rows={4} value={value.join('\n')} onChange={event => change(event.target.value.split('\n'))} onBlur={() => change(lines(value.join('\n')), true)} /><span className="field-help">{help}</span></label>

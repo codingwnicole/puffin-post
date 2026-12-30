@@ -39,8 +39,8 @@ function AddressField({ label, value, onChange, nowhere }: { label: string; valu
   </>
 }
 
-/** The fields of one piece. `section` draws the form a saved section shares with the simple page; `focus` names the control to go to after a list changed. */
-export default function SiteBlockForm({ block, site, open, pictures, section, focus, onChange }: { block: SiteBlock; site: CharacterSite; open: Set<string>; pictures: Pictures; section: (key: ProfileSection) => ReactNode; focus: (id: string) => void; onChange: (block: SiteBlock, group?: string) => void }) {
+/** The fields of one piece. `section` draws the form of a saved section, `music` the one for the playlist and tracks; `focus` names the control to go to after a list changed. */
+export default function SiteBlockForm({ block, site, open, pictures, section, music, focus, onChange }: { music: ReactNode; block: SiteBlock; site: CharacterSite; open: Set<string>; pictures: Pictures; section: (key: ProfileSection) => ReactNode; focus: (id: string) => void; onChange: (block: SiteBlock, group?: string) => void }) {
   const fields = () => {
     switch (block.kind) {
       case 'note': return <TextField label="Words" rows={8} max={1500} value={block.text} onChange={text => onChange({ ...block, text }, 'text')} />
@@ -123,7 +123,7 @@ export default function SiteBlockForm({ block, site, open, pictures, section, fo
         <TextField label="Words on the outside" max={80} value={block.label} onChange={label => onChange({ ...block, label }, 'label')} help="Like “To be opened if I don’t come back”." />
         <TextField label="The letter" rows={10} max={4000} value={block.text} onChange={text => onChange({ ...block, text }, 'text')} />
       </>
-      case 'music': return <p>Shows the theme song, tracks and playlist from {pictures.name}’s card. <a href={`#character/${pictures.characterId}`}>Change them on {pictures.name}’s page</a></p>
+      case 'music': return <><p>The theme song comes from their trading card. <a href={`#character/${pictures.characterId}`}>Change it on {pictures.name}’s page</a></p>{music}</>
       case 'card': return <p>Shows {pictures.name}’s trading card. <a href={`#character/${pictures.characterId}`}>Change it on {pictures.name}’s page</a></p>
       case 'section': return section(block.section)
     }

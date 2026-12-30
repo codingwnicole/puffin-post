@@ -257,19 +257,21 @@ test('words typed during a save are kept, and a failed save keeps the work throu
   expect((await read(page, id)).site.pages[0].blocks[0].text).toBe('one two three')
 })
 
-test('the simple page and the mini site keep each other’s work, and two editors never overwrite in silence', async ({ page, context }) => {
-  const biography = { enabled: true, text: 'Born at sea.' }, id = await open(page, filled(), { biography })
-  const studio = await context.newPage()
-  await studio.goto(`/#character-profile/${id}`)
-  await expect(studio.getByRole('link', { name: 'Edit mini site' })).toHaveAttribute('href', `#mini-site/${id}`)
+test('two tabs keep each other’s work, and two editors never overwrite in silence', async ({ page, context }) => {
+  const biography = { enabled: true, text: 'Born at sea.' }, site = filled()
+  site.pages[1].blocks.push({ id: 's11111', kind: 'section', section: 'biography', title: '', width: 'full', fold: 'none' } as never)
+  const id = await open(page, site, { biography })
+  const other = await context.newPage()
+  await other.goto(`/#character-profile/${id}`) // the old address of the public page editor
+  await expect(other.getByRole('button', { name: /^First/ })).toBeVisible({ timeout: 15000 })
 
   await page.getByRole('button', { name: /^First/ }).click()
   await page.getByLabel('Words').fill('From the builder')
   await state(page, 'Saved, only you can see it')
-  await studio.locator('summary', { hasText: /^Biography$/ }).click()
-  await studio.getByRole('textbox', { name: 'Biography' }).fill('Born in a storm.')
-  await studio.getByRole('button', { name: 'Save private draft' }).click()
-  await expect(studio.getByText('Draft saved.')).toBeVisible()
+  await other.locator('#site-panel select').first().selectOption({ label: 'the gang' })
+  await other.getByRole('button', { name: /^Biography/ }).first().click()
+  await other.getByRole('textbox', { name: 'Biography' }).fill('Born in a storm.')
+  await state(other, 'Saved, only you can see it')
   expect((await read(page, id)).site.pages[0].blocks[0].text).toBe('From the builder')
   await page.getByLabel('Words').fill('From the builder, again')
   await expect.poll(async () => (await read(page, id)).site.pages[0].blocks[0].text, { timeout: 8000 }).toBe('From the builder, again')
@@ -389,6 +391,16 @@ test('moments, sliders, pockets, messages, letters, music and the card all have 
 
   for (const name of [/^Music/, /^Trading card/]) {
     await add(page, name)
+    if (name.test('Music')) {
+      await page.getByLabel('Playlist link').fill('https://example.com/not-a-playlist')
+      await page.getByRole('button', { name: 'Save music' }).click()
+      await expect(page.locator('#site-form').getByRole('alert')).toBeVisible()
+      await page.getByLabel('Playlist link').fill('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M')
+      await page.getByLabel('Track list').fill('Nightcall\nMidnight City')
+      await page.getByRole('button', { name: 'Save music' }).click()
+      await expect(seen.locator('.track-list li')).toHaveText(['Nightcall', 'Midnight City'])
+      await expect(seen.getByText('Your playlist plays here on the real page.')).toBeVisible()
+    }
     await expect(page.locator('#site-form').getByRole('link', { name: /on Wren Marlowe’s page/ })).toHaveAttribute('href', `#character/${id}`)
     await back(page)
   }
@@ -482,37 +494,32 @@ test('a piece from the character’s page edits the same words as the simple pag
   await expect(preview(page).getByText('@wren')).toBeVisible()
   await back(page)
 
+  await add(page, /^Quotes/)
+  const quotes = page.getByRole('textbox', { name: 'Quotes' })
+  await quotes.pressSequentially('the sea keeps\nwhat it takes')
+  await expect(quotes).toHaveValue('the sea keeps\nwhat it takes')
+  await back(page)
+
   await add(page, /^Quizzes & results/)
+  await page.getByLabel('Quiz title').fill('Personality quiz')
+  await page.getByLabel('Source URL').fill('https://example.com/personality-quiz')
+  await page.getByRole('button', { name: 'Save quiz source' }).click()
+  await expect(page.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', 'https://example.com/personality-quiz')
+  await page.getByRole('button', { name: 'Remove source' }).click()
+  await page.getByRole('button', { name: 'Remove quiz link', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Open source' })).toHaveCount(0)
   await page.getByLabel('Result title').fill('The Lantern')
   await page.getByLabel('Visibility').selectOption('public')
   await page.getByRole('button', { name: 'Save result' }).click()
   await expect(preview(page).getByText('The Lantern')).toBeVisible()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByLabel('Result title').fill('The Explorer')
+  await page.getByRole('button', { name: 'Update result' }).click()
+  await expect(preview(page).getByText('The Explorer')).toBeVisible()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('button', { name: 'Delete result', exact: true }).click()
+  await expect(preview(page).getByText('The Explorer')).toHaveCount(0)
   expect(await page.locator('.rd-site-panel').evaluate(panel => panel.scrollWidth - panel.clientWidth)).toBe(0)
-})
-
-test('the simple page editor keeps sections the mini site changed, and asks when both changed one', async ({ page, context }) => {
-  const id = await open(page, filled(), { biography: { enabled: true, text: 'Old' }, introduction: { enabled: true, text: 'Old' } })
-  const studio = await context.newPage()
-  await studio.goto(`/#character-profile/${id}`)
-  await studio.getByLabel('Short introduction').fill('From the simple page')
-  await add(page, /^Biography/)
-  await page.getByRole('textbox', { name: 'Biography' }).fill('From the mini site')
-  await state(page, 'Saved, only you can see it')
-  const save = studio.getByRole('button', { name: 'Save private draft' })
-  await save.click()
-  await expect(studio.getByText('Draft saved.')).toBeVisible()
-  const both = async () => { const draft = await read(page, id) as unknown as Record<string, { text: string }>; return [draft.introduction.text, draft.biography.text] }
-  expect(await both()).toEqual(['From the simple page', 'From the mini site'])
-
-  await page.getByRole('textbox', { name: 'Biography' }).fill('Mini again')
-  await expect.poll(both, { timeout: 8000 }).toEqual(['From the simple page', 'Mini again'])
-  await studio.locator('summary', { hasText: /^Biography$/ }).click()
-  await studio.getByRole('textbox', { name: 'Biography' }).fill('Simple again')
-  await save.click()
-  await expect(studio.getByRole('dialog')).toContainText('“Biography” changed somewhere else too')
-  await studio.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
-  expect(await both()).toEqual(['From the simple page', 'Mini again'])
-  await expect(studio.getByRole('textbox', { name: 'Biography' })).toHaveValue('Simple again')
 })
 
 test('a filled simple page becomes a mini site and back with nothing lost, showing only the pictures it uses', async ({ page }) => {
@@ -597,35 +604,44 @@ test('from nothing to a visited sub-page with only a keyboard', async ({ page, c
   await expect(site.getByRole('link', { name: /^her tag/ })).toHaveAttribute('href', 'https://wren.tumblr.com')
 })
 
-const stay = async (page: Page, hash: string) => { await page.evaluate(next => { location.hash = next }, hash) }
+test('what was on the card starts the site, a new link plays its playlist, and Unpublish takes the pages down', async ({ page }) => {
+  await createSignedInUser(page, { skipPasswordSetup: true })
+  const { id } = await (await page.request.post('/api/characters', { data: { name: 'Wren Marlowe' }, headers: ORIGIN })).json() as { id: string }
+  const card = { theme: 'vamp', age: '34', likes: 'rain', facts: ['Hums sea shanties'], notes: 'Keeps the ledger', quote: 'Mind the lamp.', playlistUrl: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M', boardUrl: 'https://www.pinterest.com/wren/lamps/' }
+  expect((await page.request.put(`/api/characters/${id}/card`, { data: card, headers: ORIGIN })).status()).toBe(200)
+  await page.goto(`/#character/${id}`)
+  await expect(page.getByRole('link', { name: 'Edit public profile' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'For their mini site' })).toContainText('Hums sea shanties')
+  await expect(page.locator('[data-side=back]').first()).not.toContainText('LIKES')
+  await page.getByRole('link', { name: 'Make a mini site' }).click()
+  await page.getByRole('button', { name: /^Sugar shop/ }).click()
+  for (const words of ['rain', 'Hums sea shanties', 'Keeps the ledger']) await expect(preview(page).getByText(words)).toBeVisible()
 
-test('unsaved words in the simple page editor never replace newer ones from the mini site without asking', async ({ page }) => {
-  const id = await open(page, filled(), { biography: { enabled: true, text: 'Old' }, introduction: { enabled: true, text: 'Old' } })
-  await stay(page, `character-profile/${id}`)
-  await page.locator('summary', { hasText: /^Biography$/ }).click()
-  await page.getByRole('textbox', { name: 'Biography' }).fill('Unsaved')
-  await page.getByLabel('Short introduction').fill('Only here')
-  await page.getByRole('link', { name: 'Edit mini site' }).click()
-  await add(page, /^Biography/)
-  await page.getByRole('textbox', { name: 'Biography' }).fill('Newer, from the mini site')
+  await add(page, /^Fun facts/)
+  await expect(page.getByLabel('Words')).toHaveValue('Hums sea shanties')
+  await back(page)
+  await add(page, /^Moodboard/)
+  await expect(page.getByLabel('Pinterest board')).toHaveValue('https://www.pinterest.com/wren/lamps/')
+
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByText('Your page is live.')).toBeVisible()
+  const url = (await page.locator('#site-live a').getAttribute('href'))!, visit = async () => (await page.request.get(url)).text()
+  expect(await visit()).toContain('open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M')
+  expect(await visit()).toContain(url.replace(/^https?:\/\//, '')) // on the back of the card
+  await page.goto(`/#character/${id}`)
+  await expect(page.locator('[data-side=back] [data-link]').first()).toHaveText(url.replace(/^https?:\/\//, ''))
+
+  await page.goto(`/#mini-site/${id}`)
+  await page.getByRole('tab', { name: 'Look' }).click()
+  await page.locator('summary', { hasText: 'World and page type' }).click()
+  await page.getByRole('button', { name: 'Unpublish' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Unpublish' }).click()
   await state(page, 'Saved, only you can see it')
-
-  await stay(page, `character-profile/${id}`)
-  await expect(page.getByText('“Biography” has changed somewhere else since')).toBeVisible()
-  const save = page.getByRole('button', { name: 'Save private draft' }), biography = async () => (await read(page, id)).biography.text
-  await save.click()
-  await expect(page.getByRole('dialog')).toContainText('“Biography” changed somewhere else too')
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
-  expect(await biography()).toBe('Newer, from the mini site')
-  await page.reload() // it asks again after a reload too
-  await save.click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Replace' }).click()
-  await expect(page.getByText('Draft saved.')).toBeVisible()
-  expect(await biography()).toBe('Unsaved')
-  await save.click() // settled, so nothing more to ask
-  await expect(page.getByText('Draft saved.')).toBeVisible()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await visit()).not.toContain('data-frame=')
+  expect((await read(page, id)).site.pages).toHaveLength(2)
 })
+
+const stay = async (page: Page, hash: string) => { await page.evaluate(next => { location.hash = next }, hash) }
 
 test('words in a section that cannot be saved yet come back after leaving and after a reload', async ({ page }) => {
   const id = await open(page, filled()), bio = page.getByRole('textbox', { name: 'Bio', exact: true }), social = () => page.getByRole('button', { name: /^Fictional social profile/ }).click()

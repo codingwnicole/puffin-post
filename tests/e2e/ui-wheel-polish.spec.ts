@@ -331,7 +331,6 @@ test('profile uses the shared card editor and exports under the production image
   await page.getByRole('button', { name: 'Edit card', exact: true }).click()
   const editor = page.getByRole('dialog', { name: "Wren's character card" })
   await expect(editor).toBeVisible()
-  await editor.getByRole('tab', { name: 'Playlist & board' }).click()
   await expect(editor.locator('form form')).toHaveCount(0)
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click()
   await page.getByRole('button', { name: 'View card', exact: true }).click()

@@ -1,4 +1,4 @@
-// Character profile page: moodboard uploads, Pinterest pins, reorder, board link, click-to-load playlist.
+// Character profile page: moodboard uploads, Pinterest pins and reorder.
 import { expect, test, type Page } from '@playwright/test'
 import { createSignedInUser } from './auth-fixture'
 import zlib from 'node:zlib'
@@ -27,7 +27,7 @@ function png(color: [number, number, number]): Buffer {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', Buffer.alloc(0))])
 }
 
-test('profile page: moodboard, pin, reorder, remove, board link, click-to-load playlist', async ({ browser }) => {
+test('profile page: moodboard, pin, reorder and remove', async ({ browser }) => {
   const ctx = await browser.newContext({ baseURL: APP, viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'cf-connecting-ip': '10.3.' + Math.floor(Math.random() * 250) + '.' + Math.floor(Math.random() * 250) } })
   // Tests never depend on the internet: third-party embed hosts get an empty 200.
   await ctx.route(/(open\.spotify\.com|youtube-nocookie\.com|embed\.music\.apple\.com|assets\.pinterest\.com)/, route => route.fulfill({ status: 200, contentType: 'text/html', body: '' }))
@@ -85,37 +85,6 @@ test('profile page: moodboard, pin, reorder, remove, board link, click-to-load p
   expect(scrollWidth).toBeLessThanOrEqual(375)
   await page.screenshot({ path: 'test-results/profile-375.png', fullPage: true })
   await page.setViewportSize({ width: 1280, height: 900 })
-
-  // Card editor: playlist + board + tracklist, then the board link card and click-to-load player.
-  await page.getByRole('button', { name: 'Edit card' }).click()
-  const editor = page.getByRole('dialog')
-  // The editor groups fields into Front / Back / Playlist & board tabs.
-  await editor.getByRole('tab', { name: 'Playlist & board' }).click()
-  await editor.getByLabel('Playlist link').fill('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M')
-  await editor.getByLabel('Pinterest board', { exact: true }).fill('https://www.pinterest.com/wren/moodboard-pins/')
-  await editor.getByLabel('Track list').fill('Nightcall\nMidnight City')
-  await editor.getByRole('button', { name: 'Save card' }).click()
-  await expect(editor).toBeHidden()
-
-  const boardLink = page.locator('.profile-board')
-  await expect(boardLink).toHaveAttribute('href', 'https://www.pinterest.com/wren/moodboard-pins/')
-  await expect(boardLink).toContainText('Full moodboard on Pinterest')
-  await expect(boardLink).toContainText('moodboard pins · by www.pinterest.com')
-  await expect(page.locator('.profile-tracklist li')).toHaveText(['Nightcall', 'Midnight City'])
-
-  // No playlist iframe before the click.
-  await expect(page.locator('.profile-playlist iframe')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Load the Spotify player' })).toBeVisible()
-  await page.getByRole('button', { name: 'Load the Spotify player' }).click()
-  await expect(page.locator('.profile-playlist iframe')).toHaveAttribute('src', /https:\/\/open\.spotify\.com\/embed\/playlist\//)
-
-  // A bad playlist link shows the server's 400 message in the editor.
-  await page.getByRole('button', { name: 'Edit card' }).click()
-  await page.getByRole('dialog').getByRole('tab', { name: 'Playlist & board' }).click()
-  await page.getByRole('dialog').getByLabel('Playlist link').fill('https://example.com/not-a-playlist')
-  await page.getByRole('dialog').getByRole('button', { name: 'Save card' }).click()
-  await expect(page.getByRole('alert')).toBeVisible()
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
 
   // Missing character → friendly error, not an infinite loader.
   await page.goto('/#character/does-not-exist')

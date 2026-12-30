@@ -43,7 +43,7 @@ async function seedMoodboard(page: import('@playwright/test').Page, id: string) 
   }) as unknown as Promise<number>)).toBe(3)
 }
 
-test('a card with a moodboard keeps a hidden mood side and a front + back download', async ({ browser }) => {
+test('a card with a moodboard has two sides and a front + back download', async ({ browser }) => {
   const ctx = await browser.newContext({ baseURL: APP, viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'cf-connecting-ip': '10.3.' + Math.floor(Math.random() * 250) + '.' + Math.floor(Math.random() * 250), origin: APP } })
   const page = await ctx.newPage()
   await createSignedInUser(page)
@@ -51,7 +51,7 @@ test('a card with a moodboard keeps a hidden mood side and a front + back downlo
   await page.goto('/#characters'); await page.reload()
   await page.evaluate(cid => { (window as unknown as { __cardId?: string }).__cardId = cid }, id)
   await seedMoodboard(page, id)
-  // Cards view only draws card art (portrait, mood side) once the character has a card.
+  // Cards view only draws card art (the portrait) once the character has a card.
   expect((await page.request.put('/api/characters/' + id + '/card', { data: {}, headers: ORIGIN })).ok()).toBe(true)
   await page.reload()
   await page.getByRole('button', { name: 'Cards', exact: true }).click()
@@ -59,16 +59,9 @@ test('a card with a moodboard keeps a hidden mood side and a front + back downlo
   const card = tile.locator('.tcard')
   const flip = tile.getByRole('button', { name: /Flip Sable Vane/ })
 
-  // Wait for the moodboard data to load (the hidden mood face appears).
-  await expect(card.locator('.tcard-mood')).toBeAttached({ timeout: 10000 })
-
-  // The card flips between two physical faces; the mood side is a hidden raster-only copy
-  // that the download draws (a third flip face flashed mid-turn, so it was taken out of the flip).
+  await expect(card.locator('.tcard-face')).toHaveCount(2)
   await expect(flip).toHaveAttribute('aria-pressed', 'false')
   await expect(flip).toHaveAttribute('aria-label', /to the back/i)
-  const moodSvg = card.locator('.tcard-mood [data-side=mood]')
-  await expect(moodSvg).toContainText('MOODBOARD')
-  await expect(moodSvg.locator('image')).toHaveCount(3)
   await flip.click(); await expect(flip).toHaveAttribute('aria-pressed', 'true')
   await expect(flip).toHaveAttribute('aria-label', /to the front/i)
   await flip.click(); await expect(flip).toHaveAttribute('aria-pressed', 'false')

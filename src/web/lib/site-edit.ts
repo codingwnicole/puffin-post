@@ -10,11 +10,11 @@ export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.strin
 export const pickParts = (from: CharacterProfile, parts: Part[]) => Object.fromEntries(parts.map(part => [part, from[part]])) as Partial<CharacterProfile>
 export const changedParts = (mine: CharacterProfile, base: CharacterProfile) => (Object.keys(mine) as Part[]).filter(part => !same(mine[part], base[part]))
 
-/** The simple page and the mini site share one draft. Compares this copy, the one it started from and the stored one, part by part.
- *  clash: parts changed both here and there, since `was` when the words are older than base. base: what to count changes from next, so parts left alone here are never written back. */
-export function weigh(mine: CharacterProfile, base: CharacterProfile, held: CharacterProfile, was = base) {
+/** Two tabs can have the same draft open. Compares this copy, the one it started from and the stored one, part by part.
+ *  clash: parts changed both here and there. base: what to count changes from next, so parts left alone here are never written back. */
+export function weigh(mine: CharacterProfile, base: CharacterProfile, held: CharacterProfile) {
   const changed = changedParts(mine, base)
-  return { changed, clash: changed.filter(part => !same(held[part], was[part]) && !same(held[part], mine[part])),
+  return { changed, clash: changed.filter(part => !same(held[part], base[part]) && !same(held[part], mine[part])),
     base: { ...base, ...pickParts(held, changed) } }
 }
 

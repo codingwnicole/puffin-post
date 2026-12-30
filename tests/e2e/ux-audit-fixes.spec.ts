@@ -103,25 +103,6 @@ test('an edited idea is kept across a reload, and closing the editor asks first'
   await expect(page.getByLabel('Occupation')).toHaveValue('')
 })
 
-test('public page: lists take spaces and new lines, and unsaved text comes back until discarded', async ({ page }) => {
-  const api = await failing(page, { '/api/character-profiles/c1': { character: { id: 'c1', name: 'Marrow', card: null }, draft: null, share: null, quizSources: [], quizResults: [], quicklinks: [] } })
-  await page.goto('/#character-profile/c1')
-  await page.getByText('Quotes', { exact: true }).last().click()
-  const quotes = page.getByRole('textbox', { name: 'Quotes' })
-  await quotes.pressSequentially('the sea keeps\nwhat it takes')
-  await expect(quotes).toHaveValue('the sea keeps\nwhat it takes')
-  await page.getByRole('button', { name: 'Save private draft' }).click()
-  await expect(page.getByRole('alert')).toContainText('Something went wrong on our side')
-  await page.reload()
-  await expect(page.getByText('Your unsaved changes are back.')).toBeVisible()
-  await page.getByText('Quotes', { exact: true }).last().click()
-  await expect(quotes).toHaveValue('the sea keeps\nwhat it takes')
-  api.ok()
-  await page.getByRole('button', { name: 'Save private draft' }).click()
-  await expect(page.getByRole('button', { name: 'Discard unsaved changes' })).toHaveCount(0)
-  expect(api.sent).toEqual([expect.objectContaining({ quotes: { enabled: false, entries: ['the sea keeps', 'what it takes'] } })])
-})
-
 const BRANCH = { id: 'b1', starterId: 's1', title: 'Harbor at dusk', description: '', status: 'your_turn', characterId: 'c1', characterName: 'Marrow', partnerId: null, partnerLabel: null, partnerMuses: [], notes: '', userRecap: null, nextCheckAt: null, lastActivityAt: null, postUrl: '', rootBlogId: 'manual', starterArchived: 0 }
 
 test('thread notes and partner notes survive a failed save', async ({ page }) => {
