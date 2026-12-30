@@ -23,7 +23,7 @@ const requirementSchema = z.object({
 
 type Requirement = { id: string; workspaceId: string; groupId: string; groupName: string; scope: 'group'|'character'|'blog'; characterId: string|null; characterName: string|null; blogIdentifier: string|null; intervalDays: number; reminderBeforeHours: number; reminderDue: number; reminderOverdue: number; graceHours: number; enabled: number; allowManual: number; timezone: string; createdAt: string }
 
-async function metadataForWorkspace(db: D1Database, workspaceId: string) {
+export async function metadataForWorkspace(db: D1Database, workspaceId: string) {
   const connections = await db.prepare("SELECT account_metadata_json AS metadata FROM tumblr_connections WHERE workspace_id=? AND status='active'").bind(workspaceId).all<{ metadata: string }>()
   return ownedTumblrBlogs(connections.results.map(row => row.metadata))
 }

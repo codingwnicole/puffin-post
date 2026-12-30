@@ -4,9 +4,11 @@ import { api, apiUpload, staleGet, type TrackingOptions } from '../lib/api'
 import { useNativeDialog } from '../lib/dialog'
 import TradingCard, { downloadCard, emptyCard, normalizeCard, THEMES, type CardProfile, type CardStats } from '../components/TradingCard'
 import CardEditor from '../components/CardEditor'
+import MiniSiteLink from '../components/MiniSiteLink'
 import SharePanel from '../components/SharePanel'
 import Icon from '../components/Icon'
-import { parsePlaylist } from '../../shared/embeds'
+import GifShelf from '../components/GifShelf'
+import { MOODBOARD_LIMIT, parsePlaylist } from '../../shared/embeds'
 import { fitImage, IMAGE_ACCEPT, IMAGE_HINT } from '../lib/uploads'
 import type { InboxBranch } from '../../db/repositories/branches'
 import BranchRow from '../components/BranchRow'
@@ -90,14 +92,16 @@ export default function CharacterProfilePage({ id }: { id: string }) {
     if (!files.length) return
     setBusy(true)
     try {
+      setError(null)
       for (const file of files) {
         const form = new FormData()
         form.append('image', await fitImage(file, 1200))
         await apiUpload(`/characters/${id}/moodboard`, form)
       }
-      setError(null); await reload()
     } catch (problem) { setError(problem instanceof Error ? problem.message : 'Something went wrong') }
-    finally { setBusy(false) }
+    // Even after a failure, so the pictures saved before it show.
+    await reload()
+    setBusy(false)
   }
 
   const addPin = (event: FormEvent) => {
@@ -157,6 +161,7 @@ export default function CharacterProfilePage({ id }: { id: string }) {
           <div className="profile-actions">
             <button type="button" className="secondary-button" onClick={() => setShowCard(true)}>View card</button>
             <button type="button" onClick={() => setEditingCard(true)}>Edit card</button>
+            <MiniSiteLink characterId={row.id} />
             <a className="button secondary-button" href={`#character-profile/${row.id}`}>Edit public profile</a>
             <button type="button" className="secondary-button" onClick={() => setSharing(true)}>Share</button>
             <a className="button secondary-button" href={'#dashboard?characterId=' + encodeURIComponent(row.id)}>View threads</a>
@@ -176,38 +181,42 @@ export default function CharacterProfilePage({ id }: { id: string }) {
       </dialog>}
 
       <div className="profile-content rd-profile-content">
-        <section className="profile-section rd-profile-moodboard" aria-labelledby="moodboard-title">
-          <div className="profile-section-head"><div><h2 id="moodboard-title">Moodboard</h2></div><span>{items.length} of 12</span></div>
-          <ul className="profile-grid" aria-label="Moodboard tiles">
-            {/* One row of empty slots after the last image, not all 12: the threads sit below this. */}
-            {Array.from({ length: Math.min(12, (Math.floor(items.length / 3) + 1) * 3) }, (_, i) => {
-              const item = items[i]
-              return item ? (
-                <li key={item.id} className="profile-tile">
-                  {item.kind === 'pin'
-                    ? <iframe src={`https://assets.pinterest.com/ext/embed.html?id=${item.pinId}`} width="100%" height="320" loading="lazy" title={`Pinterest pin ${i + 1}`} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" />
-                    : <img src={`/api/characters/${id}/moodboard/${item.id}/image`} loading="lazy" alt="" />}
-                  <div className="profile-tile-actions">
-                    <button type="button" disabled={i === 0 || busy} onClick={() => move(i, -1)}>Move earlier</button>
-                    <button type="button" disabled={i === items.length - 1 || busy} onClick={() => move(i, 1)}>Move later</button>
-                    <button type="button" disabled={busy} onClick={async () => { if (await confirmAction(`Remove this from ${row.name}'s moodboard?`, 'Remove from moodboard')) await act(async () => { await api(`/characters/${id}/moodboard/${item.id}`, 'DELETE') }) }}>Remove</button>
-                  </div>
-                </li>
-              ) : <li key={`empty-${i}`} className="profile-empty-tile" aria-label={`Empty moodboard slot ${i + 1}`}><span>{String(i + 1).padStart(2, '0')}</span></li>
-            })}
-          </ul>
-          {items.length === 0 && <p className="profile-empty">Upload 8–12 images that feel like this character, or add pins from Pinterest.</p>}
-          <div className="profile-controls">
-            <input ref={fileRef} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={onFiles} aria-label="Moodboard images" />
-            <button type="button" disabled={busy || items.length >= 12} onClick={() => fileRef.current?.click()}>Add images</button>
-            <form className="profile-pin-form" onSubmit={addPin}>
-              <label htmlFor="profile-pin-url">Pinterest pin link</label>
-              <input id="profile-pin-url" type="url" required value={pinUrl} onChange={event => setPinUrl(event.target.value)} placeholder="https://pinterest.com/pin/." disabled={busy || items.length >= 12} />
-              <button type="submit" className="secondary-button" disabled={busy || items.length >= 12}>Add a Pinterest pin</button>
-            </form>
-            <p className="upload-hint">{IMAGE_HINT}</p>
-          </div>
-        </section>
+        <div className="rd-profile-main">
+          <section className="profile-section rd-profile-moodboard" aria-labelledby="moodboard-title">
+            <div className="profile-section-head"><div><h2 id="moodboard-title">Moodboard</h2></div><span>{items.length} of {MOODBOARD_LIMIT}</span></div>
+            <ul className="profile-grid" aria-label="Moodboard tiles">
+              {/* One row of empty slots after the last image, not the whole board: the threads sit below this. */}
+              {Array.from({ length: Math.min(MOODBOARD_LIMIT, (Math.floor(items.length / 3) + 1) * 3) }, (_, i) => {
+                const item = items[i]
+                return item ? (
+                  <li key={item.id} className="profile-tile">
+                    {item.kind === 'pin'
+                      ? <iframe src={`https://assets.pinterest.com/ext/embed.html?id=${item.pinId}`} width="100%" height="320" loading="lazy" title={`Pinterest pin ${i + 1}`} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" />
+                      : <img src={`/api/characters/${id}/moodboard/${item.id}/image`} loading="lazy" alt="" />}
+                    <div className="profile-tile-actions">
+                      <button type="button" disabled={i === 0 || busy} onClick={() => move(i, -1)}>Move earlier</button>
+                      <button type="button" disabled={i === items.length - 1 || busy} onClick={() => move(i, 1)}>Move later</button>
+                      <button type="button" disabled={busy} onClick={async () => { if (await confirmAction(`Remove this from ${row.name}'s moodboard?`, 'Remove from moodboard')) await act(async () => { await api(`/characters/${id}/moodboard/${item.id}`, 'DELETE') }) }}>Remove</button>
+                    </div>
+                  </li>
+                ) : <li key={`empty-${i}`} className="profile-empty-tile" aria-label={`Empty moodboard slot ${i + 1}`}><span>{String(i + 1).padStart(2, '0')}</span></li>
+              })}
+            </ul>
+            {items.length === 0 && <p className="profile-empty">Upload 8–12 images that feel like this character, or add pins from Pinterest.</p>}
+            <div className="profile-controls">
+              <input ref={fileRef} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={onFiles} aria-label="Moodboard images" />
+              <button type="button" disabled={busy || items.length >= MOODBOARD_LIMIT} onClick={() => fileRef.current?.click()}>Add images</button>
+              <form className="profile-pin-form" onSubmit={addPin}>
+                <label htmlFor="profile-pin-url">Pinterest pin link</label>
+                <input id="profile-pin-url" type="url" required value={pinUrl} onChange={event => setPinUrl(event.target.value)} placeholder="https://pinterest.com/pin/." disabled={busy || items.length >= MOODBOARD_LIMIT} />
+                <button type="submit" className="secondary-button" disabled={busy || items.length >= MOODBOARD_LIMIT}>Add a Pinterest pin</button>
+              </form>
+              <p className="upload-hint">{IMAGE_HINT}</p>
+            </div>
+          </section>
+
+          <GifShelf key={id} characterId={id} characterName={row.name} />
+        </div>
 
         <aside className="rd-profile-sidebar">
           <section className="profile-section rd-profile-stats" aria-labelledby="profile-stats-title">

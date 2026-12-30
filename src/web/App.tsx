@@ -21,7 +21,11 @@ const WritingSprintsPage = lazyPage(() => import('./pages/WritingSprintsPage'))
 const ThreadTitlesPage = lazyPage(() => import('./pages/ThreadTitlesPage'))
 const FocusPage = lazyPage(() => import('./pages/FocusPage'))
 const CharacterProfileStudioPage = lazyPage(() => import('./pages/CharacterProfileStudioPage'))
+const MiniSitePage = lazyPage(() => import('./pages/MiniSitePage'))
+const WritePage = lazyPage(() => import('./pages/WritePage'))
 const WritingGoalsPage = lazyPage(() => import('./pages/WritingGoalsPage'))
+const PartnerPage = lazyPage(() => import('./pages/PartnerPage'))
+const ReadThreadPage = lazyPage(() => import('./pages/ReadThreadPage'))
 
 const LEGAL_ROUTES = ['terms', 'privacy', 'cookies'] as const
 type LegalRoute = (typeof LEGAL_ROUTES)[number]
@@ -51,16 +55,20 @@ const pageLoading = <div className="skeletons" role="status" aria-label="Loading
 function routeFor(hash: string): { page: AppPage; render: () => ReactNode } {
   const [path, query = ''] = hash.split('?')
   const param = (prefix: string) => path.startsWith(prefix) ? path.slice(prefix.length) : null
-  const shortcutId = param('character-shortcut/'), studioId = param('character-profile/'), profileId = param('character/'), starterId = param('starter/')
+  const shortcutId = param('character-shortcut/'), studioId = param('character-profile/'), profileId = param('character/'), starterId = param('starter/'), writeId = param('write/'), partnerId = param('partner/'), readId = param('read/'), siteId = param('mini-site/')
   const sprintRoomId = param('sprint-room/')
   const queryParams = new URLSearchParams(query)
   if (sprintRoomId !== null) return { page: 'tools', render: () => <WritingSprintsPage roomId={sprintRoomId} inviteToken={queryParams.get('invite') ?? ''} /> }
   if (path === 'tools/focus') return { page: 'tools', render: () => <FocusPage /> }
   if (path === 'tools/sprints') return { page: 'tools', render: () => <WritingSprintsPage /> }
   if (studioId !== null) return { page: 'characters', render: () => <CharacterProfileStudioPage key={studioId} id={studioId} /> }
+  if (siteId !== null) return { page: 'mini-site', render: () => <MiniSitePage key={siteId} id={siteId} /> }
   if (shortcutId !== null) return { page: 'dashboard', render: () => <CharacterShortcutPage key={shortcutId} id={shortcutId} /> }
   if (profileId !== null) return { page: 'characters', render: () => <CharacterProfilePage key={profileId} id={profileId} /> }
   if (starterId !== null) return { page: 'starter', render: () => <StarterPage key={starterId} id={starterId} /> }
+  if (writeId !== null) return { page: 'write', render: () => <WritePage key={writeId} id={writeId} /> }
+  if (readId !== null) return { page: 'read', render: () => <ReadThreadPage key={readId} id={readId} /> }
+  if (partnerId !== null) return { page: 'partner', render: () => <PartnerPage key={partnerId} id={partnerId} /> }
   const page = path as AppPage
   const render = PAGES[page]
   // Keyed by the query so a new #dashboard?… link re-reads its filters instead of keeping the old view.

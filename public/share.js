@@ -26,7 +26,7 @@
       event.preventDefault()
       if (preparingPng) return
       var preview = window.open('', '_blank')
-      var status = document.querySelector('[data-png-status]')
+      var status = (link.closest('section') || document).querySelector('[data-png-status]')
       if (status) { status.hidden = false; status.textContent = 'Preparing PNG preview…' }
       if (!preview) { if (status) status.textContent = 'Allow popups to open the PNG preview, then try again.'; return }
       preview.opener = null
@@ -39,12 +39,13 @@
         var context = canvas.getContext('2d')
         if (!context) throw new Error('This browser could not prepare the PNG')
         var sides = document.querySelectorAll('.public-card-face > svg')
-        if (sides.length !== 2) throw new Error('Could not find both card sides')
-        for (var i = 0; i < sides.length; i++) {
+        if (sides.length < 2) throw new Error('Could not find both card sides')
+        for (var i = 0; i < 2; i++) {
           var svg = sides[i].cloneNode(true)
           svg.setAttribute('width', '640'); svg.setAttribute('height', '860')
           var images = svg.querySelectorAll('image')
           for (var j = 0; j < images.length; j++) {
+            if (images[j].getAttribute('href').startsWith('data:')) continue // already held still, below
             var response = await fetch(images[j].getAttribute('href'))
             if (!response.ok) throw new Error('Could not load the card portrait. Please try again.')
             images[j].setAttribute('href', await asData(await response.blob()))
@@ -69,7 +70,8 @@
 
   // Card flip: toggles data-flipped on the card container
   document.querySelectorAll('[data-card-flip]').forEach(function (button) {
-    var target = document.getElementById(button.getAttribute('data-card-flip'))
+    // A mini site can hold the card twice, so look in the button's own piece first.
+    var target = (button.closest('section') || document).querySelector('#' + button.getAttribute('data-card-flip'))
     if (!target) return
     button.addEventListener('click', function () {
       var flipped = target.getAttribute('data-flipped') === 'true'
@@ -81,6 +83,27 @@
   // The public profile card stays static when motion is reduced or the device is touch-first.
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   var coarsePointer = window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches
+  // Moving pictures hold still on their first frame for visitors who ask for less motion.
+  if (reducedMotion) {
+    var holdStill = async function (picture) {
+      var attribute = picture.localName === 'img' ? 'src' : 'href'
+      try {
+        var blob = await (await fetch(picture.getAttribute(attribute))).blob()
+        if (!/^image\/(gif|webp)$/.test(blob.type)) return
+        var frame = await imageFrom(await asData(blob))
+        var canvas = document.createElement('canvas')
+        canvas.width = frame.naturalWidth; canvas.height = frame.naturalHeight
+        canvas.getContext('2d').drawImage(frame, 0, 0)
+        picture.setAttribute(attribute, canvas.toDataURL())
+      } catch { /* the picture stays as it was */ }
+    }
+    document.querySelectorAll('svg image').forEach(holdStill)
+    // Lazy pictures wait until they load. Once only, because holding one sets its src and loads it again.
+    document.querySelectorAll('img').forEach(function (picture) {
+      if (picture.complete && picture.naturalWidth) holdStill(picture)
+      else picture.addEventListener('load', function () { holdStill(picture) }, { once: true })
+    })
+  }
   if (!reducedMotion && !coarsePointer) {
     document.querySelectorAll('[data-card-tilt]').forEach(function (card) {
       card.addEventListener('pointermove', function (event) {
@@ -100,6 +123,15 @@
       })
     })
   }
+
+  // Mini site menus close when you click or tab away, or press Escape.
+  var menus = document.querySelectorAll('.menu details')
+  function closeOthers(event) { menus.forEach(function (menu) { if (!menu.contains(event.target)) menu.open = false }) }
+  document.addEventListener('click', closeOthers)
+  document.addEventListener('focusin', closeOthers)
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') menus.forEach(function (menu) { if (menu.open) { menu.open = false; menu.querySelector('summary').focus() } })
+  })
 
   // Playlist click-to-load: replaces the button with the iframe from data-embed-src
   document.querySelectorAll('[data-playlist-load]').forEach(function (button) {

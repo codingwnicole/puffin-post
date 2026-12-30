@@ -1,3 +1,6 @@
+/** Pictures and pins one character's moodboard holds. The trading card shows the first 12 pictures. */
+export const MOODBOARD_LIMIT = 36
+
 const SPOTIFY_PATH = /^(?:\/intl-[a-z-]+)?\/(playlist|album|track|artist)\/([A-Za-z0-9]{10,40})\/?$/
 const YOUTUBE_HOSTS = new Set(['www.youtube.com','youtube.com','m.youtube.com','music.youtube.com'])
 const YOUTUBE_LIST = '[A-Za-z0-9_-]{10,64}'

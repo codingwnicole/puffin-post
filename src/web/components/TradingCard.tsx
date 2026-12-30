@@ -1,4 +1,5 @@
 import { useId, useState, type CSSProperties, type PointerEvent } from 'react'
+import { blobToData, firstGifFrame } from '../lib/gif-frame'
 import { downloadBlob, fileSlug } from '../lib/stats-card'
 import { CARD_SYMBOLS, SYMBOL_FONT, type CardSymbol } from '../../shared/card-symbols'
 
@@ -183,19 +184,7 @@ export default function TradingCard({ name, profile, stats, portrait, moodboard,
   </div>
 }
 
-const blobToData = (blob: Blob) => new Promise<string>(resolve => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(blob) })
 const loadImage = (url: string) => new Promise<HTMLImageElement>((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('Could not draw the card')); img.src = url })
-// First frame of an animated GIF as a PNG data URL (the card shows only that frame).
-const firstGifFrame = async (gif: Blob) => {
-  const decoder = new ImageDecoder({ data: await gif.arrayBuffer(), type: 'image/gif' })
-  try {
-    const { image } = await decoder.decode({ frameIndex: 0 })
-    const canvas = document.createElement('canvas'); canvas.width = image.displayWidth; canvas.height = image.displayHeight
-    canvas.getContext('2d')!.drawImage(image, 0, 0); image.close()
-    return await new Promise<string>(resolve => canvas.toBlob(b => b ? blobToData(b).then(resolve) : resolve(''), 'image/png'))
-  } finally { decoder.close() }
-}
-
 /** Rasterises one card side with the given portrait (a data URL, or null for none) onto a canvas.
  * Every image is swapped to a data URL: the portrait on the front, each moodboard image for its own
  * tile (marked data-moodboard), so a card with mixed media never shows the wrong picture. */

@@ -3,7 +3,7 @@ import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import { requireWorkspace } from '../auth/sessions'
 import { generateSlug } from '../shared/slugs'
-import { hasExplicitMoodboardSetting, normalizeCharacterProfile, type CharacterProfile } from '../shared/character-profile'
+import { hasExplicitMoodboardSetting, normalizeCharacterProfile, parsePublicCharacterProfile, type CharacterProfile } from '../shared/character-profile'
 import type { Env } from '../worker'
 
 function publicHttpsUrl(raw: string): string {
@@ -45,8 +45,8 @@ export function characterProfileRoutes() {
   }
 
   function loadProfileShare(scope: Awaited<ReturnType<typeof requireWorkspace>>, id: string) {
-    return scope.db.prepare('SELECT slug,show_moodboard AS showMoodboard,public_profile_published_at AS publishedAt FROM character_shares WHERE workspace_id=? AND character_id=?')
-      .bind(scope.workspaceId, id).first<{ slug: string; showMoodboard: number; publishedAt: string | null }>()
+    return scope.db.prepare('SELECT slug,show_moodboard AS showMoodboard,public_profile_published_at AS publishedAt,public_profile_json AS publishedJson FROM character_shares WHERE workspace_id=? AND character_id=?')
+      .bind(scope.workspaceId, id).first<{ slug: string; showMoodboard: number; publishedAt: string | null; publishedJson: string | null }>()
   }
 
   app.get('/sources', async c => {
@@ -91,8 +91,10 @@ export function characterProfileRoutes() {
         WHERE r.workspace_id=? AND r.character_id=? ORDER BY r.completed_at DESC`).bind(scope.workspaceId, id).all(),
       scope.db.prepare('SELECT id,label,url FROM character_quicklinks WHERE workspace_id=? AND character_id=? ORDER BY created_at').bind(scope.workspaceId, id).all(),
     ])
+    // Whether visitors already see everything in the draft. Read through the schema, so an older snapshot isn't different for lacking newer fields.
+    const asRead = (json: string | null) => JSON.stringify(parsePublicCharacterProfile(json, Boolean(share?.showMoodboard)))
     return c.json({ character: { id, name: character.name, notes: character.notes ?? '', iconObjectKey: character.iconObjectKey, card: character.cardJson ? JSON.parse(character.cardJson) : null },
-      draft: JSON.parse(character.profileDraftJson), share: share ? { slug: share.slug, url: `${c.env.APP_ORIGIN}/c/${share.slug}`, publishedAt: share.publishedAt, showMoodboard: share.showMoodboard } : null,
+      draft: JSON.parse(character.profileDraftJson), share: share ? { slug: share.slug, url: `${c.env.APP_ORIGIN}/c/${share.slug}`, publishedAt: share.publishedAt, showMoodboard: share.showMoodboard, live: Boolean(share.publishedAt) && asRead(share.publishedJson) === asRead(character.profileDraftJson) } : null,
       quizSources: sources.results.map(row => ({ ...row, tags: JSON.parse(row.tagsJson) as string[], tagsJson: undefined })), quizResults: results.results, quicklinks: quicklinks.results })
   })
 
@@ -104,7 +106,10 @@ export function characterProfileRoutes() {
     let profile: CharacterProfile
     try { profile = normalizeCharacterProfile(draft, Boolean(legacyShare?.showMoodboard)) }
     catch { throw new HTTPException(400, { message: 'Check the public profile sections' }) }
-    await scope.db.prepare('UPDATE characters SET profile_draft_json=? WHERE workspace_id=? AND id=?').bind(JSON.stringify(profile), scope.workspaceId, id).run()
+    const json = JSON.stringify(profile)
+    // D1 rows stop at 2,000,000 bytes, well under what every piece filled to its limit would need.
+    if (new TextEncoder().encode(json).length > 1_900_000) throw new HTTPException(413, { message: 'This page is too big to save. Shorten or remove a few pieces.' })
+    await scope.db.prepare('UPDATE characters SET profile_draft_json=? WHERE workspace_id=? AND id=?').bind(json, scope.workspaceId, id).run()
     return c.json(profile)
   })
 

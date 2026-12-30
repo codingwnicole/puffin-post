@@ -16,8 +16,7 @@ async function newUser(browser: Browser) {
   const ip = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`
   const context = await browser.newContext({ baseURL: APP, extraHTTPHeaders: { 'cf-connecting-ip': ip, origin: APP } })
   const page = await context.newPage()
-  const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`
-  await createSignedInUser(page, { email, password })
+  const { email } = await createSignedInUser(page, { password })
   return { context, page, email }
 }
 

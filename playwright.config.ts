@@ -15,6 +15,8 @@ if (process.env.WRANGLER_CONFIG?.trim()) {
 
 export default defineConfig({
   testDir: './tests/e2e',
+  // Offline runs mock every API, so they need no users.
+  globalSetup: offline ? undefined : './tests/e2e/global-setup.ts',
   use: { baseURL: 'http://127.0.0.1:5173', serviceWorkers: offline ? 'block' : 'allow' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: offline ? undefined : {

@@ -98,3 +98,14 @@ it('sets the moodboard flag when publishing creates the share', async () => {
   expect((await request(profile + '/unpublish', 'POST')).status).toBe(204)
   expect(await (await request('/api/characters/character-a/share')).json()).toMatchObject({ showMoodboard: 1, moodboardManagedByProfile: false })
 })
+
+it('saves a mini site and refuses one too big to store', async () => {
+  fixture = await trackingFixture()
+  const site = (pages: number) => ({ look: 'sugar', pages: Array.from({ length: pages }, (_, page) => ({ id: `page0${page}`, name: 'home',
+    blocks: Array.from({ length: 20 }, (_, block) => ({ id: `block${block % 10}`, title: '', width: 'full', kind: 'moments', rows: Array(20).fill({ when: '', text: '€'.repeat(400) }) })) })) })
+  const path = '/api/character-profiles/character-a/draft'
+  const saved = await fixture.request(path, 'PUT', { site: site(1) })
+  expect(saved.status).toBe(200)
+  expect((await saved.json() as { site: { pages: unknown[] } }).site.pages).toHaveLength(1)
+  expect((await fixture.request(path, 'PUT', { site: site(6) })).status).toBe(413)
+})

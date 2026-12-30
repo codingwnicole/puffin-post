@@ -8,7 +8,7 @@ it('backs off failed devices so the next batch reaches other writers, then retri
   const key = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
   const rows = Array.from({ length: 10 }, (_, i) => ({ id: String(i), workspaceId: 'ws', endpoint: `https://fcm.googleapis.com/device/${i}`, last: null as string | null }))
   const db = { prepare(sql: string) { return { bind(...args: string[]) { return {
-    // The query binds cutoff, now, now; failed devices are deferred
+    // The query binds cutoff, then now for the away date and both reminders; failed devices are deferred
     // to one hour before the 12-hour cutoff and must not be retried yet.
     async all() { return { results: rows.filter(row => !row.last || row.last < args[0]).slice(0, 9) } },
     async run() { const row = rows.find(row => row.id === args[1]); if (sql.startsWith('UPDATE') && row) row.last = args[0]; return {} },

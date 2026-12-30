@@ -45,6 +45,14 @@ describe('writing sprint history and rooms', () => {
     expect((await f.request('/api/sprints', 'POST', { ...sprintInput(), replyText: 'private reply prose' })).status).toBe(400)
   })
 
+  it('stores an offset end time as UTC, so it lands in the right period', async () => {
+    const f = await fixture()
+    const input = { ...sprintInput(), endedAt: '2026-11-24T02:15:00+09:00', startedAt: '2026-11-24T02:00:00+09:00' }
+    const saved = await f.request('/api/sprints', 'POST', input)
+    expect((await saved.json() as { endedAt: string }).endedAt).toBe('2026-11-23T17:15:00.000Z')
+    expect((await f.request('/api/sprints', 'POST', input)).status).toBe(200)
+  })
+
   it('aggregates saved sprint words once, by account, across history and the stats endpoint', async () => {
     const f = await fixture()
     const input = sprintInput()

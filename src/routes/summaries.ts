@@ -9,7 +9,7 @@ import { runSummaries, threadClient } from '../summaries/runner'
 import { readChain } from '../summaries/chain'
 import { buildRecap } from '../summaries/recap'
 import { TumblrRateLimitedError } from '../tumblr/client'
-import { PREVIEWS_PER_REQUEST, PREVIEW_DUE_SQL, PREVIEW_READS_PER_DAY, PREVIEW_READS_PER_HOUR, rereadPreviews, type DuePreview } from '../tumblr/previews'
+import { PREVIEWS_PER_REQUEST, PREVIEW_BLOG_SQL, PREVIEW_DUE_SQL, PREVIEW_POST_SQL, PREVIEW_READS_PER_DAY, PREVIEW_READS_PER_HOUR, rereadPreviews, type DuePreview } from '../tumblr/previews'
 
 const editSchema = z.object({ card: z.string().trim().max(300), body: z.string().trim().max(5000) }).refine(value => value.card || value.body)
 
@@ -18,6 +18,28 @@ async function obeyTumblrPause(db: D1Database) {
   const hold = await db.prepare('SELECT rate_limited_until AS until FROM refresh_scheduler_state WHERE id=1').first<{ until: string | null }>()
   const wait = hold?.until ? Date.parse(hold.until) - Date.now() : 0
   if (wait > 0) throw new TumblrRateLimitedError(Math.ceil(wait / 1000))
+}
+
+/**
+ * A thread whose posts are about to be read from Tumblr: refuses one added by hand, counts the read against the
+ * account, obeys the pause and needs a working connection. `blog` and `postId` are the newest post we know of.
+ */
+export async function readableThread(env: Env, workspaceId: string, branchId: string,
+  say: { byHand: string; key: string; perHour: number; tooMany: string; disconnected: string }, postTextLimit?: number) {
+  const thread = await env.DB.prepare(`SELECT s.source, s.character_id AS characterId, b.latest_post_id AS latestPostId, b.last_poster AS latestBlog,
+      COALESCE(s.thread_root_id, s.root_post_id) AS rootPostId, COALESCE(s.thread_root_blog_id, s.root_blog_id) AS rootBlog
+    FROM reply_branches b JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id WHERE b.workspace_id=? AND b.id=?`)
+    .bind(workspaceId, branchId).first<{ source: string; characterId: string; latestPostId: string | null; latestBlog: string | null; rootPostId: string; rootBlog: string }>()
+  if (!thread) throw new Error('Branch not found')
+  if (thread.source !== 'tumblr' || thread.rootBlog === 'manual') throw new HTTPException(409, { message: say.byHand })
+  const gate = await checkRateLimit(env.DB, `${say.key}:${workspaceId}`, say.perHour, 60 * 60_000)
+  if (!gate.allowed) throw new HTTPException(429, { message: `${say.tooMany} Try again in ${Math.ceil(gate.retryAfterSeconds / 60)} minutes.` })
+  await obeyTumblrPause(env.DB)
+  const client = await threadClient(env, workspaceId, thread.characterId, undefined, postTextLimit)
+  if (!client) throw new HTTPException(409, { message: say.disconnected })
+  const replied = thread.latestPostId && thread.latestBlog
+  return { client, rootBlog: thread.rootBlog, rootPostId: thread.rootPostId,
+    blog: replied ? thread.latestBlog! : thread.rootBlog, postId: replied ? thread.latestPostId! : thread.rootPostId }
 }
 
 /** "Story so far" for one thread. Every reply is the updated inbox row. */
@@ -34,7 +56,7 @@ export function summaryRoutes() {
   app.post('/previews', async c => {
     const { db, workspaceId } = await requireWorkspace(c)
     const { ids } = z.object({ ids: z.array(z.string().max(100)).min(1).max(PREVIEWS_PER_REQUEST) }).parse(await c.req.json())
-    const due = (await db.prepare(`SELECT b.id, b.latest_post_id AS postId, b.last_poster AS blog, s.character_id AS characterId
+    const due = (await db.prepare(`SELECT b.id, ${PREVIEW_POST_SQL} AS postId, ${PREVIEW_BLOG_SQL} AS blog, s.character_id AS characterId
       FROM reply_branches b JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id
       WHERE b.workspace_id=? AND s.source='tumblr' AND b.id IN (SELECT value FROM json_each(?)) AND ${PREVIEW_DUE_SQL}`)
       .bind(workspaceId, JSON.stringify(ids)).all<DuePreview & { characterId: string }>()).results
@@ -48,21 +70,11 @@ export function summaryRoutes() {
   })
   // The recap without AI. Read live and never saved; opening a thread's details asks for it.
   app.get('/:branchId/recap', async c => {
-    const { db, workspaceId } = await requireWorkspace(c)
-    const thread = await db.prepare(`SELECT s.source, s.character_id AS characterId, b.latest_post_id AS latestPostId, b.last_poster AS latestBlog,
-        COALESCE(s.thread_root_id, s.root_post_id) AS rootPostId, COALESCE(s.thread_root_blog_id, s.root_blog_id) AS rootBlog
-      FROM reply_branches b JOIN starters s ON s.workspace_id=b.workspace_id AND s.id=b.starter_id WHERE b.workspace_id=? AND b.id=?`)
-      .bind(workspaceId, c.req.param('branchId')).first<{ source: string; characterId: string; latestPostId: string | null; latestBlog: string | null; rootPostId: string; rootBlog: string }>()
-    if (!thread) throw new Error('Branch not found')
-    if (thread.source !== 'tumblr' || thread.rootBlog === 'manual') throw new HTTPException(409, { message: 'This thread was added by hand, so there are no posts to quote.' })
-    const gate = await checkRateLimit(db, `recap:${workspaceId}`, 60, 60 * 60_000)
-    if (!gate.allowed) throw new HTTPException(429, { message: `You have opened a lot of recaps this hour. Try again in ${Math.ceil(gate.retryAfterSeconds / 60)} minutes.` })
-    await obeyTumblrPause(db)
-    const client = await threadClient(c.env, workspaceId, thread.characterId)
-    if (!client) throw new HTTPException(409, { message: 'Connect Tumblr again to see quotes from this thread.' })
-    const replied = thread.latestPostId && thread.latestBlog
-    return c.json(buildRecap(await readChain(client, { blog: replied ? thread.latestBlog! : thread.rootBlog, postId: replied ? thread.latestPostId! : thread.rootPostId,
-      rootBlog: thread.rootBlog, rootPostId: thread.rootPostId, covered: null, maxFetches: 6 })))
+    const { workspaceId } = await requireWorkspace(c)
+    const { client, ...target } = await readableThread(c.env, workspaceId, c.req.param('branchId'), {
+      byHand: 'This thread was added by hand, so there are no posts to quote.', key: 'recap', perHour: 60,
+      tooMany: 'You have opened a lot of recaps this hour.', disconnected: 'Connect Tumblr again to see quotes from this thread.' })
+    return c.json(buildRecap(await readChain(client, { ...target, covered: null, maxFetches: 6 })))
   })
   // Saving locks it: automatic updates skip any row with edited_at. The writer has seen the thread, so their words count as covering it.
   app.put('/:branchId/summary', async c => {

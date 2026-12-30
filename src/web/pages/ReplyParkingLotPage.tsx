@@ -2,7 +2,8 @@ import { confirmAction } from '../lib/confirm'
 import SpinWheel from '../components/SpinWheel'
 import { useEffect, useRef, useState, type FormEvent, type CSSProperties } from 'react'
 import type { ReplyDraft } from '../../db/repositories/reply-drafts'
-import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal, type TrackingOptions, PARKING_LOT_CHANGED } from '../lib/api'
+import { api, clearDraftLocal, restoreDraftLocal, saveDraftLocal, type TrackingOptions, PARKING_LOT_CHANGED, staleGet } from '../lib/api'
+import { isAway, type Away } from '../lib/away'
 import StarterFields from '../components/StarterFields'
 import { splitNames } from '../../shared/thread-title'
 
@@ -93,7 +94,7 @@ function DraftCard({ draft, options, reload, converted, selected, selectionHandl
   </article>
 }
 
-function FollowUpSummary({ drafts, onChoose }: { drafts: ReplyDraft[]; onChoose: (id: string) => void }) {
+function FollowUpSummary({ drafts, away, onChoose }: { away: boolean; drafts: ReplyDraft[]; onChoose: (id: string) => void }) {
   const followUps = drafts.filter(draft => draft.purpose === 'plotting')
   const now = Date.now()
   const due = followUps.filter(draft => draft.reminderAt && new Date(draft.reminderAt).getTime() <= now).length
@@ -103,7 +104,7 @@ function FollowUpSummary({ drafts, onChoose }: { drafts: ReplyDraft[]; onChoose:
   const dueEnd = Math.round(due / total * 100), laterEnd = dueEnd + Math.round(later / total * 100)
   // Every open item goes on the wheel; the action is always "Open", so the label matches what happens.
   const openItems = drafts.filter(draft => draft.state === 'open').map(draft => ({ id: draft.id, label: draft.title, context: KIND_LABEL[draft.purpose], actionLabel: 'Open' }))
-  const headline = !followUps.length ? 'No follow-ups waiting' : due ? `${due} follow-up${due === 1 ? '' : 's'} due now` : 'No follow-ups due now'
+  const headline = !followUps.length ? 'No follow-ups waiting' : due && !away ? `${due} follow-up${due === 1 ? '' : 's'} due now` : 'No follow-ups due now'
   return <section className="plotting-pulse tracking-card summary-card" aria-label="Follow-up summary">
     <div className="plotting-donut" style={{ '--due': `${dueEnd}%`, '--later': `${laterEnd}%` } as CSSProperties}><strong aria-hidden="true">{followUps.length}</strong></div>
     <div>
@@ -116,6 +117,8 @@ function FollowUpSummary({ drafts, onChoose }: { drafts: ReplyDraft[]; onChoose:
 
 export default function ReplyParkingLotPage() {
   const [drafts, setDrafts] = useState<ReplyDraft[]>([])
+  const [away, setAway] = useState(false)
+  useEffect(() => { let active = true; staleGet<Away | null>('/away').then(next => { if (active) setAway(isAway(next)) }).catch(() => {}); return () => { active = false } }, [])
   const [selection, setSelection] = useState<{ id: string; revision: number } | null>(null)
   const [options, setOptions] = useState<TrackingOptions>({ characters: [], partners: [] })
   const [overdue, setOverdue] = useState(false)
@@ -165,7 +168,7 @@ export default function ReplyParkingLotPage() {
     <p className="page-description">Reminders to reply, drafts, and notes, all in one place. Add a reminder date and the item shows as overdue here once that day passes.</p>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     <label className="lane-filter">Show<select value={overdue ? 'overdue' : 'all'} onChange={event => setOverdue(event.target.value === 'overdue')}><option value="all">Everything open</option><option value="overdue">Overdue only</option></select></label>
-    <FollowUpSummary drafts={drafts} onChoose={onChoose} />
+    <FollowUpSummary away={away} drafts={drafts} onChoose={onChoose} />
     {followUps.length > 0 && <section className="parking-lane" aria-labelledby="followups-lane"><h2 id="followups-lane">Follow-ups</h2>{followUps.map(draft => <DraftCard {...cardProps} key={`${draft.id}:${draft.updatedAt}`} draft={draft} selected={selection?.id === draft.id ? selection.revision : undefined} />)}</section>}
     {others.length > 0 && <section className="parking-lane" aria-labelledby="writing-lane"><h2 id="writing-lane">Replies, drafts and notes</h2>{others.map(draft => <DraftCard {...cardProps} key={`${draft.id}:${draft.updatedAt}`} draft={draft} selected={selection?.id === draft.id ? selection.revision : undefined} />)}</section>}
     {!drafts.length && overdue && <div className="empty-state"><h2>Nothing is overdue</h2><p>Items show here once their reminder date passes.</p><button type="button" className="secondary-button" onClick={() => setOverdue(false)}>Show everything</button></div>}

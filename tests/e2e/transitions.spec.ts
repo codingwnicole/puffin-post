@@ -42,6 +42,7 @@ async function signedIn(page: Page, counts: Record<string, () => void> = {}) {
       : path === '/api/characters' ? CHARACTERS
       : path === '/api/characters/archived' ? ARCHIVED
       : path === '/api/characters/char-1/quicklinks' ? []
+      : path === '/api/characters/char-1/gifs' ? []
       : path === '/api/tags' ? []
       : path === '/api/rp-groups' ? []
       : path === '/api/connections' ? []
@@ -74,6 +75,7 @@ async function lightSignedIn(page: Page) {
       : path === '/api/settings' ? {}
       : path === '/api/reply-drafts' ? []
       : path === '/api/characters/char-1/quicklinks' ? []
+      : path === '/api/characters/char-1/gifs' ? []
       : path.startsWith('/api/characters/char-1') ? CHARACTERS[0]
       : path.startsWith('/api/characters/') ? CHARACTERS[0]
       : []

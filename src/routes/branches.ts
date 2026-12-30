@@ -5,6 +5,7 @@ import type { Env } from '../worker'
 import { requireWorkspace } from '../auth/sessions'
 import { checkRateLimit } from '../auth/rate-limits'
 import { listInboxBranches, restoreReplyBranch, updateReplyBranch } from '../db/repositories/branches'
+import { isAway, readAway } from './away'
 import { runRefreshBatch } from '../refresh/runner'
 import { branchSchema } from './tracking-validation'
 
@@ -48,14 +49,14 @@ export function branchRoutes() {
     const limit=Math.min(200,Math.max(1,Number(c.req.query('limit'))||200))
     const offset=Math.max(0,Number(c.req.query('offset'))||0)
     // The four counts share one trip to the database, made alongside the list.
-    const [branches, [owed, overdueDrafts, dueSoon, titles]] = await Promise.all([listInboxBranches({ ...scope,status:doNext?'your_turn':status,characterId,tagId,q,oldestFirst,includeArchived,archivedOnly,finishedOnly,limit,offset }), scope.db.batch<{count:number}>([
+    const [away, branches, [owed, overdueDrafts, dueSoon, titles]] = await Promise.all([readAway(scope.db,scope.workspaceId,scope.userId), listInboxBranches({ ...scope,status:doNext?'your_turn':status,characterId,tagId,q,oldestFirst,includeArchived,archivedOnly,finishedOnly,limit,offset }), scope.db.batch<{count:number}>([
       scope.db.prepare("SELECT count(*) AS count FROM reply_branches b JOIN starters s ON s.id=b.starter_id AND s.workspace_id=b.workspace_id JOIN characters c ON c.id=s.character_id AND c.workspace_id=s.workspace_id WHERE b.workspace_id=? AND b.status='your_turn' AND b.archived_at IS NULL AND s.archived=0 AND c.state<>'archived'").bind(scope.workspaceId),
       scope.db.prepare("SELECT count(*) AS count FROM reply_drafts WHERE workspace_id=? AND state='open' AND reminder_at IS NOT NULL AND reminder_at<=?").bind(scope.workspaceId,new Date().toISOString()),
       scope.db.prepare("SELECT count(*) AS count FROM reply_branches b JOIN starters s ON s.id=b.starter_id AND s.workspace_id=b.workspace_id WHERE b.workspace_id=? AND s.archived=0 AND b.status<>'archived' AND b.archived_at IS NULL AND b.next_check_at IS NOT NULL AND b.next_check_at<=?").bind(scope.workspaceId,new Date(Date.now()+7*86400000).toISOString()),
       scope.db.prepare('SELECT count(*) AS count FROM starters WHERE workspace_id=? AND archived=0 AND title_auto=0 AND title_names_seen IS NULL').bind(scope.workspaceId),
     ])])
-    const count = (rows: D1Result<{count:number}>) => rows.results[0]?.count ?? 0
-    return c.json({ branches,titlesToReview:count(titles),yourTurnCount:count(owed),overdueDraftCount:count(overdueDrafts),dueSoonCount:count(dueSoon),hasMore:branches.length===limit })
+    const gone = isAway(away), count = (rows: D1Result<{count:number}>) => rows.results[0]?.count ?? 0
+    return c.json({ branches,titlesToReview:count(titles),away,yourTurnCount:gone?0:count(owed),overdueDraftCount:gone?0:count(overdueDrafts),dueSoonCount:gone?0:count(dueSoon),hasMore:branches.length===limit })
   })
   return app
 }

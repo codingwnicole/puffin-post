@@ -193,3 +193,39 @@ test('Studio inherits legacy moodboard visibility, and empty published moodboard
   await page.goto(url)
   await expect(page.getByRole('heading', { name: 'Moodboard', exact: true })).toHaveCount(0)
 })
+
+test('want to write saves, previews, moves and publishes', async ({ page }) => {
+  await createSignedInUser(page, { skipPasswordSetup: true })
+  const created = await page.request.post('/api/characters', { data: { name: 'Wren Marlowe' }, headers: ORIGIN })
+  const { id } = await created.json() as { id: string }
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto(`/#character-profile/${id}`)
+
+  const section = page.locator('.profile-studio-sections details').filter({ has: page.locator('summary', { hasText: /^Want to write$/ }) })
+  await section.locator('summary').click()
+  await expect(section.getByText("Plots and dynamics you'd like. One per line. Anyone with your page link can read this.")).toBeVisible()
+  await section.getByLabel('Show want to write').check()
+  await section.getByRole('textbox', { name: 'Entries' }).fill('Rivals to allies\nA heist gone wrong')
+  const preview = page.getByRole('complementary', { name: 'Public profile preview' })
+  await expect(preview.getByRole('heading', { name: 'Want to write' })).toBeVisible()
+  await expect(preview).toContainText('A heist gone wrong')
+
+  await page.getByLabel('Show introduction').check()
+  await page.getByLabel('Short introduction').fill('Hello.')
+  await expect(preview.getByRole('heading', { level: 3 })).toHaveText(['Introduction', 'Want to write'])
+  await page.getByText('Arrange public sections', { exact: true }).click()
+  const moveUp = page.getByRole('button', { name: 'Move Want to write up' })
+  for (let index = 0; index < 5; index++) await moveUp.click()
+  await expect(preview.getByRole('heading', { level: 3 })).toHaveText(['Want to write', 'Introduction'])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+
+  await page.getByRole('button', { name: 'Publish profile' }).click()
+  await expect(page.getByRole('status')).toContainText('Profile published:')
+  const saved = await (await page.request.get(`/api/character-profiles/${id}`)).json()
+  expect(saved.draft.wishlist).toEqual({ enabled: true, entries: ['Rivals to allies', 'A heist gone wrong'] })
+  await page.goto(saved.share.url)
+  await expect(page.locator('.content-grid h2')).toHaveText(['Want to write', 'Introduction'])
+  await expect(page.getByText('Rivals to allies')).toBeVisible()
+  // On a phone each section takes the full column, not half of it.
+  expect((await page.locator('.content-grid .profile-module').first().boundingBox())?.width).toBeGreaterThan(300)
+})

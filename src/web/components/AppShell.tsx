@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Icon from './Icon'
-import { api, clearApiCache, prefetchNav, PARKING_LOT_CHANGED } from '../lib/api'
+import { api, clearApiCache, hasLocalDrafts, prefetchNav, PARKING_LOT_CHANGED } from '../lib/api'
+import { confirmAction } from '../lib/confirm'
+import { closeDrafts, saveDrafts } from '../lib/reply-draft'
 import { isEditableTarget } from '../lib/shortcuts'
 import CommandMenu from './CommandMenu'
 import ToastHost from './ToastHost'
@@ -9,7 +11,7 @@ import DeskRail, { DeskBar } from './DeskRail'
 import OnboardingTour from './OnboardingTour'
 import SprintStats from './SprintStats'
 
-export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'parking-lot' | 'connections' | 'tools' | 'activity' | 'support' | 'roadmap' | 'starter' | 'goals' | 'thread-titles'
+export type AppPage = 'dashboard' | 'characters' | 'planner' | 'settings' | 'parking-lot' | 'connections' | 'tools' | 'activity' | 'support' | 'roadmap' | 'starter' | 'goals' | 'thread-titles' | 'write' | 'partner' | 'read' | 'mini-site'
 
 type NavItem = readonly [page: AppPage, label: string, icon: 'inbox' | 'parking' | 'characters' | 'activity' | 'tools' | 'planner' | 'connections' | 'settings' | 'roadmap' | 'support']
 // Desktop groups the pages into folder drawers; the phone tab bar shows `tabs`, the rest live in the More sheet.
@@ -75,6 +77,7 @@ function useSwipeToClose(sheetRef: React.RefObject<HTMLDivElement | null>, open:
 }
 
 export default function AppShell({ page, children }: { page:AppPage; children:ReactNode }) {
+  const current = page === 'write' || page === 'partner' || page === 'read' ? 'dashboard' : page === 'mini-site' ? 'characters' : page // writing a reply, rereading a thread and a partner's page are part of Home
   const [signingOut, setSigningOut] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
   const [offline, setOffline] = useState(!navigator.onLine)
@@ -107,7 +110,12 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
     try { localStorage.setItem(drawerKey, JSON.stringify(next)) } catch { /* per-viewer convenience only */ }
     return next
   })
-  const signOut = async () => { setSigningOut(true); clearApiCache(); await fetch('/api/auth/sign-out', { method:'POST', headers:{ origin:window.location.origin } }); window.history.replaceState(null, '', '/'); window.location.reload() }
+  const signOut = async () => {
+    setSigningOut(true)
+    if ((!await saveDrafts() || hasLocalDrafts()) && !await confirmAction('Some of what you wrote is not saved yet. Signing out now deletes those words from this device.', 'Sign out anyway')) { setSigningOut(false); return }
+    await fetch('/api/auth/sign-out', { method:'POST', headers:{ origin:window.location.origin } })
+    closeDrafts(); clearApiCache(); window.history.replaceState(null, '', '/'); window.location.reload()
+  }
   const closeSheet = () => { clearNotice(); closeMore() }
   const unreadBadge = activityUnread > 0 ? <b className="rd-count" aria-label={`${activityUnread} unread activity items`}>{activityUnread > 9 ? '9+' : activityUnread}</b> : null
   const lastIdentity = useRef<string | null | undefined>(undefined)
@@ -156,7 +164,7 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
   const search = <button type="button" className="rd-search rd-tip" aria-label={`Search / commands ${shortcutKey}`} onClick={() => setCommandOpen(true)} aria-keyshortcuts="Control+K Meta+K"><Icon name="search" /><span>Search / commands</span>{' '}<kbd>{shortcutKey}</kbd></button>
   const brand = <div className="rd-brand"><a href={signedIn ? '#dashboard' : '/'} className="rd-brand-home"><span className="rd-brand-mark" aria-hidden="true">RP</span><span className="rd-brand-name">RP Thread Buddy</span></a>{signedIn && <span className="rd-beta">Private beta</span>}</div>
 
-  return <div className={`rd-shell${signedIn ? '' : ' rd-guest'}`}>
+  return <div className={`rd-shell${signedIn ? '' : ' rd-guest'}${page === 'mini-site' ? ' rd-whole-window' : ''}`}>
     <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>Skip to content</a>
     {!signedIn && <header className="rd-guest-brand">{brand}</header>}
     {signedIn && <nav className="rd-side" aria-label="Primary">
@@ -167,7 +175,7 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
         return <div key={drawer.key} className="rd-drawer" data-open={open} style={{ '--dc': drawer.tint } as CSSProperties}>
           <button type="button" className="rd-drawer-tab" aria-expanded={open} aria-controls={`nav-${drawer.key}`} title={drawer.label} onClick={() => toggleDrawer(drawer.key)}><span>{drawer.label}</span><span className="rd-chev"><Icon name="chevron" /></span></button>
           <div className="rd-drawer-list" id={`nav-${drawer.key}`}><div>
-            {drawer.items.map(([item, label, icon], index) => <a key={item} className="rd-link" style={{ '--i': index } as CSSProperties} href={`#${item}`} title={label} tabIndex={open ? undefined : -1} aria-current={page === item ? 'page' : undefined} onPointerEnter={navPrefetch(item)} onFocus={navPrefetch(item)}><Icon name={icon} /><span>{label}</span>{item === 'activity' && unreadBadge}</a>)}
+            {drawer.items.map(([item, label, icon], index) => <a key={item} className="rd-link" style={{ '--i': index } as CSSProperties} href={`#${item}`} title={label} tabIndex={open ? undefined : -1} aria-current={current === item ? 'page' : undefined} onPointerEnter={navPrefetch(item)} onFocus={navPrefetch(item)}><Icon name={icon} /><span>{label}</span>{item === 'activity' && unreadBadge}</a>)}
           </div></div>
         </div>
       })}
@@ -185,7 +193,7 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
     {signedIn && <DeskRail />}
     {signedIn && <DeskBar />}
     {signedIn && <nav className="rd-tabbar" aria-label="Primary (phone)">
-      {tabs.map(([item, label, icon]) => <a key={item} className="rd-tab" href={`#${item}`} aria-current={page === item ? 'page' : undefined} onPointerEnter={navPrefetch(item)}><Icon name={icon} />{label}</a>)}
+      {tabs.map(([item, label, icon]) => <a key={item} className="rd-tab" href={`#${item}`} aria-current={current === item ? 'page' : undefined} onPointerEnter={navPrefetch(item)}><Icon name={icon} />{label}</a>)}
       <div className={`rd-more${menuOpen ? ' is-open' : ''}`} style={{ display: 'contents' }}>
         <button type="button" className="rd-tab rd-more-toggle" aria-expanded={menuOpen} aria-controls="mobile-more-menu" onClick={() => setMenuOpen(open => !open)}><Icon name="more" />More{activityUnread > 0 && <b className="rd-count" aria-hidden="true">{activityUnread > 9 ? '9+' : activityUnread}</b>}</button>
         {menuOpen && <>
@@ -197,7 +205,7 @@ export default function AppShell({ page, children }: { page:AppPage; children:Re
             <label className="rd-sheet-note-label"><span>Quick note (Enter saves it)</span><input className="rd-sheet-note" type="text" enterKeyHint="done" maxLength={20000} readOnly={savingNote} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); saveQuickNote(event.currentTarget) } }} /></label>
             <SprintStats onHistoryClick={closeSheet} />
             <div className="rd-sheet-links">
-              {moreLinks.map(([item, label, icon]) => <a key={item} className="rd-link" href={`#${item}`} aria-current={page === item ? 'page' : undefined} onClick={closeSheet}><Icon name={icon} /><span>{label}</span>{item === 'activity' && unreadBadge}</a>)}
+              {moreLinks.map(([item, label, icon]) => <a key={item} className="rd-link" href={`#${item}`} aria-current={current === item ? 'page' : undefined} onClick={closeSheet}><Icon name={icon} /><span>{label}</span>{item === 'activity' && unreadBadge}</a>)}
               <button type="button" className="rd-link" onClick={() => { closeSheet(); setCommandOpen(true) }}><Icon name="search" /><span>Search / commands</span></button>
               <button type="button" className="rd-link" disabled={signingOut} onClick={signOut}><Icon name="more" /><span>{signingOut ? 'Signing out…' : 'Sign out'}</span></button>
             </div>

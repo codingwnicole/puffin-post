@@ -45,3 +45,33 @@ test('sort is labelled in plain words, defaults to waiting longest and is rememb
   await page.reload()
   await expect(sort).toHaveValue('partner')
 })
+
+test('the Tag filter lists only chosen tags, and Choose tags changes the choice', async ({ page }) => {
+  await mockInbox(page)
+  const sent: unknown[] = []
+  await page.route('**/api/tags', route => route.fulfill({ json:[{ id:'t1',displayLabel:'angst',inFilter:1 },{ id:'t2',displayLabel:'ooc',inFilter:0 }] }))
+  await page.route('**/api/tags/filter', route => { sent.push(route.request().postDataJSON()); return route.fulfill({ status:204 }) })
+  await page.goto('/#inbox')
+  const select = page.getByRole('combobox', { name:'Tag', exact:true })
+  await expect(select.getByRole('option')).toHaveText(['All tags','angst'])
+
+  const choose = page.getByRole('button', { name:'Choose tags' })
+  await choose.click()
+  const dialog = page.getByRole('dialog', { name:'Choose tags' })
+  await expect(dialog.getByRole('checkbox', { name:'angst' })).toBeChecked()
+  await expect(dialog.getByRole('checkbox', { name:'ooc' })).not.toBeChecked()
+
+  await dialog.getByRole('button', { name:'Clear all' }).click()
+  await dialog.getByRole('button', { name:'Save tags' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(sent).toEqual([{ ids:[] }])
+  await expect(select).toHaveCount(0)
+  await expect(choose).toBeVisible()
+})
+
+test('a tag already in the address stays in the Tag filter though it is not chosen', async ({ page }) => {
+  await mockInbox(page)
+  await page.route('**/api/tags', route => route.fulfill({ json:[{ id:'t2',displayLabel:'ooc',inFilter:0 }] }))
+  await page.goto('/#inbox?tagId=t2')
+  await expect(page.getByRole('combobox', { name:'Tag', exact:true })).toHaveValue('t2')
+})

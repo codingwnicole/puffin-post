@@ -11,7 +11,8 @@ const resultSchema = z.object({
   title: z.string().trim().max(120).transform(value => value || 'Writing sprint'),
   kind: z.enum(['solo', 'room']),
   startedAt: z.string().datetime({ offset: true }),
-  endedAt: z.string().datetime({ offset: true }),
+  // Stored as UTC: period sums compare these as text.
+  endedAt: z.string().datetime({ offset: true }).transform(value => new Date(value).toISOString()),
   durationSeconds: z.number().int().min(0).max(21_600),
   wordsCredited: z.number().int().min(0).max(1_000_000),
   repliesCompleted: z.number().int().min(0).max(100_000),

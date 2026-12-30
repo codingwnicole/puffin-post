@@ -1,4 +1,4 @@
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import { cache } from 'hono/cache'
 import { HTTPException } from 'hono/http-exception'
 import type { Env } from '../worker'
@@ -12,13 +12,17 @@ import { renderToString } from 'react-dom/server'
 import { createElement } from 'react'
 import { Side, emptyCard, normalizeCard, type CardProfile, type CardStats, THEMES } from '../web/components/TradingCard'
 import { parsePlaylist } from '../shared/embeds'
-import { emptyCharacterProfile, hasExplicitMoodboardSetting, parsePublicCharacterProfile, type CharacterProfile, type ProfileSection } from '../shared/character-profile'
+import { emptyCharacterProfile, hasExplicitMoodboardSetting, parsePublicCharacterProfile, PROFILE_SECTION_LABELS, type CharacterProfile, type ProfileSection } from '../shared/character-profile'
+import { publishedPictureIds, siteUsesSection } from '../shared/character-site'
+import { firstPageId, hasPage, renderSite, type SiteInput } from '../shared/site-page'
+import { cardTracks, list, prose, renderSections, songCardHtml, trackListHtml, type SectionExtras } from '../shared/profile-sections'
 
 type ShareRow = { id: string; workspaceId: string; characterId: string; slug: string; style: 'card' | 'stats'; showMoodboard: number; showPlaylist: number; showStats: number; indexable: number; previewObjectKey: string | null; disabledByModerator: number; publicProfileJson: string; publicProfilePublishedAt: string | null }
+type MoodItem = { id: string; kind: string; pinId: string | null }
 type CharRow = { name: string; color: string | null; iconObjectKey: string | null; portraitObjectKey: string | null; cardJson: string | null }
 
-const PAGE_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://embed.music.apple.com https://assets.pinterest.com https://petracoding.github.io; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
-const EMBED_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; frame-ancestors *; base-uri 'none'"
+const PAGE_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-src https://open.spotify.com https://www.youtube-nocookie.com https://embed.music.apple.com https://assets.pinterest.com https://petracoding.github.io; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+const EMBED_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors *; base-uri 'none'"
 
 function savedCard(cardJson: string | null): CardProfile {
   try { return normalizeCard(cardJson ? JSON.parse(cardJson) as Partial<CardProfile> : null) } catch { return emptyCard() }
@@ -52,123 +56,117 @@ function hasPublishedMoodboard(share: ShareRow): boolean {
   catch { return false }
 }
 
-export interface PublicProfileExtras {
-  profile?: CharacterProfile
-  quizzes?: Array<{ quizTitle: string | null; resultTitle: string; resultText: string; completedAt: string; sourceUrl: string | null }>
-  quicklinks?: Array<{ label: string; url: string }>
+export type PublicProfileExtras = Pick<SectionExtras, 'quizzes' | 'quicklinks'> & { profile?: CharacterProfile }
+
+const shownName = (char: CharRow, card: CardProfile) => card.nickname.trim() || char.name
+const portraitUrl = (share: ShareRow, char: CharRow) => char.portraitObjectKey || char.iconObjectKey ? `/c/${share.slug}/portrait` : null
+
+// The pieces below are drawn on both the simple page and a mini site.
+
+function shareTags(share: ShareRow, name: string, card: CardProfile, appOrigin: string, path: string): string {
+  const description = card.nickname || card.quote || 'A character card on RP Thread Buddy'
+  return `<meta property="og:site_name" content="RP Thread Buddy">
+<meta property="og:title" content="${escapeHtml(name)}">
+<meta property="og:description" content="${escapeHtml(description)}">
+${share.previewObjectKey ? `<meta property="og:image" content="${escapeHtml(appOrigin)}/c/${escapeHtml(share.slug)}/card.png">` : ''}
+<meta property="og:url" content="${escapeHtml(appOrigin + path)}">
+<meta name="twitter:card" content="summary_large_image">
+${!share.indexable ? '<meta name="robots" content="noindex,nofollow">' : ''}`
 }
 
-export function renderPage(share: ShareRow, char: CharRow, card: CardProfile, stats: CardStats, moodItems: { id: string; kind: string; pinId: string | null }[], appOrigin: string, extras: PublicProfileExtras = {}): string {
-  const name = card.nickname.trim() || char.name
+/** The trading card with its buttons, or nothing when the link is set to the simple card. */
+function publicCardHtml(share: ShareRow, char: CharRow, card: CardProfile, stats: CardStats): string {
+  if (share.style !== 'card') return ''
+  const name = shownName(char, card)
+  const frontSvg = renderToString(createElement(Side, { side: 'front', name, profile: card, stats, portrait: portraitUrl(share, char), moodboard: [], uid: 'f', color: characterColor(char) }))
+  const backSvg = renderToString(createElement(Side, { side: 'back', name, profile: card, stats: share.showStats ? stats : { total: 0, mine: 0, theirs: 0, rps: [] }, portrait: null, moodboard: [], uid: 'b' }))
+  const cardPng = `/c/${escapeHtml(share.slug)}/card.png`
+  return `<div class="public-card" id="public-card" data-flipped="false"><div class="public-card-inner"><a class="public-card-face public-card-front" href="${cardPng}" data-png-preview target="_blank" rel="noopener" aria-label="Open ${escapeHtml(name)}'s card PNG">${frontSvg}</a><a class="public-card-face public-card-back" href="${cardPng}" data-png-preview target="_blank" rel="noopener" aria-label="Open ${escapeHtml(name)}'s card PNG">${backSvg}</a></div></div><p data-png-status role="status" hidden></p><div class="card-controls"><button type="button" class="btn-muted" data-card-flip="public-card" aria-pressed="false">Flip card</button><a href="${cardPng}" data-png-preview target="_blank" rel="noopener">Open PNG preview</a></div>`
+}
+
+function playlistEmbed(share: ShareRow, card: CardProfile): { spotify: boolean; html: string } | null {
+  const parsed = share.showPlaylist && card.playlistUrl ? parsePlaylist(card.playlistUrl) : null
+  if (!parsed) return null
+  const label = parsed.provider === 'spotify' ? 'Spotify' : parsed.provider === 'apple' ? 'Apple Music' : 'YouTube'
+  const embedHeight = parsed.provider === 'spotify' ? '580' : parsed.provider === 'apple' ? '450' : '315'
+  const embedSrc = parsed.provider === 'spotify' ? parsed.embedUrl + (parsed.embedUrl.includes('?') ? '&' : '?') + 'theme=0' : parsed.embedUrl
+  const spotify = parsed.provider === 'spotify'
+  return { spotify, html: spotify
+    ? `<div class="playlist-embed"><iframe src="${escapeHtml(embedSrc)}" title="Spotify playlist" height="${embedHeight}" allow="encrypted-media; fullscreen; picture-in-picture" loading="eager"></iframe></div>`
+    : `<div class="playlist-embed" data-playlist-container data-embed-src="${escapeHtml(embedSrc)}" data-embed-height="${embedHeight}"><button type="button" class="btn-accent" data-playlist-load>Load the ${label} player</button><p>Loads ${label}'s player, which follows ${label}'s privacy policy.</p></div>` }
+}
+
+function moodboardHtml(slug: string, card: CardProfile, items: MoodItem[]): { grid: string; board: string } {
+  const tiles = items.map(item => {
+    if (item.kind === 'pin' && item.pinId) return `<iframe src="https://assets.pinterest.com/ext/embed.html?id=${escapeHtml(item.pinId)}" class="mood-pin" title="Pinterest moodboard pin" loading="lazy"></iframe>`
+    if (item.kind === 'image') return `<img src="/c/${escapeHtml(slug)}/m/${escapeHtml(item.id)}" alt="" class="mood-img" loading="lazy">`
+    return ''
+  }).join('')
+  const boardPath = card.boardUrl ? card.boardUrl.replace(/^https?:\/\/(www\.)?pinterest\.[a-z.]+\//, '').replace(/\/$/, '') : ''
+  const boardEmbedSrc = boardPath ? `https://petracoding.github.io/pinterest/board.html?link=${encodeURIComponent(boardPath + '/')}&hideHeader=0&hideFooter=1&transparent=1` : ''
+  return {
+    grid: tiles && `<div class="mood-grid">${tiles}</div>`,
+    board: boardEmbedSrc && `<iframe src="${escapeHtml(boardEmbedSrc)}" class="board-embed" title="Pinterest moodboard" loading="lazy"></iframe>`,
+  }
+}
+
+const footerHtml = (slug: string, appOrigin: string) => `<a href="${escapeHtml(appOrigin)}" class="footer-brand"><span class="footer-mark">RP</span>RP Thread Buddy</a>
+<div class="footer-right"><a href="${escapeHtml(appOrigin)}">Make your own</a><span> &middot; </span><details style="display:inline"><summary class="report-toggle">Report</summary><form method="POST" action="/c/${escapeHtml(slug)}/report" class="report-form"><textarea name="reason" maxlength="1000" required aria-label="Why are you reporting this page?" placeholder="Why are you reporting this page?"></textarea><button type="submit" class="btn-accent" style="margin-top:.35rem;padding:.4rem 1rem;font-size:.82rem">Send report</button></form></details></div>`
+
+export function renderPage(share: ShareRow, char: CharRow, card: CardProfile, stats: CardStats, moodItems: MoodItem[], appOrigin: string, extras: PublicProfileExtras = {}): string {
+  const name = shownName(char, card)
   const slug = share.slug
-  const description = card.nickname || card.quote || 'A character card on RP Thread Buddy'
-  const hasPreview = !!share.previewObjectKey
-  const noindex = !share.indexable
   const t = THEMES[card.theme] ?? THEMES.holo
 
   const color = characterColor(char)
-  const frontSvg = share.style === 'card' ? renderToString(createElement(Side, { side: 'front', name, profile: card, stats, portrait: char.portraitObjectKey || char.iconObjectKey ? `/c/${slug}/portrait` : null, moodboard: [], uid: 'f', color })) : ''
-  const backSvg = share.style === 'card' ? renderToString(createElement(Side, { side: 'back', name, profile: card, stats: share.showStats ? stats : { total: 0, mine: 0, theirs: 0, rps: [] }, portrait: null, moodboard: [], uid: 'b' })) : ''
-
-  const songTitle = card.song || card.artist || ''
-  const songArtist = card.song && card.artist ? card.artist : ''
   const facts = (card.facts || []).filter(Boolean)
-  const tracks = (card.tracklist || []).filter(Boolean).slice(0, 10)
+  const tracks = cardTracks(card)
 
   const profile = extras.profile ?? parsePublicCharacterProfile(share.publicProfilePublishedAt ? share.publicProfileJson : null)
   const managedMoodboard = hasPublishedMoodboard(share)
   const showMoodboard = managedMoodboard ? profile.moodboard.enabled : Boolean(share.showMoodboard)
-  const moodItemsHtml = showMoodboard ? moodItems.map(item => {
-    if (item.kind === 'pin' && item.pinId) return `<iframe src="https://assets.pinterest.com/ext/embed.html?id=${escapeHtml(item.pinId)}" class="mood-pin" title="Pinterest moodboard pin" loading="lazy"></iframe>`
-    if (item.kind === 'image') return `<img src="/c/${escapeHtml(slug)}/m/${escapeHtml(item.id)}" alt="" class="mood-img" loading="lazy">`
-    return ''
-  }).join('') : ''
-  const moodGrid = moodItemsHtml ? `<div class="mood-grid">${moodItemsHtml}</div>` : ''
+  const { grid: moodGrid, board: boardEmbed } = showMoodboard ? moodboardHtml(slug, card, moodItems) : { grid: '', board: '' }
   const moodboardSection = (content: string) => content
     ? `<section class="section moodboard-section"><h2 class="section-title">Moodboard</h2>${content}</section>` : ''
 
-  let playlistHtml = ''
-  let hasPlaylistEmbed = false
-  if (share.showPlaylist && card.playlistUrl) {
-    const parsed = parsePlaylist(card.playlistUrl)
-    if (parsed) {
-      hasPlaylistEmbed = true
-      const label = parsed.provider === 'spotify' ? 'Spotify' : parsed.provider === 'apple' ? 'Apple Music' : 'YouTube'
-      const embedHeight = parsed.provider === 'spotify' ? '580' : parsed.provider === 'apple' ? '450' : '315'
-      const previewTracks = tracks.slice(0, 5)
-      const trackPreviewHtml = previewTracks.length > 0 ? `<ol class="track-preview">${previewTracks.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ol>` : ''
-      const embedSrc = parsed.provider === 'spotify' ? parsed.embedUrl + (parsed.embedUrl.includes('?') ? '&' : '?') + 'theme=0' : parsed.embedUrl
-      playlistHtml = `<section id="playlist" class="section playlist-section"><h2 class="section-title">Playlist</h2>${parsed.provider === 'spotify' ? `<div class="playlist-embed"><iframe src="${escapeHtml(embedSrc)}" title="Spotify playlist" height="${embedHeight}" allow="encrypted-media; fullscreen; picture-in-picture" loading="eager"></iframe></div>` : `${trackPreviewHtml}<div class="playlist-embed" data-playlist-container data-embed-src="${escapeHtml(embedSrc)}" data-embed-height="${embedHeight}"><button type="button" class="btn-accent" data-playlist-load>Load the ${label} player</button><p>Loads ${label}'s player, which follows ${label}'s privacy policy.</p></div>`}</section>`
-    }
-  }
+  const embed = playlistEmbed(share, card)
+  const preview = embed && !embed.spotify && tracks.length > 0 ? `<ol class="track-preview">${tracks.slice(0, 5).map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ol>` : ''
+  const playlistHtml = embed ? `<section id="playlist" class="section playlist-section"><h2 class="section-title">Playlist</h2>${preview}${embed.html}</section>` : ''
 
   let statsHtml = ''
   if (share.showStats) {
     statsHtml = `<section class="section stats-section"><h2 class="section-title">Thread Stats</h2><div class="stat-row"><div class="stat-card"><span class="stat-num">${stats.total}</span><span class="stat-label">threads</span></div><div class="stat-card"><span class="stat-num">${stats.mine}</span><span class="stat-label">my turn</span></div><div class="stat-card"><span class="stat-num">${stats.theirs}</span><span class="stat-label">their turn</span></div></div>${stats.rps.length ? `<div class="rp-list"><span class="rp-divider" aria-hidden="true">✦</span><div class="rp-byline-worlds">${stats.rps.map(rp => `<span>${escapeHtml(rp)}</span>`).join('')}</div></div>` : ''}</section>`
   }
 
-  const boardPath = card.boardUrl ? card.boardUrl.replace(/^https?:\/\/(www\.)?pinterest\.[a-z.]+\//, '').replace(/\/$/, '') : ''
-  const boardEmbedSrc = boardPath ? `https://petracoding.github.io/pinterest/board.html?link=${encodeURIComponent(boardPath + '/')}&hideHeader=0&hideFooter=1&transparent=1` : ''
-  const boardEmbed = showMoodboard && boardEmbedSrc
-    ? `<iframe src="${escapeHtml(boardEmbedSrc)}" class="board-embed" title="Pinterest moodboard" loading="lazy"></iframe>` : ''
   const legacyMoodboard = managedMoodboard ? '' : moodboardSection(moodGrid) + moodboardSection(boardEmbed)
 
   const detailsHtml = (card.likes || card.dislikes || card.notes) ? `<section class="section about-section"><h2 class="section-title">About</h2><div class="detail-grid">${card.likes ? `<div class="detail-item"><span class="detail-label">Likes</span><span>${escapeHtml(card.likes)}</span></div>` : ''}${card.dislikes ? `<div class="detail-item"><span class="detail-label">Dislikes</span><span>${escapeHtml(card.dislikes)}</span></div>` : ''}${card.notes ? `<div class="detail-item detail-wide"><span class="detail-label">Notes</span><span>${escapeHtml(card.notes)}</span></div>` : ''}</div></section>` : ''
 
   const factsHtml = facts.length > 0 ? `<section class="section facts-section"><h2 class="section-title">Fun Facts</h2><ul class="fact-list">${facts.map(f => `<li>${escapeHtml(f)}</li>`).join('')}</ul></section>` : ''
 
-  const tracklistHtml = tracks.length > 0 ? `<section class="section tracklist-section"><h2 class="section-title">Tracklist</h2><ol class="track-list">${tracks.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ol></section>` : ''
+  const tracklistHtml = tracks.length > 0 ? `<section class="section tracklist-section"><h2 class="section-title">Tracklist</h2>${trackListHtml(tracks)}</section>` : ''
 
-  const textSection = (enabled: boolean, title: string, value: string) => enabled && value.trim() ? `<section class="section profile-module"><h2 class="section-title">${title}</h2><p class="profile-prose">${escapeHtml(value).replace(/\n/gu, '<br>')}</p></section>` : ''
-  const listSection = (title: string, values: string[]) => values.length ? `<section class="section profile-module"><h2 class="section-title">${title}</h2><ul class="profile-list">${values.map(value => `<li>${escapeHtml(value)}</li>`).join('')}</ul></section>` : ''
-  const basics = profile.basics.enabled ? [
-    ['Pronouns', profile.basics.pronouns], ['Age', profile.basics.age], ['Birthday', profile.basics.birthday],
-    ['Occupation', profile.basics.occupation], ['Location', profile.basics.location],
-  ].filter((pair): pair is [string, string] => Boolean(pair[1].trim())) : []
-  const basicsHtml = basics.length ? `<section class="section profile-module"><h2 class="section-title">Character details</h2><div class="detail-grid">${basics.map(([label, value]) => `<div class="detail-item"><span class="detail-label">${label}</span><span>${escapeHtml(value)}</span></div>`).join('')}</div></section>` : ''
-  const personalityHtml = profile.personality.enabled
-    ? textSection(true, 'Personality', profile.personality.summary) + listSection('Traits', profile.personality.traits)
-    : ''
-  const quotes = profile.quotes.enabled ? profile.quotes.entries.filter(Boolean) : []
-  const quotesHtml = quotes.length ? `<section class="section profile-module"><h2 class="section-title">Character quotes</h2>${quotes.map(quote => `<blockquote class="profile-quote">&ldquo;${escapeHtml(quote)}&rdquo;</blockquote>`).join('')}</section>` : ''
-  const social = profile.social
-  const socialColor = /^#[0-9a-f]{6}$/iu.test(social.accentColor) ? social.accentColor : t.accent
-  const socialAvatar = char.portraitObjectKey || char.iconObjectKey ? `<img src="/c/${escapeHtml(slug)}/portrait" alt="" style="float:right;width:56px;height:56px;margin:0 0 10px 12px;border-radius:50%;object-fit:cover;border:1px solid var(--line)">` : ''
-  const socialHtml = social.enabled && (social.displayName || social.username || social.bio || social.posts.length)
-    ? `<section class="section profile-module fictional-profile" style="--profile-accent:${socialColor}">${socialAvatar}<p class="eyebrow">Fictional ${social.format === 'photo-journal' ? 'photo journal' : social.format === 'media-shelf' ? 'media shelf' : 'short-post profile'}</p><h2>${escapeHtml(social.displayName || name)}</h2>${social.username ? `<p class="profile-handle">@${escapeHtml(social.username)}</p>` : ''}${social.bio ? `<p class="profile-prose">${escapeHtml(social.bio)}</p>` : ''}${social.followers !== null || social.following !== null ? `<p class="profile-counts">${social.followers === null ? '' : `${social.followers.toLocaleString()} followers`}${social.followers !== null && social.following !== null ? ' · ' : ''}${social.following === null ? '' : `${social.following.toLocaleString()} following`}</p>` : ''}${social.posts.length ? `<ul class="profile-feed">${social.posts.map(post => `<li>${escapeHtml(post)}</li>`).join('')}</ul>` : ''}<p class="field-help">A fictional character profile. It is not connected to a real social account.</p></section>`
-    : ''
-  const quizHtml = profile.quizzes.enabled && extras.quizzes?.length
-    ? `<section class="section profile-module"><h2 class="section-title">Quizzes &amp; results</h2><div class="profile-quiz-list">${extras.quizzes.map(result => `<article><h3>${escapeHtml(result.resultTitle)}</h3>${result.quizTitle ? `<p class="detail-label">${escapeHtml(result.quizTitle)}</p>` : ''}${result.resultText ? `<p class="profile-prose">${escapeHtml(result.resultText).replace(/\n/gu, '<br>')}</p>` : ''}<time datetime="${escapeHtml(result.completedAt)}">${escapeHtml(new Date(result.completedAt).toLocaleDateString('en', { dateStyle: 'medium', timeZone: 'UTC' }))}</time>${result.sourceUrl ? `<p><a href="${escapeHtml(result.sourceUrl)}" target="_blank" rel="noopener noreferrer">Open quiz source</a></p>` : ''}</article>`).join('')}</div></section>`
-    : ''
-  const safeLinks = profile.quicklinks.enabled ? (extras.quicklinks ?? []).filter(link => { try { const url = new URL(link.url); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password } catch { return false } }) : []
-  const quicklinksHtml = safeLinks.length ? `<section class="section profile-module"><h2 class="section-title">Quick links</h2><ul class="profile-list">${safeLinks.map(link => `<li><a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)}</a></li>`).join('')}</ul></section>` : ''
-  const profileSections: Record<ProfileSection, string> = {
-    introduction: textSection(profile.introduction.enabled, 'Introduction', profile.introduction.text),
-    biography: textSection(profile.biography.enabled, 'Biography', profile.biography.text), basics: basicsHtml, personality: personalityHtml,
-    relationships: profile.relationships.enabled ? listSection('Relationships', profile.relationships.entries) : '',
-    quotes: quotesHtml, songs: profile.songs.enabled ? listSection('Theme songs', profile.songs.entries) : '',
-    trivia: profile.trivia.enabled ? listSection('Trivia &amp; headcanons', profile.trivia.entries) : '',
-    social: socialHtml, quizzes: quizHtml, quicklinks: quicklinksHtml,
-    moodboard: managedMoodboard ? moodboardSection(moodGrid + boardEmbed) : '',
-  }
-  const profileHtml = profile.sectionOrder.map(section => profileSections[section]).filter(Boolean).join('')
+  const socialColor = /^#[0-9a-f]{6}$/iu.test(profile.social.accentColor) ? profile.social.accentColor : t.accent
+  const inner = renderSections(profile, {
+    name, portraitUrl: portraitUrl(share, char),
+    quizzes: extras.quizzes, quicklinks: extras.quicklinks, moodboard: managedMoodboard ? moodGrid + boardEmbed : '',
+  })
+  const module = (title: string, content: string) => content ? `<section class="section profile-module"><h2 class="section-title">${title}</h2>${content}</section>` : ''
+  const profileHtml = profile.sectionOrder.filter(section => profile[section].enabled).map(section => {
+    if (section === 'moodboard') return moodboardSection(inner.moodboard)
+    if (section === 'personality') return module('Personality', prose(profile.personality.summary)) + module('Traits', list(profile.personality.traits))
+    if (section === 'social') return inner.social && `<section class="section profile-module fictional-profile" style="--profile-accent:${socialColor}">${inner.social}</section>`
+    return module(section === 'quotes' ? 'Character quotes' : escapeHtml(PROFILE_SECTION_LABELS[section]), inner[section])
+  }).join('')
 
   const safeFavorite = /^#[0-9a-f]{6}$/i.test(card.favoriteColor) ? card.favoriteColor : t.accent
   const initials = name.split(/\s+/).map(part => part[0] ?? '').join('').slice(0, 2).toUpperCase() || '?'
   const portraitHtml = char.portraitObjectKey || char.iconObjectKey
     ? `<img class="hero-portrait" src="/c/${escapeHtml(slug)}/portrait" alt="">`
     : `<div class="hero-initials" aria-hidden="true">${escapeHtml(initials)}</div>`
-  const cardPng = `/c/${escapeHtml(slug)}/card.png`
-  const publicCardHtml = share.style === 'card' ? `<div class="public-card" id="public-card" data-flipped="false"><div class="public-card-inner"><a class="public-card-face public-card-front" href="${cardPng}" data-png-preview target="_blank" rel="noopener" aria-label="Open ${escapeHtml(name)}'s card PNG">${frontSvg}</a><a class="public-card-face public-card-back" href="${cardPng}" data-png-preview target="_blank" rel="noopener" aria-label="Open ${escapeHtml(name)}'s card PNG">${backSvg}</a></div></div><p data-png-status role="status" hidden></p><div class="card-controls"><button type="button" class="btn-muted" data-card-flip="public-card" aria-pressed="false">Flip card</button><a href="${cardPng}" data-png-preview target="_blank" rel="noopener">Open PNG preview</a></div>` : ''
   const heroMediaHtml = share.style === 'card'
-    ? `<div class="hero-media"><span class="favorite-halo" aria-hidden="true"></span><div class="hero-card" data-card-tilt>${publicCardHtml}</div></div>`
+    ? `<div class="hero-media"><span class="favorite-halo" aria-hidden="true"></span><div class="hero-card" data-card-tilt>${publicCardHtml(share, char, card, stats)}</div></div>`
     : `<div class="hero-media hero-media-stats">${portraitHtml}</div>`
-  const heroSongHtml = songTitle ? `<div class="hero-song-card">
-  <span class="hero-song-symbol" aria-hidden="true">♫</span>
-  <div class="hero-song-copy"><span class="hero-song-label">Theme song</span><strong class="hero-song-title">${escapeHtml(songTitle)}</strong>${songArtist ? `<span class="hero-song-artist">${escapeHtml(songArtist)}</span>` : ''}</div>
-  <span class="hero-song-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-  ${hasPlaylistEmbed ? '<a class="hero-song-link" href="#playlist">Jump to playlist <span aria-hidden="true">↓</span></a>' : ''}
-</div>` : ''
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -177,13 +175,7 @@ export function renderPage(share: ShareRow, char: CharRow, card: CardProfile, st
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="canonical" href="${escapeHtml(appOrigin)}/c/${escapeHtml(slug)}">
 <title>${escapeHtml(name)} &middot; RP Thread Buddy</title>
-<meta property="og:site_name" content="RP Thread Buddy">
-<meta property="og:title" content="${escapeHtml(name)}">
-<meta property="og:description" content="${escapeHtml(description)}">
-${hasPreview ? `<meta property="og:image" content="${escapeHtml(appOrigin)}/c/${escapeHtml(slug)}/card.png">` : ''}
-<meta property="og:url" content="${escapeHtml(appOrigin)}/c/${escapeHtml(slug)}">
-<meta name="twitter:card" content="summary_large_image">
-${noindex ? '<meta name="robots" content="noindex,nofollow">' : ''}
+${shareTags(share, name, card, appOrigin, `/c/${slug}`)}
 <style>
 :root{color-scheme:only light;--paper:${t.bg[1]};--sheet:${t.panel[0]};--sheet-2:${t.panel[1]};--ink:${t.ink};--ink-2:${t.sub};--subtle:${t.sub};--line:${t.stroke};--accent:${t.accent};--favorite:${safeFavorite};--e1:0 1px 2px rgb(45 41 37/.06),0 3px 10px rgb(45 41 37/.05);--e2:0 2px 4px rgb(45 41 37/.05),0 12px 26px -10px rgb(45 41 37/.24);--e3:0 4px 8px rgb(45 41 37/.06),0 30px 60px -22px rgb(45 41 37/.38);--font:${t.font};--sans:${t.sans};--corner:${t.corner}px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:var(--sans);font-size:16px;line-height:1.6;color:var(--ink);min-height:100vh;background:radial-gradient(900px 520px at 8% -8%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 65%) no-repeat,var(--paper)}a{color:var(--accent)}button{font:inherit}.page{width:min(1180px,100%);margin:0 auto;padding:28px clamp(16px,4vw,44px) 40px}
@@ -210,7 +202,7 @@ ${noindex ? '<meta name="robots" content="noindex,nofollow">' : ''}
 .hero-song-wave i:nth-child(2),.hero-song-wave i:nth-child(8){height:14px}.hero-song-wave i:nth-child(3),.hero-song-wave i:nth-child(7){height:21px}.hero-song-wave i:nth-child(4),.hero-song-wave i:nth-child(6){height:11px}.hero-song-wave i:nth-child(5){height:26px}
 .hero-song-link{grid-column:2/4;justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:36px;color:var(--accent);font-size:13px;font-weight:650;text-decoration:none}.hero-song-link:hover{text-decoration:underline}
 @media(max-width:820px){.hero-text{align-self:auto;align-items:center}.hero-song-card{grid-template-columns:36px minmax(0,1fr);width:min(100%,620px);margin-top:8px}.hero-song-wave{grid-column:2;grid-row:1}.hero-song-link{grid-column:2;min-height:44px}}
-.profile-module{grid-column:span 6}.profile-prose{overflow-wrap:anywhere}.profile-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}.profile-list li,.profile-feed li{padding:10px 12px;border-radius:10px;background:var(--sheet-2);border:1px solid var(--line);overflow-wrap:anywhere}.profile-quote{margin:0 0 10px;padding:12px 14px;border-left:3px solid var(--favorite);background:var(--sheet-2);font:italic 18px/1.5 var(--font)}.fictional-profile{border-top:3px solid var(--profile-accent)}.fictional-profile h2{font:500 24px/1.2 var(--font);margin:0}.profile-handle,.profile-counts{color:var(--ink-2);font-size:13px;margin:2px 0}.profile-feed{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}.profile-quiz-list{display:grid;gap:12px}.profile-quiz-list article{padding:12px;border-radius:12px;background:var(--sheet-2);border:1px solid var(--line)}.profile-quiz-list h3{margin:0;font:600 18px/1.3 var(--font)}.profile-quiz-list time{color:var(--subtle);font-size:12px}
+.profile-module{grid-column:span 6}@media(max-width:820px){.profile-module{grid-column:span 12}}.profile-prose{overflow-wrap:anywhere}.profile-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}.profile-list li,.profile-feed li{padding:10px 12px;border-radius:10px;background:var(--sheet-2);border:1px solid var(--line);overflow-wrap:anywhere}.profile-quote{margin:0 0 10px;padding:12px 14px;border-left:3px solid var(--favorite);background:var(--sheet-2);font:italic 18px/1.5 var(--font)}.fictional-profile{border-top:3px solid var(--profile-accent)}.fictional-profile h2{font:500 24px/1.2 var(--font);margin:0}.profile-handle,.profile-counts{color:var(--ink-2);font-size:13px;margin:2px 0}.profile-feed{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}.profile-quiz-list{display:grid;gap:12px}.profile-quiz-list article{padding:12px;border-radius:12px;background:var(--sheet-2);border:1px solid var(--line)}.profile-quiz-list h3{margin:0;font:600 18px/1.3 var(--font)}.profile-quiz-list time{color:var(--subtle);font-size:12px}
 ${color ? `:root{--cc:${color}}.hero{border-bottom:4px solid var(--cc)}.hero-initials{background:var(--cc);color:#fff}` : ''}
 </style>
 </head>
@@ -227,18 +219,36 @@ ${card.age ? `<span><strong>${escapeHtml(card.age)}</strong> years old</span>` :
 ${card.birthdate ? `<span>Born <strong>${escapeHtml(card.birthdate)}</strong></span>` : ''}
 ${card.favoriteColor && card.favoriteColor !== '#b07a9e' ? `<span class="hero-color"><span class="hero-color-swatch" style="background:${safeFavorite}"></span>${escapeHtml(safeFavorite)}</span>` : ''}
 </div>
-${heroSongHtml}
+${songCardHtml(card, !!embed)}
 </div>
 </header>
 <div class="content-grid">${factsHtml}${detailsHtml}${legacyMoodboard}${playlistHtml}${tracklistHtml}${statsHtml}${profileHtml}</div>
 <footer class="footer">
-<a href="${escapeHtml(appOrigin)}" class="footer-brand"><span class="footer-mark">RP</span>RP Thread Buddy</a>
-<div class="footer-right"><a href="${escapeHtml(appOrigin)}">Make your own</a><span> &middot; </span><details style="display:inline"><summary class="report-toggle">Report</summary><form method="POST" action="/c/${escapeHtml(slug)}/report" class="report-form"><textarea name="reason" maxlength="1000" required placeholder="Why are you reporting this page?"></textarea><button type="submit" class="btn-accent" style="margin-top:.35rem;padding:.4rem 1rem;font-size:.82rem">Send report</button></form></details></div>
+${footerHtml(slug, appOrigin)}
 </footer>
 </main>
 <script src="/share.js" defer></script>
 </body>
 </html>`
+}
+
+/** Everything a mini site page needs. The raw markup in it is all escaped where it is made, above. */
+function siteInput(share: ShareRow, char: CharRow, card: CardProfile, stats: CardStats, moodItems: MoodItem[], appOrigin: string, extras: PublicProfileExtras & { profile: CharacterProfile }, pageId: string | null): SiteInput {
+  const { profile } = extras, { slug } = share, name = shownName(char, card), portrait = portraitUrl(share, char)
+  const pictures = new Set(moodItems.filter(item => item.kind === 'image').map(item => item.id))
+  const tracks = cardTracks(card), mood = moodboardHtml(slug, card, moodItems), pageHref = (id: string) => `/c/${slug}/p/${id}`
+  const input: SiteInput = {
+    profile, name, pageId, portraitUrl: portrait, pageHref,
+    pictureUrl: id => pictures.has(id) ? `/c/${slug}/m/${id}` : null,
+    cardHtml: publicCardHtml(share, char, card, stats),
+    musicHtml: songCardHtml(card, false) + (tracks.length ? trackListHtml(tracks) : '') + (playlistEmbed(share, card)?.html ?? ''),
+    sections: renderSections(profile, { name, portraitUrl: portrait, quizzes: extras.quizzes, quicklinks: extras.quicklinks, moodboard: mood.grid + mood.board }),
+    head: '',
+    footer: `<div class="footer">${footerHtml(slug, appOrigin)}<a href="/site-art/CREDITS.txt">Art credits</a></div>`,
+  }
+  // The first page also has an address of its own, but the plain link is the one to share. Behind a front door they are two different pages.
+  const path = pageId === null || !profile.site.door && pageId === firstPageId(input) ? `/c/${slug}` : pageHref(pageId)
+  return { ...input, head: `<link rel="canonical" href="${escapeHtml(appOrigin + path)}">\n${shareTags(share, name, card, appOrigin, path)}\n<script src="/share.js" defer></script>` }
 }
 
 function renderEmbed(share: ShareRow, char: CharRow, card: CardProfile, stats: CardStats, appOrigin: string): string {
@@ -260,6 +270,41 @@ function thankYouPage(appOrigin: string): string {
   return bridgePage('Report received', `<h1>Thank you</h1><p>Your report has been received. We&#x27;ll review it shortly.</p><a class="button" href="${escapeHtml(appOrigin)}">Go to RP Thread Buddy</a>`)
 }
 
+/** The simple page, or a mini site once a look is published. Only a mini site has pages of its own. */
+async function servePage(c: Context<{ Bindings: Env }>, pageId: string | null = null) {
+  const headers: Record<string, string> = { 'Content-Security-Policy': PAGE_CSP, 'Cache-Control': 'public, max-age=60' }
+  const missing = () => c.html(notFoundPage(c.env.APP_ORIGIN), 404, headers)
+  const data = await loadShare(c.env.DB, c.req.param('slug') ?? '')
+  if (!data) return missing()
+  const { share, char } = data
+  const card = savedCard(char.cardJson)
+  // Only the explicit publish snapshot is public. The private character draft
+  // is never selected on this unauthenticated route.
+  const profile = share.publicProfilePublishedAt ? parsePublicCharacterProfile(share.publicProfileJson) : emptyCharacterProfile()
+  if (pageId !== null && !profile.site.look) return missing()
+  const shows = (key: ProfileSection) => profile.site.look ? siteUsesSection(profile, key) : profile[key].enabled
+  const stats = await getStats(c.env.DB, share.workspaceId, share.characterId)
+  // A mini site needs the whole board to know which of its chosen pictures still exist.
+  const moodItems = (profile.site.look || (hasPublishedMoodboard(share) ? profile.moodboard.enabled : share.showMoodboard)) ? (await c.env.DB.prepare('SELECT id,kind,pin_id AS pinId FROM character_moodboard_items WHERE workspace_id=? AND character_id=? ORDER BY position').bind(share.workspaceId, share.characterId).all<MoodItem>()).results : []
+  const [quizzes, quicklinks] = await Promise.all([
+    share.publicProfilePublishedAt && shows('quizzes')
+      ? c.env.DB.prepare(`SELECT r.result_title AS resultTitle,r.result_text AS resultText,r.completed_at AS completedAt,q.title AS quizTitle,q.source_url AS sourceUrl
+        FROM character_quiz_results r LEFT JOIN character_quiz_sources q ON q.workspace_id=r.workspace_id AND q.id=r.quiz_source_id
+        WHERE r.workspace_id=? AND r.character_id=? AND r.visibility='public' ORDER BY r.completed_at DESC LIMIT 40`)
+        .bind(share.workspaceId, share.characterId).all<{ quizTitle: string | null; resultTitle: string; resultText: string; completedAt: string; sourceUrl: string | null }>()
+      : Promise.resolve({ results: [] as Array<{ quizTitle: string | null; resultTitle: string; resultText: string; completedAt: string; sourceUrl: string | null }> }),
+    share.publicProfilePublishedAt && shows('quicklinks')
+      ? c.env.DB.prepare('SELECT label,url FROM character_quicklinks WHERE workspace_id=? AND character_id=? ORDER BY created_at LIMIT 30')
+        .bind(share.workspaceId, share.characterId).all<{ label: string; url: string }>()
+      : Promise.resolve({ results: [] as Array<{ label: string; url: string }> }),
+  ])
+  if (!share.indexable) headers['X-Robots-Tag'] = 'noindex, nofollow'
+  const extras = { profile, quizzes: quizzes.results, quicklinks: quicklinks.results }
+  if (!profile.site.look) return c.html(renderPage(share, char, card, stats, moodItems, c.env.APP_ORIGIN, extras), 200, headers)
+  const site = siteInput(share, char, card, stats, moodItems, c.env.APP_ORIGIN, extras, pageId)
+  return pageId !== null && !hasPage(site, pageId) ? missing() : c.html(renderSite(site), 200, headers)
+}
+
 export function publicShareRoutes() {
   const app = new Hono<{ Bindings: Env }>()
 
@@ -277,32 +322,9 @@ export function publicShareRoutes() {
     },
   }))
 
-  app.get('/:slug', async c => {
-    const data = await loadShare(c.env.DB, c.req.param('slug'))
-    if (!data) return c.html(notFoundPage(c.env.APP_ORIGIN), 404, { 'Content-Security-Policy': PAGE_CSP, 'Cache-Control': 'public, max-age=60' })
-    const { share, char } = data
-    const card = savedCard(char.cardJson)
-    const stats = await getStats(c.env.DB, share.workspaceId, share.characterId)
-    // Only the explicit publish snapshot is public. The private character draft
-    // is never selected on this unauthenticated route.
-    const profile = share.publicProfilePublishedAt ? parsePublicCharacterProfile(share.publicProfileJson) : emptyCharacterProfile()
-    const moodItems = (hasPublishedMoodboard(share) ? profile.moodboard.enabled : share.showMoodboard) ? (await c.env.DB.prepare('SELECT id,kind,pin_id AS pinId FROM character_moodboard_items WHERE workspace_id=? AND character_id=? ORDER BY position').bind(share.workspaceId, share.characterId).all<{ id: string; kind: string; pinId: string | null }>()).results : []
-    const [quizzes, quicklinks] = await Promise.all([
-      share.publicProfilePublishedAt && profile.quizzes.enabled
-        ? c.env.DB.prepare(`SELECT r.result_title AS resultTitle,r.result_text AS resultText,r.completed_at AS completedAt,q.title AS quizTitle,q.source_url AS sourceUrl
-          FROM character_quiz_results r LEFT JOIN character_quiz_sources q ON q.workspace_id=r.workspace_id AND q.id=r.quiz_source_id
-          WHERE r.workspace_id=? AND r.character_id=? AND r.visibility='public' ORDER BY r.completed_at DESC LIMIT 40`)
-          .bind(share.workspaceId, share.characterId).all<{ quizTitle: string | null; resultTitle: string; resultText: string; completedAt: string; sourceUrl: string | null }>()
-        : Promise.resolve({ results: [] as Array<{ quizTitle: string | null; resultTitle: string; resultText: string; completedAt: string; sourceUrl: string | null }> }),
-      share.publicProfilePublishedAt && profile.quicklinks.enabled
-        ? c.env.DB.prepare('SELECT label,url FROM character_quicklinks WHERE workspace_id=? AND character_id=? ORDER BY created_at LIMIT 30')
-          .bind(share.workspaceId, share.characterId).all<{ label: string; url: string }>()
-        : Promise.resolve({ results: [] as Array<{ label: string; url: string }> }),
-    ])
-    const headers: Record<string, string> = { 'Content-Security-Policy': PAGE_CSP, 'Cache-Control': 'public, max-age=60' }
-    if (!share.indexable) headers['X-Robots-Tag'] = 'noindex, nofollow'
-    return c.html(renderPage(share, char, card, stats, moodItems, c.env.APP_ORIGIN, { profile, quizzes: quizzes.results, quicklinks: quicklinks.results }), 200, headers)
-  })
+  app.get('/:slug', c => servePage(c))
+  // In the path because the cache key leaves out the query string.
+  app.get('/:slug/p/:pageId', c => servePage(c, c.req.param('pageId')))
 
   app.get('/:slug/embed', async c => {
     const data = await loadShare(c.env.DB, c.req.param('slug'))
@@ -334,8 +356,11 @@ export function publicShareRoutes() {
     const data = await loadShare(c.env.DB, c.req.param('slug'))
     if (!data) throw new HTTPException(404, { message: 'Not found' })
     const { share } = data
-    const showMoodboard = hasPublishedMoodboard(share) ? parsePublicCharacterProfile(share.publicProfileJson).moodboard.enabled : Boolean(share.showMoodboard)
-    if (!showMoodboard) throw new HTTPException(404, { message: 'Not found' })
+    const profile = parsePublicCharacterProfile(share.publicProfilePublishedAt ? share.publicProfileJson : null)
+    // A mini site shows its chosen pictures, and the whole board only where a moodboard piece puts it.
+    const allowed = profile.site.look ? siteUsesSection(profile, 'moodboard') || publishedPictureIds(profile).has(c.req.param('itemId'))
+      : hasPublishedMoodboard(share) ? profile.moodboard.enabled : Boolean(share.showMoodboard)
+    if (!allowed) throw new HTTPException(404, { message: 'Not found' })
     const item = await c.env.DB.prepare('SELECT object_key AS objectKey, content_type AS contentType, kind FROM character_moodboard_items WHERE workspace_id=? AND character_id=? AND id=?').bind(data.share.workspaceId, data.share.characterId, c.req.param('itemId')).first<{ objectKey: string | null; contentType: string | null; kind: string }>()
     if (!item || item.kind !== 'image' || !item.objectKey) throw new HTTPException(404, { message: 'Not found' })
     const object = await c.env.ICONS.get(item.objectKey)

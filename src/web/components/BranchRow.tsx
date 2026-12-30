@@ -8,6 +8,7 @@ import { useNativeDialog } from '../lib/dialog'
 import { toast, undoStarterArchive } from '../lib/toast'
 import { cardTilt, runSceneMove, useSceneMoving } from '../lib/motion'
 import { tumblrThreadHref } from '../lib/tumblr-links'
+import { tripOf, waitingDays } from '../lib/away'
 import StorySoFar, { StoryLine } from './StorySoFar'
 import ThreadRecap from './ThreadRecap'
 import ThreadTitle, { NameTheirCharacter } from './ThreadTitle'
@@ -25,7 +26,6 @@ export function TurnBadge({ status, pop = false }: { status: string; pop?: boole
 const cleanPartner = (value: string) => value.replace(/\.tumblr\.com$/i, '').replace(/^@/, '')
 
 export const STALE_DAYS = 14
-export const daysSince = (iso: string | null | undefined, now = Date.now()) => iso && !Number.isNaN(Date.parse(iso)) ? Math.max(0, Math.floor((now - Date.parse(iso)) / 86_400_000)) : null
 
 // showAvatar=false inside a character stack, whose header already shows the character. color: the character's own colour, if they picked one.
 export default function BranchRow({ branch, options, onChange, showAvatar = true, color = null, index }: { index?: number; branch: InboxBranch; options: TrackingOptions; onChange: () => Promise<void>; showAvatar?: boolean; color?: string | null }) {
@@ -180,11 +180,14 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
   // ponytail: the excerpt Tumblr refresh already stored; no placeholder sentence when there is nothing to show.
   const excerpt = branch.latestReplyExcerpt || branch.description
   const displayedStatus = archived ? 'archived' : status
-  const days = archived ? null : daysSince(branch.lastActivityAt ?? branch.createdAt)
+  // How long a reply has been owed leaves out days away; when something was posted is a date, so it doesn't.
+  const since = branch.lastActivityAt ?? branch.createdAt
+  const posted = archived ? null : waitingDays(since, null)
+  const days = status === 'your_turn' && !archived ? waitingDays(since, tripOf(branch)) : posted
   const stale = status === 'your_turn' && days !== null && days >= STALE_DAYS
   const tumblr = isManual ? null : tumblrHref()
   const turnButtons = (extraClass = '') => status === 'your_turn'
-    ? <button type="button" className={`turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('their_turn')}>I replied</button>
+    ? <button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('their_turn')}>I replied</button>
     : status === 'their_turn'
       ? <button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('your_turn')}>Their reply came in</button>
       : <><button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('your_turn')}>Your turn</button><button type="button" className={`secondary-button turn-action${extraClass}`} disabled={busy || statusOverride !== null} onClick={() => void setTurn('their_turn')}>Their turn</button></>
@@ -194,9 +197,9 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
     {titleOffer}{unnamed && <NameTheirCharacter branchId={branch.id} partner={branch.partnerId ? handle : 'your partner'} ideas={branch.nameIdeas} onSaved={onChange} />}
     <StoryLine branch={branch} />
     {excerpt && <p className="rd-excerpt">{excerpt}</p>}
-    {/* One clear action per state: "I replied" on owed scenes, "Their reply came in" on waiting ones. Queued scenes
+    {/* One clear action per state: "Write reply" on owed scenes, "Their reply came in" on waiting ones. Queued scenes
         have no current turn yet, so both choices show. The scene drawer's Status field still sets any state. */}
-    <div className="branch-turn-actions">{!archived && turnButtons()}{tumblr && <a className="button secondary-button" href={tumblr} target="_blank" rel="noopener noreferrer">Open on Tumblr</a>}<button ref={triggerRef} type="button" className="text-button scene-card-trigger" aria-label={`${expanded ? 'Hide' : 'Show'} thread details: ${spokenTitle(displayTitle)}, ${archived ? 'archived' : statusLabel(displayedStatus)}`} aria-expanded={expanded} aria-controls={`scene-details-${branch.id}`} onClick={toggleExpanded}><span className="scene-card-hint">Details</span></button></div>
+    <div className="branch-turn-actions">{!archived && status === 'your_turn' && <a className="button turn-action" href={`#write/${branch.id}`}>{branch.hasDraft ? 'Continue reply' : 'Write reply'}</a>}{!archived && turnButtons()}{tumblr && <a className="button secondary-button" href={tumblr} target="_blank" rel="noopener noreferrer">Open on Tumblr</a>}<button ref={triggerRef} type="button" className="text-button scene-card-trigger" aria-label={`${expanded ? 'Hide' : 'Show'} thread details: ${spokenTitle(displayTitle)}, ${archived ? 'archived' : statusLabel(displayedStatus)}`} aria-expanded={expanded} aria-controls={`scene-details-${branch.id}`} onClick={toggleExpanded}><span className="scene-card-hint">Details</span></button></div>
     {expanded && <dialog ref={dialogRef} className="scene-drawer" aria-labelledby={`scene-title-${branch.id}`} onCancel={event => { event.preventDefault(); closeDetails() }} onClick={event => { if (event.target === event.currentTarget) closeDetails() }}><div className="scene-card-expanded" id={`scene-details-${branch.id}`}>
       <header className="scene-drawer-head"><div>{(!isAuto || secondary[0]) && <span className="branch-meta">{isAuto ? secondary[0] : <ThreadTitle title={pairing} />}</span>}<h2 id={`scene-title-${branch.id}`}><ThreadTitle title={displayTitle} /></h2></div><button type="button" className="secondary-button scene-drawer-close" onClick={closeDetails}>Close</button></header>
       <div className="branch-details">
@@ -204,12 +207,14 @@ export default function BranchRow({ branch, options, onChange, showAvatar = true
         {branch.lastActivityAt && <span>Updated <time dateTime={branch.lastActivityAt}>{new Date(branch.lastActivityAt).toLocaleString()}</time></span>}
         {isManual && branch.latestReplyExcerpt && <p className="preserve-lines branch-excerpt">{branch.latestReplyExcerpt}</p>}
         {(branch.partnerMuses??[]).length>0&&<span className="branch-muses">Partner character{branch.partnerMuses!.length===1?'':'s'}: {branch.partnerMuses!.join(', ')}</span>}
+        {!isManual && <a className="button secondary-button" href={`#read/${branch.id}`} onClick={closeDetails}>Read it through</a>}
         <a className="button secondary-button" href={`#starter/${branch.starterId}`}>Thread details &amp; archive settings</a>
+        {branch.partnerId && branch.partnerLabel && <a className="button secondary-button" href={`#partner/${branch.partnerId}`} onClick={closeDetails}>Everything with @{partner}</a>}
       </div>
       <div className="thread-tags">{tags.map(tag => <span key={tag.id}>{tag.displayLabel}<button type="button" className="rd-tip" aria-label={`Remove ${tag.displayLabel}`} onClick={() => void api(`/tags/${tag.id}/starters/${branch.starterId}`, 'DELETE').then(loadTags, problem => setError((problem as Error).message))}>×</button></span>)}{addingLabel ? <form className="label-add" onSubmit={event => void addLabel(event)}><label>New label<input name="label" maxLength={60} autoFocus /></label><button type="submit">Add</button><button type="button" className="secondary-button" onClick={() => setAddingLabel(false)}>Cancel</button></form> : <button type="button" className="text-button" onClick={() => setAddingLabel(true)}>+ Add label</button>}</div>
       {!archived&&<div className="scene-drawer-turn-actions" aria-label="Update thread turn">{turnButtons()}</div>}
       {branch.refreshError && <p className="refresh-warning" role="status"><strong>Refresh needs attention:</strong> {branch.refreshError}</p>}
-      <ThreadRecap branch={branch} status={displayedStatus} days={days} />
+      <ThreadRecap branch={branch} status={displayedStatus} days={posted} />
       <StorySoFar branch={branch} status={displayedStatus} onChange={onChange} />
       <div className="branch-manage">
         <p className="field-help">Changes save when you leave a field.</p>

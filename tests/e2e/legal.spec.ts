@@ -33,7 +33,7 @@ for (const { hash, heading } of EXPECTED) {
     // Direct navigation: the legal page renders standalone (App.tsx intercepts before InboxPage).
     await page.goto(`/${hash}`)
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible({ timeout: 10000 })
-    await expect(page.getByText('Effective date: December 26, 2026')).toBeVisible()
+    await expect(page.getByText('Effective date: December 29, 2026')).toBeVisible()
     await expect(page.getByText('privacy@rpthreadbuddy.app').first()).toBeVisible()
   })
 }
@@ -65,7 +65,7 @@ test('signed-in: nav footer links reach each legal page', async ({ page }) => {
   for (const { hash, heading } of EXPECTED) {
     await page.goto(`/${hash}`)
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
-    await expect(page.getByText('Effective date: December 26, 2026')).toBeVisible()
+    await expect(page.getByText('Effective date: December 29, 2026')).toBeVisible()
     await expect(page.getByText('privacy@rpthreadbuddy.app').first()).toBeVisible()
   }
 })
@@ -85,4 +85,13 @@ test('terms page mentions minimum age 16, no payments, and no marketing email', 
   await expect(page.getByText(/16 or older/)).toBeVisible()
   await expect(page.getByText(/no payments/i)).toBeVisible()
   await expect(page.getByText(/no marketing email/i)).toBeVisible()
+})
+
+test('privacy policy says what a mini site shows, and what stays private', async ({ page }) => {
+  await mockSignedOut(page)
+  await page.goto('/#privacy')
+  await expect(page.getByText(/a mini site you publish shows, to anyone with its link/i)).toBeVisible()
+  for (const words of [/Every page and sub-page/, /the pictures you choose from their moodboard/i, /whole moodboard/i, /quiz results you set to show/i, /trading card.*even if you do not add it as a piece/i]) await expect(page.getByRole('listitem').filter({ hasText: words })).toBeVisible()
+  await expect(page.getByText(/until you publish/).first()).toBeVisible()
+  await expect(page.getByText(/Turning sharing off takes down every page/)).toBeVisible()
 })

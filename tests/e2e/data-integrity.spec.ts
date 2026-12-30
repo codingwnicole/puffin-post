@@ -129,7 +129,7 @@ test('existing data survives the redesign: every page shows it and nothing is ch
   // ---------- Profile: moodboard, facts, tracklist, board, playlist ----------
   await page.goto(`/#character/${nora.id}`); await page.reload()
   await expect(page.getByRole('heading', { name: 'Nora', exact: true })).toBeVisible({ timeout: 15000 })
-  await expect(page.getByText('1 of 12')).toBeVisible()
+  await expect(page.getByText('1 of 36')).toBeVisible()
   await expect(page.locator('.profile-tracklist li')).toHaveText(CARD.tracklist)
   await expect(page.locator('.profile-board')).toHaveAttribute('href', CARD.boardUrl)
   for (const fact of CARD.facts) await expect(page.getByText(fact, { exact: true }).first()).toBeVisible()

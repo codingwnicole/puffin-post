@@ -9,8 +9,7 @@ async function signedIn(browser: Browser) {
   const ip = `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`
   const context = await browser.newContext({ baseURL: APP, extraHTTPHeaders: { 'cf-connecting-ip': ip, origin: APP } })
   const page = await context.newPage()
-  const email = `spin-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`
-  await createSignedInUser(page, { email })
+  await createSignedInUser(page)
   return { context, page }
 }
 

@@ -10,7 +10,7 @@ it('defaults all supplementary public modules to opt-in', () => {
 })
 
 it('keeps public section order complete and rejects duplicate modules', () => {
-  const order = ['biography', 'introduction', 'basics', 'personality', 'relationships', 'quotes', 'songs', 'trivia', 'social', 'quizzes', 'quicklinks']
+  const order = ['biography', 'introduction', 'basics', 'personality', 'relationships', 'wishlist', 'quotes', 'songs', 'trivia', 'social', 'quizzes', 'quicklinks']
   expect(characterProfileSchema.parse({ sectionOrder: order }).sectionOrder).toEqual([...order, 'moodboard'])
   expect(characterProfileSchema.parse({ sectionOrder: ['moodboard', ...order] }).sectionOrder).toEqual(['moodboard', ...order])
   expect(characterProfileSchema.safeParse({ sectionOrder: [...order, 'unknown'] }).success).toBe(false)
@@ -32,4 +32,14 @@ it('inherits legacy moodboard visibility only when the setting is absent', () =>
   expect(parsePublicCharacterProfile(null, true).moodboard.enabled).toBe(true)
   expect(parsePublicCharacterProfile('{}', true).moodboard.enabled).toBe(true)
   expect(parsePublicCharacterProfile('{"moodboard":{"enabled":false}}', true).moodboard.enabled).toBe(false)
+})
+
+it('keeps a profile saved before want to write in its own order, with the new list off, empty and last', () => {
+  const sectionOrder = ['moodboard', 'quicklinks', 'quizzes', 'social', 'trivia', 'songs', 'quotes', 'relationships', 'personality', 'basics', 'biography', 'introduction']
+  const profile = characterProfileSchema.parse({ sectionOrder })
+  expect(profile.wishlist).toEqual({ enabled: false, entries: [] })
+  expect(profile.sectionOrder).toEqual([...sectionOrder, 'wishlist'])
+  expect(characterProfileSchema.safeParse({ wishlist: { entries: Array(20).fill('a'.repeat(300)) } }).success).toBe(true)
+  expect(characterProfileSchema.safeParse({ wishlist: { entries: Array(21).fill('a') } }).success).toBe(false)
+  expect(characterProfileSchema.safeParse({ wishlist: { entries: ['a'.repeat(301)] } }).success).toBe(false)
 })

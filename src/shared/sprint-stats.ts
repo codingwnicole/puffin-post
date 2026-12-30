@@ -75,3 +75,16 @@ export function sprintStatsBoundaries(now: Date, timeZone: string) {
   const weekStart = localWallTimeToUtc({ year: localDate.getUTCFullYear(), month: localDate.getUTCMonth() + 1, day: localDate.getUTCDate() }, timeZone)
   return { todayStart: todayStart.toISOString(), weekStart: weekStart.toISOString(), now: now.toISOString() }
 }
+
+/** The day, week (from Monday) or month around `now` in the writer's zone; `end` is exclusive. */
+export function goalPeriod(window: 'day' | 'week' | 'month', now: Date, timeZone: string): { start: Date; end: Date } {
+  const { year, month, day } = zonedParts(now, timeZone)
+  const midnight = (m: number, d: number) => {
+    const date = new Date(Date.UTC(year, m - 1, d)) // rolls overflowing days and months over
+    return localWallTimeToUtc({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() }, timeZone)
+  }
+  if (window === 'month') return { start: midnight(month, 1), end: midnight(month + 1, 1) }
+  if (window === 'day') return { start: midnight(month, day), end: midnight(month, day + 1) }
+  const monday = day - (new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7
+  return { start: midnight(month, monday), end: midnight(month, monday + 7) }
+}

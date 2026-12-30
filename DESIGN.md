@@ -283,6 +283,37 @@ When a scene's turn changes ("I replied", "Their reply came in", or Undo), the c
 ### Reply Run and Spin Wheel (signature)
 The Dashboard summary: a ring showing owed against waiting, and a small wheel that spins with a settling overshoot to pick which reply to write next.
 
+### Character mini sites (public pages)
+The looks on a character's mini site (`src/shared/site-looks.ts`) are data the writer picks, like the trading-card themes. Their colours, lettering, frames and patterns sit outside this system: they never use the Writer's Desk tokens, and nothing in the app borrows from them. Two rules hold for every look, ready-made or home-made: words sit on a solid surface, never on the gradient or pattern, and text colours are worked out from that surface so contrast stays at 4.5:1 or more.
+
+Every site is **one framed box** (860px at most) on a full background, like the Carrd bios roleplayers already make. Header, menu, pieces and footer are cells of one six-column grid, split by hairlines or small gaps. A cell has no frame of its own, except the light boxes in the `window` layout. The frame picks the layout (`LAYOUTS` in `site-looks.ts`):
+
+| Layout | Frames | Shape |
+|---|---|---|
+| `banner` | gilt, goldline, parchment, panel | wide picture on top, portrait hanging over it, name, menu strip |
+| `side` | stitch, callingcard, taped, folder, plain | tall portrait down the left third; name, menu and the first pieces beside it |
+| `window` | window, scallop | old computer or browser window: title bar or tab, menu, content, status strip |
+
+- **Header picture.** Optional (`banner`). Without one, `banner` layouts draw a scene from the look's own art; the others leave it out. Words never sit on a picture.
+- **Pages.** Up to 8 in the menu, 16 in all. A page can sit under a menu page, one level deep. That menu cell becomes a native `<details>` dropdown, and a slim strip under the menu shows the page's family, so a visitor sees where they are without opening anything. Dropdowns work without JavaScript; `share.js` only closes them on Escape or when you leave.
+- **Folds.** Any piece can start open or closed behind its own title. An untitled one borrows a name from `PIECE_TITLES`. Printing shows what is folded.
+- **Front door.** With a door word set, the plain address shows one small box (440px): one picture, name, tagline, one button.
+- **Buttons.** Solid accent, at least 48px tall. One that leads nowhere is not drawn.
+- **No holes.** Half pieces pair up, and one without a partner takes the whole row (`seats` in `site-page.ts`). A short cell beside a tall one gets a small picture at the bottom, only when there is room for it.
+- **Type.** One big decorative name. Everything that labels (menu, piece titles, fact labels) is bold, letterspaced capitals at 15px. Body is 16px, left aligned. Titles are a rule, a filled tag or a filled bar, by look.
+- **Colour.** Two or three colours, repeated: solid accent with its readable ink, or solid sheet. No text on tints.
+- **What Carrd taught us.** A small box reads as made with care; a wide page of loose cards reads as a dashboard. Lead with a big picture. Put the menu inside the box. Dense is fine when cells line up. We leave out its tiny text, justified paragraphs and scroll boxes.
+
+The art in the looks (patterns, frames, ornaments, seals, little pictures) comes from openly licensed work made by people. It is never drawn by AI. Plain CSS shapes such as lines, boxes, shadows and gradients are fine. The files are in `public/site-art/`, and `public/site-art/CREDITS.txt` names the maker, source, licence and changes for each one; every mini site links to it from the footer as "Art credits". To add a piece:
+
+1. Pick one whose licence allows reuse and changes (public domain, CC BY, MIT, OFL). No flags, logos, brands or real people.
+2. Clean it: crop to the drawing, no scripts, no links to other files, under 40 KB. Save it in `public/site-art/` and add it to `CREDITS.txt`.
+3. Use it in `site-looks.ts` through `art('name')`. One-colour pieces go in a CSS `mask` so they take the writer's colours. Art never carries meaning, never sits over words or controls, and never moves.
+
+`tests/unit/site-page.test.ts` fails when a file is missing, unused or uncredited. Keep each look under 150 KB of art.
+
+**The builder** (`#mini-site/<id>`, `MiniSitePage.tsx`, `rd-site-*`) is a split pane that takes the whole window: a 380px panel beside the real page, or Edit and Preview tabs at 900px and below. The preview is the server's own `renderSite` in a frame without scripts, so it can't drift from the published page. The app's tokens dress the panel; the look dresses only the preview.
+
 ## Words
 
 `tests/unit/vocabulary.test.ts` fails if a retired word returns to the interface. Code and API names may differ.

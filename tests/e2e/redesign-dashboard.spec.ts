@@ -275,3 +275,38 @@ test('a new writing partner can be typed while editing a thread, is created once
   await expect.poll(() => patches.at(-1)).toEqual({ partnerId: 'p1' })
   expect(created).toHaveLength(1)
 })
+
+test('a your-turn card opens the writing page; other cards do not', async ({ page }) => {
+  const branches = [
+    { ...BRANCH, id: 'b1', starterId: 's1', title: 'Harbor at dusk' },
+    { ...BRANCH, id: 'b2', starterId: 's2', title: 'Ledger of debts', hasDraft: 1 },
+    { ...BRANCH, id: 'b3', starterId: 's3', title: 'Salt and iron', status: 'their_turn' },
+    { ...BRANCH, id: 'b4', starterId: 's4', title: 'Old lamps', starterArchived: 1, archivedAt: '2026-12-01T00:00:00.000Z' },
+  ]
+  await signIn(page, [])
+  await page.route('**/api/inbox*', route => route.fulfill({ json: { branches, yourTurnCount: 2, overdueDraftCount: 0, dueSoonCount: 0 } }))
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 1400 })
+    await page.goto('/#dashboard?includeArchived=true')
+    await page.reload()
+    const card = (title: string) => page.locator('article.branch-card', { hasText: title }).first()
+    const write = card('Harbor at dusk').getByRole('link', { name: 'Write reply' }), replied = card('Harbor at dusk').getByRole('button', { name: 'I replied' })
+    await expect(write).toHaveAttribute('href', '#write/b1')
+    const background = (el: Element) => getComputedStyle(el).backgroundColor
+    const accent = await page.evaluate(() => { const probe = document.body.appendChild(document.createElement('i')); probe.style.background = 'var(--accent)'; const color = getComputedStyle(probe).backgroundColor; probe.remove(); return color })
+    expect(await write.evaluate(background)).toBe(accent)
+    expect(await replied.evaluate(background)).not.toBe(accent)
+    await expect(card('Ledger of debts').getByRole('link', { name: 'Continue reply' })).toHaveAttribute('href', '#write/b2')
+    for (const title of ['Salt and iron', 'Old lamps']) {
+      await expect(card(title)).toBeVisible()
+      await expect(card(title).getByRole('link', { name: /Write reply|Continue reply/ })).toHaveCount(0)
+    }
+    const box = (await card('Harbor at dusk').boundingBox())!
+    for (const action of [write, replied, card('Harbor at dusk').getByRole('link', { name: 'Open on Tumblr' }), card('Harbor at dusk').getByRole('button', { name: /Show thread details/ })]) {
+      const each = (await action.boundingBox())!
+      expect(each.x).toBeGreaterThanOrEqual(box.x)
+      expect(each.x + each.width).toBeLessThanOrEqual(box.x + box.width)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  }
+})

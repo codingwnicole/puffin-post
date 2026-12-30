@@ -1,13 +1,15 @@
 import { z } from 'zod'
+import { PROFILE_SECTION_ORDER, siteSchema } from './character-site'
+
+export { PROFILE_SECTION_ORDER }
 
 const text = (max: number) => z.string().trim().max(max)
 const entryList = (maxItems: number, maxLength: number) => z.array(text(maxLength)).max(maxItems)
 const emptyTextSection = (maxLength: number) => z.object({ enabled: z.boolean().default(false), text: text(maxLength).default('') }).strict().default({ enabled: false, text: '' })
-export const PROFILE_SECTION_ORDER = ['introduction','biography','basics','personality','relationships','quotes','songs','trivia','social','quizzes','quicklinks','moodboard'] as const
 export type ProfileSection = typeof PROFILE_SECTION_ORDER[number]
 export const PROFILE_SECTION_LABELS: Record<ProfileSection, string> = {
   introduction: 'Introduction', biography: 'Biography', basics: 'Character details', personality: 'Personality & traits',
-  relationships: 'Relationships', quotes: 'Quotes', songs: 'Theme songs', trivia: 'Trivia & headcanons',
+  relationships: 'Relationships', wishlist: 'Want to write', quotes: 'Quotes', songs: 'Theme songs', trivia: 'Trivia & headcanons',
   social: 'Fictional social profile', quizzes: 'Quizzes & results', quicklinks: 'Quick links', moodboard: 'Moodboard',
 }
 
@@ -24,6 +26,8 @@ export const characterProfileSchema = z.object({
   personality: z.object({ enabled: z.boolean().default(false), summary: text(3000).default(''), traits: entryList(16, 60).default([]) }).strict()
     .default({ enabled: false, summary: '', traits: [] }),
   relationships: z.object({ enabled: z.boolean().default(false), entries: entryList(30, 300).default([]) }).strict()
+    .default({ enabled: false, entries: [] }),
+  wishlist: z.object({ enabled: z.boolean().default(false), entries: entryList(20, 300).default([]) }).strict()
     .default({ enabled: false, entries: [] }),
   quotes: z.object({ enabled: z.boolean().default(false), entries: entryList(30, 500).default([]) }).strict()
     .default({ enabled: false, entries: [] }),
@@ -42,6 +46,7 @@ export const characterProfileSchema = z.object({
     following: z.number().int().min(0).max(999_999_999).nullable().default(null),
     posts: entryList(12, 500).default([]),
   }).strict().default({ enabled: false, format: 'short-posts', displayName: '', username: '', bio: '', accentColor: '#687e70', followers: null, following: null, posts: [] }),
+  site: siteSchema.prefault({}),
 }).strict()
 
 export type CharacterProfile = z.infer<typeof characterProfileSchema>

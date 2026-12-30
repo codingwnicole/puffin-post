@@ -65,6 +65,8 @@ export interface InboxQuery extends WorkspaceScope {
   /** Only threads the writer marked finished; archivedOnly then leaves them out. */
   finishedOnly?: boolean
   characterId?: string
+  /** A partner's main id: threads of every blog joined into that person. */
+  partnerId?: string
   tagId?: string
   q?: string
   oldestFirst?: boolean
@@ -101,6 +103,11 @@ export interface InboxBranch extends ReplyBranch {
   userRecap?: string
   /** 1 when the latest-reply preview should be read from Tumblr again (POST /api/branches/previews). */
   previewDue?: number
+  /** The reading writer's last trip: days inside it don't count as waiting. */
+  awaySince?: string | null
+  awayUntil?: string | null
+  /** 1 when a reply draft is saved and is newer than their latest reply. The text itself is never listed. */
+  hasDraft?: number
   /** "Story so far". Flags are 0/1. Null text means there is no summary. */
   summariesOn?: number
   summaryCard?: string | null
@@ -271,8 +278,9 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
   const result = await db.prepare(`
     SELECT b.id, b.workspace_id AS workspaceId, b.starter_id AS starterId, b.partner_id AS partnerId,
       b.status, b.notes, b.latest_post_id AS latestPostId, b.last_poster AS lastPoster,
-      b.last_activity_at AS lastActivityAt, b.latest_reply_excerpt AS latestReplyExcerpt,
+      COALESCE(b.last_activity_at, s.thread_started_at) AS lastActivityAt, b.latest_reply_excerpt AS latestReplyExcerpt,
       b.latest_reply_source AS latestReplySource, b.latest_reply_confidence AS latestReplyConfidence, b.latest_reply_evidence AS latestReplyEvidence, ${PREVIEW_DUE_SQL} AS previewDue,
+      b.draft_text<>'' AND b.draft_saved_at > COALESCE(b.last_activity_at,'') AS hasDraft,
       b.last_refresh_at AS lastRefreshAt,
       b.refresh_error AS refreshError, b.status_manual_override_at AS statusManualOverrideAt,
       b.archived_at AS archivedAt, b.created_at AS createdAt, b.next_check_at AS nextCheckAt, s.title, s.title_auto AS titleAuto, s.title_label AS titleLabel,
@@ -288,7 +296,7 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
         WHEN (SELECT COUNT(*) FROM rp_group_characters rgc WHERE rgc.workspace_id = s.workspace_id AND rgc.character_id = s.character_id) > 1 THEN 'multiple_rps'
         ELSE 'no_rps'
       END AS rpUnsortedReason,
-      s.source, s.root_post_id AS rootPostId, s.root_blog_id AS rootBlogId, s.archived AS starterArchived, s.finished_at AS starterFinishedAt, p.display_label AS partnerLabel,
+      n.away_since AS awaySince, n.away_until AS awayUntil, s.source, s.root_post_id AS rootPostId, s.root_blog_id AS rootBlogId, s.archived AS starterArchived, s.finished_at AS starterFinishedAt, p.display_label AS partnerLabel,
       ${SUMMARIES_ON_SQL} AS summariesOn, NULLIF(t.card,'') AS summaryCard, NULLIF(t.body,'') AS summaryBody, t.edited_at AS summaryEditedAt, t.last_post_at AS summaryPostAt,
       COALESCE(t.gaps,0) AS summaryGaps, COALESCE(t.off,0) AS summaryOff, COALESCE(t.last_post_id<>b.latest_post_id AND t.body<>'',0) AS summaryBehind, t.last_error IS NOT NULL AS summaryFailed
     FROM reply_branches b
@@ -300,15 +308,17 @@ export async function listInboxBranches(input: InboxQuery): Promise<InboxBranch[
       AND fallback_g.id = (SELECT rgc.group_id FROM rp_group_characters rgc WHERE rgc.workspace_id = s.workspace_id AND rgc.character_id = s.character_id)
     LEFT JOIN partners p ON p.workspace_id = b.workspace_id AND p.id = b.partner_id
     LEFT JOIN thread_summaries t ON t.workspace_id = b.workspace_id AND t.reply_branch_id = b.id
+    LEFT JOIN notification_preferences n ON n.workspace_id = b.workspace_id AND n.user_id = ?
     WHERE b.workspace_id = ? AND ${statusFilter}${hideArchived ? " AND c.state <> 'archived'" : ''}
       ${input.starterId ? 'AND b.starter_id = ?' : ''}
       ${input.branchId ? 'AND b.id = ?' : ''}
       ${input.characterId ? 'AND s.character_id = ?' : ''}
+      ${input.partnerId ? 'AND b.partner_id IN (SELECT id FROM partners WHERE workspace_id=b.workspace_id AND COALESCE(same_as,id)=?)' : ''}
       ${input.tagId ? 'AND EXISTS (SELECT 1 FROM starter_tags st WHERE st.workspace_id=b.workspace_id AND st.starter_id=b.starter_id AND st.tag_id=?)' : ''}
       ${input.q ? "AND (lower(s.title) LIKE ? OR lower(s.description) LIKE ? OR lower(c.name) LIKE ? OR lower(COALESCE(p.display_label,'')) LIKE ? OR lower(b.user_recap) LIKE ? OR lower(b.partner_muses_json) LIKE ?)" : ''}
-    ORDER BY COALESCE(b.last_activity_at, b.created_at) ${input.oldestFirst ? 'ASC' : 'DESC'}, b.id
+    ORDER BY COALESCE(b.last_activity_at, s.thread_started_at, b.created_at) ${input.oldestFirst ? 'ASC' : 'DESC'}, b.id
     LIMIT ${input.limit ?? 200} OFFSET ${input.offset ?? 0}
-   `).bind(...[workspaceId, ...(status !== undefined && status !== 'archived' && !input.archivedOnly && !input.finishedOnly ? [status] : []), ...(input.starterId ? [input.starterId] : []), ...(input.branchId ? [input.branchId] : []), ...(input.characterId ? [input.characterId] : []), ...(input.tagId ? [input.tagId] : []), ...(input.q ? Array(6).fill(`%${input.q.toLocaleLowerCase()}%`) : [])]).all<InboxBranch & { partnerMusesJson?: string | null }>()
+   `).bind(...[userId, workspaceId, ...(status !== undefined && status !== 'archived' && !input.archivedOnly && !input.finishedOnly ? [status] : []), ...(input.starterId ? [input.starterId] : []), ...(input.branchId ? [input.branchId] : []), ...(input.characterId ? [input.characterId] : []), ...(input.partnerId ? [input.partnerId] : []), ...(input.tagId ? [input.tagId] : []), ...(input.q ? Array(6).fill(`%${input.q.toLocaleLowerCase()}%`) : [])]).all<InboxBranch & { partnerMusesJson?: string | null }>()
   const branches = result.results.map(row => parseBranch(row) as InboxBranch)
   if (branches.some(branch => branch.partnerId && !branch.partnerMuses?.length)) {
     const played = await db.prepare(`SELECT DISTINCT partner_id AS partnerId, j.value AS name, b.partner_muses_source AS source FROM reply_branches b, json_each(b.partner_muses_json) j
