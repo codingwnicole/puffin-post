@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { CharacterProfile, ProfileSection } from './character-profile'
+import type { CardProfile } from '../web/components/TradingCard'
 import { WORLDS } from './site-worlds'
 
 // Lives here so `section` pieces can check it without an import loop; character-profile re-exports it.
@@ -114,10 +115,25 @@ export function newBlock(kind: SiteBlockKind, world: SiteWorld): SiteBlock {
   }
 }
 
-export function starterSite(look: SiteLook, world: SiteWorld, profile: CharacterProfile): CharacterSite {
+/** What was written on the trading card, back when it held more than a name and a quote, as pieces for a page. Empty ones are left out. */
+export function cardPieces(card: CardProfile, world: SiteWorld): SiteBlock[] {
+  const rows = [['Age', card.age], ['Birthday', card.birthdate], ['Likes', card.likes], ['Dislikes', card.dislikes], ['Favorite color', card.favoriteColor === '#b07a9e' ? '' : card.favoriteColor]] // that one is the never-chosen default
+    .filter(([, value]) => value.trim()).map(([label, value]) => ({ label, value }))
+  const notes = [['Fun facts', card.facts.filter(fact => fact.trim()).join('\n')], ['Notes', card.notes]].filter(([, text]) => text.trim())
+  return [
+    ...(rows.length ? [{ ...newBlock('facts', world), rows } as SiteBlock] : []),
+    ...notes.map(([title, text]) => ({ ...newBlock('note', world), title, text }) as SiteBlock),
+    ...([card.song, card.artist, card.playlistUrl, ...card.tracklist].some(value => value.trim()) ? [newBlock('music', world)] : []),
+  ]
+}
+
+/** A first site: a home page and one for the sections already written, filled with what the card holds. */
+export function starterSite(look: SiteLook, world: SiteWorld, profile: CharacterProfile, card?: CardProfile): CharacterSite {
   const sections = profile.sectionOrder.filter(key => profile[key].enabled)
+  const written = card ? cardPieces(card, world) : [], isFacts = (block: SiteBlock) => block.kind === 'facts'
+  const blank = (kind: SiteBlockKind) => written.some(block => block.kind === kind) ? [] : [newBlock(kind, world)]
   return siteSchema.parse({ look, world, pages: [
-    { id: newId(), name: 'home', blocks: (['facts', 'badges', 'note', 'card'] as const).map(kind => newBlock(kind, world)) },
+    { id: newId(), name: 'home', blocks: [...blank('facts'), ...written.filter(isFacts), newBlock('badges', world), ...blank('note'), ...written.filter(block => !isFacts(block)), newBlock('card', world)] },
     { id: newId(), name: 'more about them', blocks: sections.map(section => ({ ...newBlock('section', world), section })) },
   ] })
 }

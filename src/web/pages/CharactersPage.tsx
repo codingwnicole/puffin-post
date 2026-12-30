@@ -13,10 +13,7 @@ import SharePanel from '../components/SharePanel'
 import ColorSwatches from '../components/ColorSwatches'
 import AddCharacterDialog from '../components/AddCharacterDialog'
 
-// A single moodboard entry as GET /characters/:id/moodboard returns it (kind, not the stored file).
-type MoodboardItem = { id: string; kind: 'image' | 'pin' }
-
-type Character = { id: string; name: string; color: string | null; state: string; notes: string | null; iconObjectKey: string | null; portraitObjectKey: string | null; card?: CardProfile | null; threadCounts?: Counts }
+type Character = { id: string; name: string; color: string | null; state: string; notes: string | null; iconObjectKey: string | null; portraitObjectKey: string | null; card?: CardProfile | null; shareUrl?: string | null; threadCounts?: Counts }
 type Connection = { assignments: { characterId: string; blogIdentifier: string; characterTag: string | null }[] }
 type Group = { id: string; name: string; characterIds: string[] }
 const blogLabel = (value: string) => value.replace(/\.tumblr\.com$/i, '')
@@ -92,12 +89,12 @@ const portraitFor = (row: Character, version?: number) => {
 }
 const VIEW_KEY = 'puffin.characters.view'
 
-function CardTile({ row, index, stats, portrait, moodUrls, edit, reportError, placement }: { row: Character; index?: number; stats: CardStats; portrait: string | null; moodUrls?: string[]; edit: () => void; reportError: (error: string) => void; placement: React.ReactNode }) {
+function CardTile({ row, index, stats, portrait, edit, reportError, placement }: { row: Character; index?: number; stats: CardStats; portrait: string | null; edit: () => void; reportError: (error: string) => void; placement: React.ReactNode }) {
   const tile = useRef<HTMLElement>(null), [saving, setSaving] = useState(false), [note, setNote] = useState(''), [sharing, setSharing] = useState(false)
   const counts = { total: stats.total, mine: stats.mine, theirs: stats.theirs }
   const download = async () => { try { setSaving(true); setNote(''); const kind = await downloadCard(tile.current!, row.name); setNote(kind === 'gif' ? 'Saved as an animated GIF.' : kind === 'png-no-gif-support' ? 'This browser can’t make animated GIFs, so the card was saved as a PNG.' : 'Saved as a PNG.') } catch (problem) { reportError((problem as Error).message) } finally { setSaving(false) } }
   return <article className="tcard-tile" ref={tile} aria-label={row.name} style={{ '--i': index ?? 0, ...(row.color ? { '--cc': row.color } : {}) } as CSSProperties}>
-    <TradingCard name={row.name} color={row.color} profile={normalizeCard(row.card)} stats={stats} portrait={portrait} moodboard={moodUrls} />
+    <TradingCard name={row.name} color={row.color} profile={normalizeCard(row.card)} stats={stats} portrait={portrait} link={row.shareUrl} />
     <div className="tcard-actions"><button type="button" className="secondary-button" onClick={edit}>{row.card ? 'Edit card' : 'Make a card'}</button><button type="button" className="secondary-button" disabled={saving} title="Animated GIF when the portrait is a GIF, otherwise PNG" onClick={() => void download()}>{saving ? 'Preparing…' : 'Download'}</button><button type="button" className="secondary-button" onClick={() => setSharing(true)}>Share</button><a className="button secondary-button" href={'#mini-site/' + row.id}>Mini site</a></div><p className="field-help tcard-note" role="status">{note}</p>{placement}
     {sharing && <SharePanel character={row} counts={counts} cardRef={tile} close={() => setSharing(false)} />}
   </article>
@@ -105,7 +102,6 @@ function CardTile({ row, index, stats, portrait, moodUrls, edit, reportError, pl
 
 export default function CharactersPage() {
   const [rows, setRows] = useState<Character[]>(() => peekCache<Character[]>('/characters') ?? []), [assignments, setAssignments] = useState<Connection['assignments']>(() => (peekCache<Connection[]>('/connections') ?? []).flatMap(connection => connection.assignments)), [groups, setGroups] = useState<Group[]>(() => peekCache<Group[]>('/rp-groups') ?? [])
-  const [moodboards, setMoodboards] = useState<Record<string, string[]>>({})
   const [error, setError] = useState(''), [adding, setAdding] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('add') === '1'), [justAdded, setJustAdded] = useState(''), [addingGroup, setAddingGroup] = useState(false), [busy, setBusy] = useState(false), [iconVersions, setIconVersions] = useState<Record<string, number>>({})
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string; threads: number } | null>(null)
   const [deleteStep, setDeleteStep] = useState<'choose' | 'confirm'>('choose')
@@ -120,9 +116,6 @@ export default function CharactersPage() {
   // Cards are the default; a saved Details choice is kept.
   const [view, setViewState] = useState<'details' | 'cards'>(() => { try { return localStorage.getItem(VIEW_KEY) === 'details' ? 'details' : 'cards' } catch { return 'cards' } })
   const setView = (next: 'details' | 'cards') => { setViewState(next); try { localStorage.setItem(VIEW_KEY, next) } catch { /* per-viewer convenience only */ } }
-  // Moodboard image URLs per character — fetched only in the Cards view (the card's mood side
-  // needs them) so the Details view never pays for boards it will not draw.
-  useEffect(() => { if (view !== 'cards') return; let cancelled = false; void Promise.all(rows.filter(character => character.card).map(async character => { try { const board = await api<MoodboardItem[] | { items: MoodboardItem[] }>('/characters/' + character.id + '/moodboard'); const items = Array.isArray(board) ? board : board.items ?? []; return [character.id, items.filter(item => item.kind === 'image').map(item => '/api/characters/' + character.id + '/moodboard/' + item.id + '/image')] as const } catch { return [character.id, [] as string[]] as const } })).then(entries => { if (!cancelled) setMoodboards(Object.fromEntries(entries)) }); return () => { cancelled = true } }, [view, rows])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(() => ['/characters', '/connections', '/rp-groups'].every(path => peekCache(path) !== undefined))
   const entered = useEntered(loaded && rows.length > 0)
@@ -146,7 +139,7 @@ export default function CharactersPage() {
   const editing = rows.find(row => row.id === editingId)
   const beginCardPicker = () => { setPickerId(rows[0]?.id ?? ''); setPickerOpen(true) }
   const editPickedCard = () => { if (!pickerId) return; pickerRef.current?.close(); setPickerOpen(false); setEditingId(pickerId) }
-  const card = (row: Character, index?: number) => view === 'cards' ? <CardTile key={row.id} index={index} row={row} stats={cardStats(row)} portrait={row.card ? portraitFor(row, iconVersions[row.id]) : null} moodUrls={row.card ? moodboards[row.id] : undefined} edit={() => setEditingId(row.id)} reportError={setError} placement={<details className="rd-tile-setup"><summary>RPs and colour</summary><RpPlacement row={row} groups={groups} busy={busy} addToGroup={addToGroup} removeFromGroup={removeFromGroup} showCreateGroup={() => setAddingGroup(true)} /><ColorSwatches name={'tile-color-' + row.id} value={row.color} disabled={busy} onChange={color => void setColor(row.id, color)} /></details>} /> : <CharacterCard editCard={() => setEditingId(row.id)} key={row.id} index={index} row={row} assignments={assignments} groups={groups} stat={counts[row.id] ?? { total: 0, mine: 0, theirs: 0 }} iconVersion={iconVersions[row.id]} busy={busy} addToGroup={addToGroup} removeFromGroup={removeFromGroup} setColor={setColor} upload={upload} remove={remove} returnToPlanner={returnToPlanner} showCreateGroup={() => setAddingGroup(true)} reportError={setError} />
+  const card = (row: Character, index?: number) => view === 'cards' ? <CardTile key={row.id} index={index} row={row} stats={cardStats(row)} portrait={row.card ? portraitFor(row, iconVersions[row.id]) : null} edit={() => setEditingId(row.id)} reportError={setError} placement={<details className="rd-tile-setup"><summary>RPs and colour</summary><RpPlacement row={row} groups={groups} busy={busy} addToGroup={addToGroup} removeFromGroup={removeFromGroup} showCreateGroup={() => setAddingGroup(true)} /><ColorSwatches name={'tile-color-' + row.id} value={row.color} disabled={busy} onChange={color => void setColor(row.id, color)} /></details>} /> : <CharacterCard editCard={() => setEditingId(row.id)} key={row.id} index={index} row={row} assignments={assignments} groups={groups} stat={counts[row.id] ?? { total: 0, mine: 0, theirs: 0 }} iconVersion={iconVersions[row.id]} busy={busy} addToGroup={addToGroup} removeFromGroup={removeFromGroup} setColor={setColor} upload={upload} remove={remove} returnToPlanner={returnToPlanner} showCreateGroup={() => setAddingGroup(true)} reportError={setError} />
   return <section className="rd-characters" aria-labelledby="page-title"><div className="character-page-heading"><div><h1 id="page-title" className="page-heading">Characters</h1><p className="page-description">Everyone you write. An RP is the group, verse or fandom a character writes in; a character can be in several.</p>{view === 'details' && rows.length > 0 && <p className="field-help upload-hint"><strong>Images:</strong> {IMAGE_HINT}</p>}</div><div className="actions">{(rows.length > 0 || !loaded) && <><div className="view-switch" role="group" aria-label="Show characters as"><button type="button" aria-pressed={view === 'details'} onClick={() => setView('details')}>Details</button><button type="button" aria-pressed={view === 'cards'} onClick={() => setView('cards')}>Cards</button></div><button type="button" className="secondary-button" disabled={!rows.length} onClick={beginCardPicker}>Make or edit a card</button></>}<button className="secondary-button" onClick={() => setAddingGroup(!addingGroup)}>{addingGroup ? 'Close' : 'New RP'}</button>{(rows.length > 0 || !loaded) && <button onClick={() => setAdding(true)}>Add character</button>}</div></div>
     {error && <p role="alert">{error}</p>}
     {addingGroup && <form className="character-create tracking-card" onSubmit={async event => { event.preventDefault(); const form = event.currentTarget, name = new FormData(form).get('name'); setBusy(true); setError(''); try { await api('/rp-groups', 'POST', { name }); form.reset(); setAddingGroup(false); await load() } catch (problem) { setError((problem as Error).message) } finally { setBusy(false) } }}><label>RP name<input name="name" required maxLength={120} autoFocus /><span className="field-help">A group RP, a verse or a fandom.</span></label><button disabled={busy}>{busy ? 'Saving.' : 'Add RP'}</button></form>}

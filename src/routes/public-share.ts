@@ -75,11 +75,11 @@ ${!share.indexable ? '<meta name="robots" content="noindex,nofollow">' : ''}`
 }
 
 /** The trading card with its buttons, or nothing when the link is set to the simple card. */
-function publicCardHtml(share: ShareRow, char: CharRow, card: CardProfile, stats: CardStats): string {
+function publicCardHtml(share: ShareRow, char: CharRow, card: CardProfile, stats: CardStats, appOrigin: string): string {
   if (share.style !== 'card') return ''
   const name = shownName(char, card)
-  const frontSvg = renderToString(createElement(Side, { side: 'front', name, profile: card, stats, portrait: portraitUrl(share, char), moodboard: [], uid: 'f', color: characterColor(char) }))
-  const backSvg = renderToString(createElement(Side, { side: 'back', name, profile: card, stats: share.showStats ? stats : { total: 0, mine: 0, theirs: 0, rps: [] }, portrait: null, moodboard: [], uid: 'b' }))
+  const frontSvg = renderToString(createElement(Side, { side: 'front', name, profile: card, portrait: portraitUrl(share, char), uid: 'f', color: characterColor(char) }))
+  const backSvg = renderToString(createElement(Side, { side: 'back', name, profile: card, stats: share.showStats ? stats : undefined, portrait: null, uid: 'b', link: `${appOrigin}/c/${share.slug}` }))
   const cardPng = `/c/${escapeHtml(share.slug)}/card.png`
   return `<div class="public-card" id="public-card" data-flipped="false"><div class="public-card-inner"><a class="public-card-face public-card-front" href="${cardPng}" data-png-preview target="_blank" rel="noopener" aria-label="Open ${escapeHtml(name)}'s card PNG">${frontSvg}</a><a class="public-card-face public-card-back" href="${cardPng}" data-png-preview target="_blank" rel="noopener" aria-label="Open ${escapeHtml(name)}'s card PNG">${backSvg}</a></div></div><p data-png-status role="status" hidden></p><div class="card-controls"><button type="button" class="btn-muted" data-card-flip="public-card" aria-pressed="false">Flip card</button><a href="${cardPng}" data-png-preview target="_blank" rel="noopener">Open PNG preview</a></div>`
 }
@@ -165,7 +165,7 @@ export function renderPage(share: ShareRow, char: CharRow, card: CardProfile, st
     ? `<img class="hero-portrait" src="/c/${escapeHtml(slug)}/portrait" alt="">`
     : `<div class="hero-initials" aria-hidden="true">${escapeHtml(initials)}</div>`
   const heroMediaHtml = share.style === 'card'
-    ? `<div class="hero-media"><span class="favorite-halo" aria-hidden="true"></span><div class="hero-card" data-card-tilt>${publicCardHtml(share, char, card, stats)}</div></div>`
+    ? `<div class="hero-media"><span class="favorite-halo" aria-hidden="true"></span><div class="hero-card" data-card-tilt>${publicCardHtml(share, char, card, stats, appOrigin)}</div></div>`
     : `<div class="hero-media hero-media-stats">${portraitHtml}</div>`
 
   return `<!DOCTYPE html>
@@ -240,7 +240,7 @@ function siteInput(share: ShareRow, char: CharRow, card: CardProfile, stats: Car
   const input: SiteInput = {
     profile, name, pageId, portraitUrl: portrait, pageHref,
     pictureUrl: id => pictures.has(id) ? `/c/${slug}/m/${id}` : null,
-    cardHtml: publicCardHtml(share, char, card, stats),
+    cardHtml: publicCardHtml(share, char, card, stats, appOrigin),
     musicHtml: songCardHtml(card, false) + (tracks.length ? trackListHtml(tracks) : '') + (playlistEmbed(share, card)?.html ?? ''),
     sections: renderSections(profile, { name, portraitUrl: portrait, quizzes: extras.quizzes, quicklinks: extras.quicklinks, moodboard: mood.grid + mood.board }),
     head: '',
@@ -255,8 +255,8 @@ function renderEmbed(share: ShareRow, char: CharRow, card: CardProfile, stats: C
   const name = char.name
   const slug = share.slug
   if (share.style === 'card') {
-    const frontSvg = renderToString(createElement(Side, { side: 'front', name, profile: card, stats, portrait: char.portraitObjectKey || char.iconObjectKey ? `/c/${slug}/portrait` : null, moodboard: [], uid: 'ef', color: characterColor(char) }))
-    const backSvg = renderToString(createElement(Side, { side: 'back', name, profile: card, stats: share.showStats ? stats : { total: 0, mine: 0, theirs: 0, rps: [] }, portrait: null, moodboard: [], uid: 'eb' }))
+    const frontSvg = renderToString(createElement(Side, { side: 'front', name, profile: card, portrait: char.portraitObjectKey || char.iconObjectKey ? `/c/${slug}/portrait` : null, uid: 'ef', color: characterColor(char) }))
+    const backSvg = renderToString(createElement(Side, { side: 'back', name, profile: card, stats: share.showStats ? stats : undefined, portrait: null, uid: 'eb', link: `${appOrigin}/c/${slug}` }))
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><style>${BRIDGE_TOKENS}*{margin:0;padding:0}body{background:transparent;color:var(--ink);font:14px/1.5 var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:100vh}svg{width:340px;max-height:480px}a{font-size:13px;font-weight:600;color:var(--accent)}[data-flipped="false"] .card-face-front{display:block}[data-flipped="false"] .card-face-back{display:none}[data-flipped="true"] .card-face-front{display:none}[data-flipped="true"] .card-face-back{display:block}.button{min-height:44px;padding:8px 18px;font-size:14px}</style></head><body><div id="embed-card" data-flipped="false"><div class="card-face-front">${frontSvg}</div><div class="card-face-back">${backSvg}</div></div><button type="button" class="button" data-card-flip="embed-card" aria-pressed="false">Flip</button><a href="${escapeHtml(appOrigin)}/c/${escapeHtml(slug)}" target="_blank" rel="noopener">Open on RP Thread Buddy</a><script src="/share.js" defer></script></body></html>`
   }
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><style>${BRIDGE_TOKENS}*{margin:0;padding:0}body{background:var(--paper);color:var(--ink);font:14px/1.5 var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:16px;text-align:center}img{width:64px;height:64px;border-radius:50%;object-fit:cover;margin-bottom:8px;box-shadow:var(--e1)}strong{font:400 22px/1.2 var(--display)}.stats{display:flex;gap:8px;margin-top:12px}.stats span{padding:6px 10px;border-radius:10px;background:var(--sheet);box-shadow:var(--e1);color:var(--ink-2);font-variant-numeric:tabular-nums}a{font-size:13px;font-weight:600;color:var(--accent);margin-top:12px}${characterColor(char) ? `body{border-top:4px solid ${characterColor(char)}}` : ''}</style></head><body><img src="/c/${escapeHtml(slug)}/portrait" alt="" onerror="this.style.display='none'"><strong>${escapeHtml(name)}</strong>${share.showStats ? `<div class="stats"><span>${stats.total} threads</span><span>${stats.mine} my turn</span><span>${stats.theirs} their turn</span></div>` : ''}<a href="${escapeHtml(appOrigin)}/c/${escapeHtml(slug)}" target="_blank" rel="noopener">Open on RP Thread Buddy</a></body></html>`

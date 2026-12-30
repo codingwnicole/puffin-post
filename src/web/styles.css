@@ -298,8 +298,6 @@ p{text-wrap:pretty}
 .tcard-face::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:overlay;transition:opacity .3s;background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.55),transparent 42%),linear-gradient(115deg,transparent 25%,color-mix(in srgb,var(--card-glow) 45%,transparent) 45%,transparent 62%)}
 .tcard:hover .tcard-face::after{opacity:1}
 @media (prefers-reduced-motion:reduce){.tcard,.tcard-flip{transition:none}.tcard{transform:none}}
-.color-combo{display:flex;align-items:center;gap:.4rem}.color-combo input[type=color]{width:2.75rem;min-height:2.75rem;padding:2px;border:1px solid var(--border);border-radius:.5rem;cursor:pointer}.color-hex{width:6rem;min-height:2.75rem;padding:.5rem;border:1px solid var(--border);border-radius:max(4px,calc(var(--radius) - .55rem));background:var(--surface);color:var(--text);font:inherit;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.88rem}.mood-pin-icon{display:grid;place-items:center;width:100%;height:100%;font-size:1.5rem}
-.mood-pin-toggle{margin-top:.15rem}.mood-pin-toggle>summary{font-size:.85rem;color:var(--accent);cursor:pointer;list-style:none;font-weight:600}.mood-pin-toggle>summary::-webkit-details-marker{display:none}.mood-pin-toggle[open]>summary{margin-bottom:.4rem}
 .upload-hint{max-width:46rem;margin:.4rem 0 0}
 /* Character profile page (M2) */
 .profile-page{display:grid;gap:1.75rem;max-width:76rem}
@@ -342,7 +340,6 @@ button,.button,.open-tumblr{max-inline-size:100%;overflow-wrap:anywhere}
   .reply-donut,.plotting-donut{width:5.25rem;height:5.25rem}
   .modal-overlay{align-items:end;padding:.5rem}
   .modal-card{width:100%;max-width:none;max-height:calc(100dvh - 1rem);overflow-y:auto;border-radius:1rem 1rem .75rem .75rem}
-  .color-combo{min-width:0;flex-wrap:wrap}
 }
 
 /* Writing sprints use the shared pre-redesign tokens so the upcoming redesign can reskin them. */

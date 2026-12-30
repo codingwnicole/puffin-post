@@ -122,7 +122,7 @@ export function characterProfileRoutes() {
     const now = new Date().toISOString(), shareId = crypto.randomUUID()
     const share = await scope.db.prepare(`INSERT INTO character_shares
       (id,workspace_id,character_id,slug,style,show_moodboard,show_playlist,show_stats,indexable,public_profile_json,public_profile_published_at,created_at,updated_at)
-      VALUES (?,?,?,?,'card',?,0,0,0,?,?,?,?)
+      VALUES (?,?,?,?,'card',?,1,0,0,?,?,?,?)
       ON CONFLICT(character_id) DO UPDATE SET show_moodboard=excluded.show_moodboard,public_profile_json=excluded.public_profile_json,
         public_profile_published_at=excluded.public_profile_published_at,updated_at=excluded.updated_at
       WHERE character_shares.workspace_id=excluded.workspace_id

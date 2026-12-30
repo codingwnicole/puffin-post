@@ -70,7 +70,7 @@ export const PickLook = ({ site, input, onChange, onPick }: { site: CharacterSit
   </section>
 
 /** Everything about how the site looks. A choice left alone keeps following the look. */
-export default function SiteLook({ site, input, onChange, onSimple }: { site: CharacterSite; input: SiteInput; onChange: (site: CharacterSite, group?: string) => void; onSimple: () => void }) {
+export default function SiteLook({ site, input, onChange, onSimple, onUnpublish }: { /** Missing while nothing is published. */ onUnpublish?: () => void; site: CharacterSite; input: SiteInput; onChange: (site: CharacterSite, group?: string) => void; onSimple: () => void }) {
   const sample = useSample(input), { style } = site, now = resolveStyle(site), look = site.look ?? 'plain'
   const set = (change: Partial<Style>, group?: string) => onChange({ ...site, style: { ...style, ...change } }, group)
   const back = (key: keyof Style, what: string) => style[key] !== null && <button type="button" className="text-button" aria-label={`Back to the look’s own ${what}`} onClick={() => set({ [key]: null })}>Back to the look’s own</button>
@@ -118,6 +118,8 @@ export default function SiteLook({ site, input, onChange, onSimple }: { site: Ch
       <WorldField site={site} onChange={onChange} />
       <button type="button" className="secondary-button" onClick={onSimple}>Use the simple page</button>
       <p className="field-help">Goes back to the page without a look. Your pages here are kept.</p>
+      {onUnpublish && <><button type="button" className="secondary-button" onClick={onUnpublish}>Unpublish</button>
+      <p className="field-help">Takes the pages down. The link goes back to showing just their card.</p></>}
     </>}</Fold>
   </>
 }

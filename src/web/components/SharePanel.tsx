@@ -139,7 +139,7 @@ export default function SharePanel({ character, counts, cardRef, close, onChange
           <fieldset className="share-options">
             <legend>Options</legend>
             {share.moodboardManagedByProfile
-              ? <a className="rd-studio-moodboard-link" href={`#character-profile/${character.id}`}>Manage pictures on your public page</a>
+              ? <a className="rd-studio-moodboard-link" href={`#mini-site/${character.id}`}>Manage pictures in the mini site</a>
               : <label><input type="checkbox" checked={showMoodboard} onChange={e => setShowMoodboard(e.target.checked)} disabled={saving} /> Show moodboard</label>}
             <label><input type="checkbox" checked={showPlaylist} onChange={e => setShowPlaylist(e.target.checked)} disabled={saving} /> Show playlist</label>
             <label><input type="checkbox" checked={showStats} onChange={e => setShowStats(e.target.checked)} disabled={saving} /> Show thread stats</label>

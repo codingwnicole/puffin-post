@@ -20,7 +20,6 @@ const RoadmapPage = lazyPage(() => import('./pages/RoadmapPage'))
 const WritingSprintsPage = lazyPage(() => import('./pages/WritingSprintsPage'))
 const ThreadTitlesPage = lazyPage(() => import('./pages/ThreadTitlesPage'))
 const FocusPage = lazyPage(() => import('./pages/FocusPage'))
-const CharacterProfileStudioPage = lazyPage(() => import('./pages/CharacterProfileStudioPage'))
 const MiniSitePage = lazyPage(() => import('./pages/MiniSitePage'))
 const WritePage = lazyPage(() => import('./pages/WritePage'))
 const WritingGoalsPage = lazyPage(() => import('./pages/WritingGoalsPage'))
@@ -55,13 +54,12 @@ const pageLoading = <div className="skeletons" role="status" aria-label="Loading
 function routeFor(hash: string): { page: AppPage; render: () => ReactNode } {
   const [path, query = ''] = hash.split('?')
   const param = (prefix: string) => path.startsWith(prefix) ? path.slice(prefix.length) : null
-  const shortcutId = param('character-shortcut/'), studioId = param('character-profile/'), profileId = param('character/'), starterId = param('starter/'), writeId = param('write/'), partnerId = param('partner/'), readId = param('read/'), siteId = param('mini-site/')
+  const shortcutId = param('character-shortcut/'), profileId = param('character/'), starterId = param('starter/'), writeId = param('write/'), partnerId = param('partner/'), readId = param('read/'), siteId = param('mini-site/') ?? param('character-profile/') // the second is where the old public page editor was
   const sprintRoomId = param('sprint-room/')
   const queryParams = new URLSearchParams(query)
   if (sprintRoomId !== null) return { page: 'tools', render: () => <WritingSprintsPage roomId={sprintRoomId} inviteToken={queryParams.get('invite') ?? ''} /> }
   if (path === 'tools/focus') return { page: 'tools', render: () => <FocusPage /> }
   if (path === 'tools/sprints') return { page: 'tools', render: () => <WritingSprintsPage /> }
-  if (studioId !== null) return { page: 'characters', render: () => <CharacterProfileStudioPage key={studioId} id={studioId} /> }
   if (siteId !== null) return { page: 'mini-site', render: () => <MiniSitePage key={siteId} id={siteId} /> }
   if (shortcutId !== null) return { page: 'dashboard', render: () => <CharacterShortcutPage key={shortcutId} id={shortcutId} /> }
   if (profileId !== null) return { page: 'characters', render: () => <CharacterProfilePage key={profileId} id={profileId} /> }

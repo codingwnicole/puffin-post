@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { PROFILE_SECTION_LABELS, PROFILE_SECTION_ORDER, type ProfileSection } from '../../shared/character-profile'
-import { newBlock, type CharacterSite, type SiteBlock, type SiteBlockKind, type SitePage, type SiteWorld } from '../../shared/character-site'
+import { cardPieces, newBlock, type CharacterSite, type SiteBlock, type SiteBlockKind, type SitePage, type SiteWorld } from '../../shared/character-site'
 import { WORLDS } from '../../shared/site-worlds'
 import { addPiece, copyPiece, movePiece, pagesInOrder, PIECE_LIMIT, pieceKind, pieceName, removePiece, updatePiece } from '../lib/site-edit'
 import { MoveButtons, SelectField } from './SiteFields'
+import type { CardProfile } from './TradingCard'
 
 type Change = (site: CharacterSite, group?: string) => void
 const FULL = `A page holds ${PIECE_LIMIT} pieces, and this one is full.`
@@ -67,14 +68,16 @@ const GROUPS: [string, Choice[]][] = [
   ['Fun things', [
     of('buttons', 'Buttons', 'Big links to your pages or anywhere else'), of('badges', 'Badges', 'Tiny labels, like blinkies and stamps'),
     of('sliders', 'Sliders', 'Messy to tidy, all heart to all head'), of('pockets', 'Pockets', 'What they carry, and why'),
-    of('music', 'Music', 'The theme song and playlist from their card'), of('card', 'Trading card', 'Their trading card'),
+    of('music', 'Music', 'Their theme song, a playlist and a track list'), of('card', 'Trading card', 'Their trading card'),
   ]],
 ]
 
 /** Everything that can go on a page, each with a line about what it is. */
-export function PiecePicker({ world, sections, onAdd }: { world: SiteWorld; sections: Record<ProfileSection, string>; onAdd: (block: SiteBlock) => void }) {
+export function PiecePicker({ world, sections, card, onAdd }: { world: SiteWorld; card: CardProfile; sections: Record<ProfileSection, string>; onAdd: (block: SiteBlock) => void }) {
   const own = PROFILE_SECTION_ORDER.map(section => ({ name: PROFILE_SECTION_LABELS[section], about: sections[section] ? 'Shows what you already wrote' : 'Nothing there yet', make: () => ({ ...newBlock('section', world), section }) as SiteBlock }))
-  return <>{[...GROUPS, ['From the character’s page', own] as [string, Choice[]]].map(([group, choices]) => <section key={group} className="rd-site-group" aria-label={group}>
+  // Music is in the list already.
+  const written = cardPieces(card, world).filter(block => block.kind !== 'music').map(block => ({ name: pieceName(block), about: 'What was on their card', make: () => block }))
+  return <>{[...(written.length ? [['From their card', written] as [string, Choice[]]] : []), ...GROUPS, ['From the character’s page', own] as [string, Choice[]]].map(([group, choices]) => <section key={group} className="rd-site-group" aria-label={group}>
     <h3>{group}</h3>
     <ul>{choices.map(choice => <li key={choice.name}><button type="button" className="rd-site-open" onClick={() => onAdd(choice.make(world))}><strong>{choice.name}</strong><small>{choice.about}</small></button></li>)}</ul>
   </section>)}</>

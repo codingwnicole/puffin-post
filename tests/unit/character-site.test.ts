@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { characterProfileSchema, emptyCharacterProfile, parsePublicCharacterProfile } from '../../src/shared/character-profile'
-import { isBlockEmpty, newBlock, publishedPictureIds, readableOn, SITE_LOOKS, SITE_STICKERS, SITE_WORLDS, siteSchema, siteUsesSection, starterSite, type SiteBlock, type SiteBlockKind } from '../../src/shared/character-site'
+import { cardPieces, isBlockEmpty, newBlock, publishedPictureIds, readableOn, SITE_LOOKS, SITE_STICKERS, SITE_WORLDS, siteSchema, siteUsesSection, starterSite, type SiteBlock, type SiteBlockKind } from '../../src/shared/character-site'
+import { emptyCard, type CardProfile } from '../../src/web/components/TradingCard'
 
 const KINDS: SiteBlockKind[] = ['note', 'facts', 'moments', 'badges', 'sliders', 'people', 'snapshots', 'pockets', 'messages', 'letter', 'section', 'buttons', 'music', 'card']
 const page = (id: string, blocks: unknown[] = []) => ({ id, name: 'home', blocks })
@@ -57,6 +58,18 @@ describe('character site', () => {
     expect(ok({ pages: [page('aaaaaa', [button({ pageId: 'zzzzzz' })])] })).toBe(true) // the page may have been deleted
     expect(ok({ pages: [page('aaaaaa', [button({ link: 'javascript:alert(1)' })])] })).toBe(false)
     expect([button({}), button({ pageId: 'zzzzzz', text: '' }), button({ pageId: 'zzzzzz' }), button({ link: 'https://a.test/' })].map(isBlockEmpty)).toEqual([true, true, false, false])
+  })
+
+  it('starts a site with what the card holds, and leaves out what was never written', () => {
+    const profile = characterProfileSchema.parse({}), kinds = (card: CardProfile) => starterSite('sugar', 'everyday', profile, card).pages[0].blocks.map(block => block.kind)
+    expect(cardPieces(emptyCard(), 'everyday')).toEqual([])
+    expect(kinds(emptyCard())).toEqual(['facts', 'badges', 'note', 'card'])
+    const card = { ...emptyCard(), age: '34', likes: 'rain', facts: ['Reads too much', '', 'Hums'], notes: 'Keeps the ledger', tracklist: ['Keeper'] }
+    expect(kinds(card)).toEqual(['facts', 'badges', 'note', 'note', 'music', 'card'])
+    const [facts, fun, notes] = cardPieces(card, 'everyday')
+    expect(facts).toMatchObject({ rows: [{ label: 'Age', value: '34' }, { label: 'Likes', value: 'rain' }] })
+    expect(fun).toMatchObject({ title: 'Fun facts', text: 'Reads too much\nHums' })
+    expect(notes).toMatchObject({ title: 'Notes', text: 'Keeps the ledger' })
   })
 
   it('starts a site with pieces to fill and nothing invented', () => {
